@@ -2,6 +2,7 @@ import Link from "next/link";
 import { adapter, average } from "@/lib/adapter";
 import { requireStudent } from "@/lib/session";
 import { DAYS_SHORT, formatYearLabel } from "@/lib/format";
+import { getBrand } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +10,7 @@ const cards = [
   {
     href: "/emploi-du-temps",
     title: "Emploi du temps",
-    subtitle: "Voir le planning de la semaine",
+    subtitle: "Planning de la semaine",
     icon: (
       <>
         <rect x="3.5" y="5" width="17" height="15" rx="2" />
@@ -21,7 +22,7 @@ const cards = [
   {
     href: "/notes",
     title: "Notes & Résultats",
-    subtitle: "Suivi des modules & relevés",
+    subtitle: "Modules & relevés",
     icon: (
       <>
         <path d="M2.5 8.5 12 4l9.5 4.5L12 13 2.5 8.5Z" />
@@ -51,9 +52,9 @@ const cards = [
       </>
     ),
   },
-  {
+    {
     href: "/annonces",
-    title: "Annonces & Avis",
+    title: "Annonces & avis",
     subtitle: "Actualités de l'ENSAM",
     icon: (
       <>
@@ -64,7 +65,7 @@ const cards = [
   },
   {
     href: "/profil",
-    title: "Mon Profil",
+    title: "Mon profil",
     subtitle: "Informations & scolarité",
     icon: (
       <>
@@ -77,6 +78,7 @@ const cards = [
 ];
 
 export default async function DashboardPage() {
+  const brand = await getBrand();
   const student = await requireStudent();
   const years = await adapter.getYears(student.id);
   const year = years[0] ?? "2026/2027";
@@ -99,31 +101,32 @@ export default async function DashboardPage() {
   const semester = grades[0]?.semester ?? "S3";
 
   return (
-    <div className="-mx-3 -mt-3 flex min-h-[calc(100svh-56px)] flex-col">
-      <section className="brand-head px-4 pb-4 pt-4">
-        <p className="relative z-10 text-[0.75rem] text-white/80">Accueil</p>
-        <h1 className="relative z-10 mt-0.5 text-[1.375rem] font-bold leading-tight">
+    <div className="page bg-white">
+      {/* Bloc d'accueil : fixe, compact, jamais replié */}
+      <section className="brand-head shrink-0 px-4 pb-3 pt-3">
+        <h1 className="relative z-10 text-[1.25rem] font-bold leading-tight">
           Bonjour, {student.firstName} {student.lastName}
         </h1>
-        <p className="relative z-10 mt-1 text-[0.8125rem] leading-snug text-white/85">
+        <p className="relative z-10 mt-0.5 text-[0.8125rem] leading-snug text-white/85">
           {student.level} • {student.program} ({semester}) • Apogée {student.studentNumber}
         </p>
-        <p className="relative z-10 mt-2.5 inline-flex rounded-full bg-white px-3 py-1 text-[0.6875rem] font-semibold text-[var(--brand)]">
+        <p className="relative z-10 mt-2 inline-flex rounded-full bg-white px-3 py-0.5 text-[0.6875rem] font-semibold text-[var(--brand)]">
           Année {formatYearLabel(year)} • Semestre {semester.replace("S", "")}
         </p>
       </section>
 
-      <div className="flex flex-1 flex-col px-3 pt-3">
-        <div className="grid grid-cols-2 gap-2.5">
+      <div className="flex min-h-0 flex-1 flex-col px-3 pt-2.5">
+        {/* 6 tuiles : hauteurs fluides, jamais de défilement */}
+        <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2">
           {cards.map((card) => (
             <Link
               key={card.href}
               href={card.href}
-              className="flex min-h-[104px] flex-col rounded-lg border border-[var(--border)] bg-white px-3 py-2.5 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
+              className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
             >
               <svg
-                width="22"
-                height="22"
+                width="20"
+                height="20"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="var(--brand)"
@@ -131,25 +134,28 @@ export default async function DashboardPage() {
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden="true"
+                className="shrink-0"
               >
                 {card.icon}
               </svg>
-              <p className="mt-2 text-[0.8125rem] font-bold leading-tight text-[#16202b]">
+              <p className="mt-1.5 text-[0.8125rem] font-bold leading-tight text-[#16202b]">
                 {card.title}
               </p>
-              <p className="mt-0.5 text-[0.6875rem] leading-snug text-[#5f7083]">{card.subtitle}</p>
+              <p className="mt-0.5 line-clamp-1 text-[0.6875rem] leading-snug text-[#5f7083]">
+                {card.subtitle}
+              </p>
             </Link>
           ))}
         </div>
 
         <Link
           href="/emploi-du-temps"
-          className="mt-3 flex items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-3 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
+          className="mt-2 flex shrink-0 items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
         >
-          <span className="mt-0.5 block w-[3px] self-stretch rounded-full bg-[var(--brand)]" />
+          <span className="block w-[3px] shrink-0 self-stretch rounded-full bg-[var(--brand)]" />
           <span className="min-w-0">
             <span className="block text-[0.8125rem] font-bold text-[#16202b]">Aujourd&apos;hui</span>
-            <span className="mt-0.5 block text-[0.75rem] leading-snug text-[#3b4a59]">
+            <span className="mt-0.5 line-clamp-2 block text-[0.75rem] leading-snug text-[#3b4a59]">
               {nextSlot
                 ? `Prochain cours : ${DAYS_SHORT[nextSlot.day - 1]} ${nextSlot.start} — ${nextSlot.courseCode} (${nextSlot.room})`
                 : "Aucune séance programmée."}
@@ -158,15 +164,15 @@ export default async function DashboardPage() {
         </Link>
 
         {stats.average !== null && (
-          <p className="foot-note mt-3">
-            <span aria-hidden="true">ⓘ</span> Moyenne {semester.replace("S", "S")} :{" "}
+          <p className="foot-note mt-2 shrink-0">
+            <span aria-hidden="true">ⓘ</span> Moyenne {semester} :{" "}
             {stats.average.toFixed(2).replace(".", ",")}/20 · {stats.earnedCredits} crédits validés
             sur {stats.totalCredits}
           </p>
         )}
 
-        <p className="mt-auto pt-4 text-center text-[0.625rem] leading-relaxed text-[#8d9aa8]">
-          SchoolApp ENSAM Meknès © 2026 • CNDP n° A-GS-21/2023
+        <p className="shrink-0 pt-2 text-center text-[0.6875rem] leading-relaxed text-[#6B7280]">
+          {brand.appName} {brand.schoolName} © {new Date().getFullYear()} • {brand.legalLine}
         </p>
       </div>
     </div>

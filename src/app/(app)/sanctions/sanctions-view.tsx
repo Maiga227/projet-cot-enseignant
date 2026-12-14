@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { ConvocationView, SanctionView } from "@/lib/adapter";
+import { TableScroller } from "@/components/table-scroller";
 
 type Filter = "ALL" | "A_VENIR" | "EFFECTUEES" | "SANCTIONS_ACTIVES";
 
@@ -201,7 +202,7 @@ export function SanctionsView({
       level: "green" as const,
       bg: "#E8F5EC",
       text: "#14532D",
-      message: "✓ Aucune sanction ni convocation en cours.",
+      message: "Aucune sanction ni convocation en cours.",
     };
   }, [councilUpcoming, activeSanction, otherUpcoming]);
 
@@ -266,13 +267,14 @@ export function SanctionsView({
       {menuOpen && (
         <>
           <div
-            className="fixed inset-0 z-40"
+            className="fixed inset-0" style={{ zIndex: "var(--z-popover-backdrop)" }}
             onClick={() => setMenuOpen(false)}
             aria-hidden="true"
           />
           <div
-            className="edt-week-menu absolute z-50 overflow-hidden rounded-[12px] border border-[#D6DDE6] bg-white shadow-[0_10px_24px_rgba(27,79,143,0.18)]"
+            className="edt-week-menu absolute overflow-hidden rounded-[12px] border border-[#D6DDE6] bg-white shadow-[0_10px_24px_rgba(27,79,143,0.18)]"
             style={{
+                      zIndex: "var(--z-popover)",
               top: "calc(100% + 6px)",
               right: 0,
               minWidth: "180px",
@@ -316,8 +318,12 @@ export function SanctionsView({
                         : "#fff",
                     }}
                   >
-                    <span className="text-[14px] font-bold text-[#1B4F8F]">
-                      {selected ? "✓" : ""}
+                    <span className="flex items-center justify-center text-[#1B4F8F]">
+                      {selected ? (
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M4 12.5 L9.5 18 L20 6.5" />
+                        </svg>
+                      ) : null}
                     </span>
                     <span
                       style={{
@@ -345,9 +351,9 @@ export function SanctionsView({
   );
 
   return (
-    <div className="-mx-3 -mb-8 -mt-3">
+    <div className="page bg-white">
       {/* En-tête */}
-      <div className="notes-toolbar px-4 pb-2 pt-4">
+      <div className="page-head notes-toolbar px-4 pb-1 pt-3">
         <h1
           className="whitespace-nowrap font-bold text-[#16202b]"
           style={{ fontSize: "clamp(1.25rem, 5.8vw, 1.5rem)" }}
@@ -360,22 +366,24 @@ export function SanctionsView({
       </div>
 
       {/* Section Convocations */}
-      <section className="px-4 mt-3">
-        <div className="flex items-center justify-between gap-2 flex-wrap" style={{ marginBottom: 6 }}>
-          <h2 className="mt-2 mb-0 text-[1rem] font-semibold text-[#16202b]">
+      {/* Les deux tableaux se partagent la place restante, 112 px minimum chacun. */}
+      <div className="flex min-h-0 flex-1 flex-col">
+      <section className="mt-2 flex min-h-0 flex-col overflow-hidden px-4" style={{ flex: "0 1 auto" }}>
+        <div className="flex shrink-0 items-center justify-between gap-1 flex-wrap" style={{ marginBottom: 4 }}>
+          <h2 className="mb-0 text-[1rem] font-semibold text-[#16202b]">
             Convocations &amp; programmations
           </h2>
           {filterButton}
         </div>
-        <table className="notes-table abs-sched sanctions-table" style={{ fontSize: "clamp(0.6875rem, 3vw, 0.8125rem)" }}>
-          <colgroup>
-            <col style={{ width: "15%" }} />
-            <col style={{ width: "29%" }} />
-            <col style={{ width: "24%" }} />
-            <col style={{ width: "25%" }} />
-            <col style={{ width: "7%" }} />
-          </colgroup>
-          <thead>
+        <TableScroller
+          cols={["18%", "28%", "26%", "21%", "7%"]}
+          tableClassName="notes-table abs-sched sanctions-table"
+          tableStyle={{ fontSize: "clamp(0.6875rem, 3vw, 0.8125rem)" }}
+          ariaLabel="Convocations et programmations"
+          className="border-y border-[var(--border)]"
+          minHeight={112}
+          style={{ flex: "0 1 auto", minHeight: 112 }}
+          head={
             <tr>
               <th scope="col">Date</th>
               <th scope="col" className="text-left">Objet</th>
@@ -383,8 +391,8 @@ export function SanctionsView({
               <th scope="col">Statut</th>
               <th scope="col" aria-hidden="true" />
             </tr>
-          </thead>
-          <tbody>
+          }
+        >
             {convFiltered.length === 0 && (
               <tr>
                 <td colSpan={5} className="py-4 text-center text-[#5f7083]">
@@ -407,7 +415,7 @@ export function SanctionsView({
                     tabIndex={0}
                   >
                     <td style={{ textAlign: "center", verticalAlign: "middle" }}>
-                      <span className="block font-bold text-[#16202b] tabular-nums">
+                      <span className="block whitespace-nowrap font-bold text-[#16202b] tabular-nums">
                         {shortDate(c.date)}
                       </span>
                       <span className="block text-[0.75rem] text-[#5f7083] tabular-nums">
@@ -424,13 +432,14 @@ export function SanctionsView({
                     </td>
                     <td style={{ textAlign: "center", verticalAlign: "middle" }}>
                       <span
-                        className="font-bold text-[0.75rem]"
+                        className="font-bold"
                         style={{
+                          fontSize: "0.625rem",
                           color,
                           textDecoration: c.status === "Annulée" ? "line-through" : "none",
                         }}
                       >
-                        {c.status.replace("Programmée", "Program\u00ADmée")}
+                        {c.status}
                       </span>
                     </td>
                     <td style={{ textAlign: "center", verticalAlign: "middle" }}>
@@ -517,24 +526,23 @@ export function SanctionsView({
                 </Fragment>
               );
             })}
-          </tbody>
-        </table>
+        </TableScroller>
       </section>
 
       {/* Section Sanctions */}
-      <section className="px-4 mt-0">
-        <h2 className="mt-[14px] mb-1.5 text-[1rem] font-semibold text-[#16202b]">
+      <section className="mt-1 flex min-h-0 flex-col overflow-hidden px-4" style={{ flex: "1 1 0" }}>
+        <h2 className="mb-1.5 shrink-0 text-[1rem] font-semibold text-[#16202b]">
           Sanctions disciplinaires
         </h2>
-        <table className="notes-table abs-sched sanctions-table" style={{ fontSize: "clamp(0.6875rem, 3vw, 0.8125rem)" }}>
-          <colgroup>
-            <col style={{ width: "14%" }} />
-            <col style={{ width: "33%" }} />
-            <col style={{ width: "27%" }} />
-            <col style={{ width: "18%" }} />
-            <col style={{ width: "8%" }} />
-          </colgroup>
-          <thead>
+        <TableScroller
+          cols={["18%", "28%", "26%", "20%", "8%"]}
+          tableClassName="notes-table abs-sched sanctions-table"
+          tableStyle={{ fontSize: "clamp(0.6875rem, 3vw, 0.8125rem)" }}
+          ariaLabel="Sanctions disciplinaires"
+          className="border-y border-[var(--border)]"
+          minHeight={112}
+          style={{ flex: "1 1 0", minHeight: 112 }}
+          head={
             <tr>
               <th scope="col">Date</th>
               <th scope="col" className="text-left">Motif</th>
@@ -542,8 +550,8 @@ export function SanctionsView({
               <th scope="col">Statut</th>
               <th scope="col" aria-hidden="true" />
             </tr>
-          </thead>
-          <tbody>
+          }
+        >
             {sanFiltered.length === 0 && (
               <tr>
                 <td colSpan={5} className="py-4 text-center text-[#5f7083]">
@@ -566,7 +574,7 @@ export function SanctionsView({
                     tabIndex={0}
                   >
                     <td style={{ textAlign: "center", verticalAlign: "middle" }}>
-                      <span className="block font-bold text-[#16202b] tabular-nums">
+                      <span className="block whitespace-nowrap font-bold text-[#16202b] tabular-nums">
                         {shortDate(s.date)}
                       </span>
                     </td>
@@ -577,11 +585,11 @@ export function SanctionsView({
                     </td>
                     <td style={{ textAlign: "center", verticalAlign: "middle" }}>
                       <span className="text-[#26313d] leading-snug">
-                        {s.decision.replace("Avertissement", "Avertisse\u00ADment")}
+                        {s.decision}
                       </span>
                     </td>
                     <td style={{ textAlign: "center", verticalAlign: "middle" }}>
-                      <span className="font-bold text-[0.75rem]" style={{ color }}>
+                      <span className="font-bold" style={{ fontSize: "0.625rem", color }}>
                         {s.status}
                       </span>
                     </td>
@@ -657,12 +665,12 @@ export function SanctionsView({
                 </Fragment>
               );
             })}
-          </tbody>
-        </table>
+        </TableScroller>
       </section>
+      </div>
 
       {/* Barre de résumé */}
-      <div className="notes-foot mt-3 flex items-baseline justify-between gap-3 flex-wrap">
+      <div className="page-foot notes-foot flex items-baseline justify-between gap-3 flex-wrap">
         <p className="text-[0.75rem]">
           Total :{" "}
           <strong className="text-[0.8125rem] text-[#16202b]">
@@ -681,7 +689,7 @@ export function SanctionsView({
       <div
         role="status"
         aria-live="polite"
-        className="flex items-start gap-2 px-4 py-3"
+        className="page-foot flex items-start gap-2 px-4 py-2.5"
         style={{
           backgroundColor: alert.bg,
           color: alert.text,
@@ -724,18 +732,17 @@ export function SanctionsView({
         )}
       </div>
 
-      <p className="px-4 pb-4 pt-3 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
+      <p className="page-foot px-4 pb-2 pt-2 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
         Toute convocation officielle est notifiée par email institutionnel. Les décisions officielles
         restent celles de la scolarité.
       </p>
-
-      <div style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 88px)" }} aria-hidden="true" />
 
       {toast && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] left-1/2 z-50 flex w-[calc(100%-24px)] max-w-[406px] -translate-x-1/2 items-center justify-between gap-2 rounded-[12px] border border-[#D6DDE6] bg-white px-3 py-2 shadow-md"
+          className="fixed left-1/2 flex w-[calc(100%-24px)] max-w-[406px] -translate-x-1/2 items-center justify-between gap-2 rounded-[12px] border border-[#D6DDE6] bg-white px-3 py-2 shadow-md"
+          style={{ zIndex: "var(--z-toast)", bottom: "calc(var(--bottom-clear) + 56px)" }}
         >
           <span className="text-[13px] text-[#111827]">{toast.message}</span>
           <button

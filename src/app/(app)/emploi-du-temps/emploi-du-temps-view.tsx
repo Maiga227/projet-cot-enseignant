@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { SlotView } from "@/lib/adapter";
+import { TableScroller } from "@/components/table-scroller";
 
 const DAYS_SHORT = ["Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam.", "Dim."];
 
@@ -57,13 +58,11 @@ export function EmploiDuTempsView({
   slots: SlotView[];
 }) {
   const [selectedWeek, setSelectedWeek] = useState<number>(CURRENT_WEEK);
-  const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [focusedIndex, setFocusedIndex] = useState<number>(0);
   const [showTopFade, setShowTopFade] = useState(false);
   const [showBottomFade, setShowBottomFade] = useState(false);
-  const scrollRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const liveToastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -116,10 +115,7 @@ export function EmploiDuTempsView({
     }
     setToast(null);
     setMenuOpen(false);
-    setLoading(true);
     setSelectedWeek(value);
-    if (scrollRef.current) scrollRef.current.scrollTop = 0;
-    requestAnimationFrame(() => setLoading(false));
   };
 
   const onCloseToast = () => setToast(null);
@@ -187,9 +183,9 @@ export function EmploiDuTempsView({
   const selectedWeekObj = WEEKS.find((w) => w.value === selectedWeek);
 
   return (
-    <div className="notes-page -mx-3 -mb-8 -mt-3">
+    <div className="page bg-white">
       {/* En-tête */}
-      <div className="notes-toolbar shrink-0 px-4 pb-2 pt-4">
+      <div className="page-head notes-toolbar px-4 pb-2 pt-3">
         <div className="edt-head">
           <div className="edt-head-row">
             <h1 className="page-title whitespace-nowrap">Emploi du temps</h1>
@@ -228,13 +224,14 @@ export function EmploiDuTempsView({
               {menuOpen && (
                 <>
                   <div
-                    className="fixed inset-0 z-40"
+                    className="fixed inset-0" style={{ zIndex: "var(--z-popover-backdrop)" }}
                     onClick={() => setMenuOpen(false)}
                     aria-hidden="true"
                   />
                   <div
-                    className="edt-week-menu absolute z-50 overflow-hidden rounded-[12px] border border-[#D6DDE6] bg-white shadow-[0_10px_24px_rgba(27,79,143,0.18)]"
+                    className="edt-week-menu absolute overflow-hidden rounded-[12px] border border-[#D6DDE6] bg-white shadow-[0_10px_24px_rgba(27,79,143,0.18)]"
                     style={{
+                      zIndex: "var(--z-popover)",
                       top: "calc(100% + 6px)",
                       right: 0,
                       minWidth: "180px",
@@ -275,8 +272,12 @@ export function EmploiDuTempsView({
                                 : "#fff",
                             }}
                           >
-                            <span className="text-[14px] font-bold text-[#1B4F8F]">
-                              {selected ? "✓" : ""}
+                            <span className="flex items-center justify-center text-[#1B4F8F]">
+                              {selected ? (
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <path d="M4 12.5 L9.5 18 L20 6.5" />
+                                </svg>
+                              ) : null}
                             </span>
                             <span className="flex flex-col gap-[2px]">
                               <span
@@ -321,33 +322,31 @@ export function EmploiDuTempsView({
 
       {/* Tableau */}
       {weekSlots.length === 0 ? (
-        <div ref={scrollRef} className="notes-scroll">
+        <div className="flex-1 bg-white">
           <p className="py-10 text-center text-[14px] text-[#4B5563]">
             Aucune séance cette semaine.
           </p>
         </div>
       ) : (
-        <div ref={scrollRef} className="notes-scroll" style={{ opacity: loading ? 0.6 : 1 }}>
-          <table className="notes-table edt-sched" style={{ fontSize: "clamp(0.6875rem, 3vw, 0.8125rem)" }}>
-            <colgroup>
-              <col style={{ width: "29%" }} />
-              <col style={{ width: "38%" }} />
-              <col style={{ width: "13%" }} />
-              <col style={{ width: "20%" }} />
-            </colgroup>
-            <thead>
-              <tr>
-                <th className="col-module" scope="col" style={{ textAlign: "left" }}>
-                  Jour &amp; Heure
-                </th>
-                <th scope="col" style={{ textAlign: "center" }}>
-                  Matière
-                </th>
-                <th scope="col">Type</th>
-                <th scope="col">Salle</th>
-              </tr>
-            </thead>
-            <tbody>
+        <TableScroller
+          cols={["29%", "38%", "13%", "20%"]}
+          tableClassName="notes-table edt-sched"
+          tableStyle={{ fontSize: "clamp(0.6875rem, 3vw, 0.8125rem)" }}
+          ariaLabel="Séances de la semaine"
+          className="border-y border-[var(--border)]"
+          head={
+            <tr>
+              <th className="col-module" scope="col" style={{ textAlign: "left" }}>
+                Jour &amp; Heure
+              </th>
+              <th scope="col" style={{ textAlign: "center" }}>
+                Matière
+              </th>
+              <th scope="col">Type</th>
+              <th scope="col">Salle</th>
+            </tr>
+          }
+        >
               {weekSlots.map((s) => {
                 const cancelled = s.cancelled;
                 const modified = s.modified;
@@ -417,13 +416,19 @@ export function EmploiDuTempsView({
                         {s.courseTitle}
                       </span>
                       {cancelled && (
-                        <span className="mt-0.5 block text-[12px] font-bold text-[#B91C1C]">
-                          ✕ Annulée
+                        <span className="mt-0.5 flex items-center gap-1 text-[12px] font-bold text-[#B91C1C]">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+                            <path d="M5 5l14 14M19 5L5 19" />
+                          </svg>
+                          Annulée
                         </span>
                       )}
                       {modified && (
-                        <span className="mt-0.5 block text-[12px] font-bold text-[#92400E]">
-                          ↻ Modifiée
+                        <span className="mt-0.5 flex items-center gap-1 text-[12px] font-bold text-[#92400E]">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M21 12a9 9 0 1 1-2.6-6.3M21 4v5h-5" />
+                          </svg>
+                          Modifiée
                         </span>
                       )}
                     </td>
@@ -458,13 +463,11 @@ export function EmploiDuTempsView({
                   </tr>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
+        </TableScroller>
       )}
 
       {/* Barre de résumé */}
-      <div className="notes-foot shrink-0 flex items-baseline justify-between gap-3 flex-wrap">
+      <div className="page-foot notes-foot flex items-baseline justify-between gap-3 flex-wrap">
         <p className="text-[0.75rem]">
           Total :{" "}
           <strong className="text-[0.8125rem] text-[#16202b]">
@@ -476,8 +479,10 @@ export function EmploiDuTempsView({
           <p className="text-[0.6875rem] text-[#5f7083]">
             {cancelledCount > 0 && (
               <>
-                <span className="font-bold text-[#B91C1C]">✕</span>{" "}
-                <span className="text-[#B91C1C]">
+                <span className="inline-flex items-center gap-1 font-bold text-[#B91C1C]">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+                    <path d="M5 5l14 14M19 5L5 19" />
+                  </svg>
                   {cancelledCount} annulée{cancelledCount > 1 ? "s" : ""}
                 </span>
               </>
@@ -485,8 +490,10 @@ export function EmploiDuTempsView({
             {cancelledCount > 0 && modifiedCount > 0 && " · "}
             {modifiedCount > 0 && (
               <>
-                <span className="font-bold text-[#92400E]">↻</span>{" "}
-                <span className="text-[#92400E]">
+                <span className="inline-flex items-center gap-1 font-bold text-[#92400E]">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M21 12a9 9 0 1 1-2.6-6.3M21 4v5h-5" />
+                  </svg>
                   {modifiedCount} modifiée{modifiedCount > 1 ? "s" : ""}
                 </span>
               </>
@@ -495,19 +502,18 @@ export function EmploiDuTempsView({
         )}
       </div>
 
-      <p className="shrink-0 px-4 pb-4 pt-3 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
-        ✕ Annulée : séance annulée · ↻ Modifiée : horaire, salle ou type modifié. Les horaires officiels
+      <p className="page-foot px-4 pb-2 pt-2 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
+        Annulée : séance annulée · Modifiée : horaire, salle ou type modifié. Les horaires officiels
         restent ceux de la scolarité.
       </p>
-
-      <div className="flex-1" aria-hidden="true" />
 
       {/* Alerte en direct (toast) */}
       {toast && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] left-1/2 z-50 flex w-[calc(100%-24px)] max-w-[406px] -translate-x-1/2 items-center justify-between gap-2 rounded-[12px] border border-[#D6DDE6] bg-white px-3 py-2 shadow-md"
+          className="fixed left-1/2 flex w-[calc(100%-24px)] max-w-[406px] -translate-x-1/2 items-center justify-between gap-2 rounded-[12px] border border-[#D6DDE6] bg-white px-3 py-2 shadow-md"
+          style={{ zIndex: "var(--z-toast)", bottom: "calc(var(--bottom-clear) + 56px)" }}
         >
           <span className="text-[13px] text-[#111827]">{toast.message}</span>
           <button

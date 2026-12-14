@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { TableScroller } from "@/components/table-scroller";
 
 type PastYear = { year: string; program: string };
 
@@ -89,9 +90,9 @@ export function HistoriqueView({
   };
 
   return (
-    <div className="-mx-3 -mb-8 -mt-3">
+    <div className="page bg-white">
       {/* En-tête */}
-      <div className="shrink-0 px-4 pb-2 pt-4">
+      <div className="page-head px-4 pb-2 pt-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="page-title">Historique</h1>
@@ -112,7 +113,7 @@ export function HistoriqueView({
             </button>
             {menuOpen && (
               <div
-                className="absolute right-0 z-40 mt-1 w-[180px] sm:w-[220px] overflow-hidden rounded-lg border border-[var(--border)] bg-white shadow-lg"
+                className="absolute right-0 mt-1 w-[180px] sm:w-[220px] overflow-hidden rounded-lg border border-[var(--border)] bg-white shadow-lg" style={{ zIndex: "var(--z-popover)" }}
                 role="listbox"
               >
                 <div className="max-h-[60vh] overflow-y-auto py-1">
@@ -149,26 +150,26 @@ export function HistoriqueView({
         </p>
       </div>
 
-      {/* Section Semestres précédents */}
-      <section className="px-4 pt-3">
-        <h2 className="mb-2 text-[1rem] font-semibold text-[#16202b]">Semestres précédents</h2>
-        <div className="overflow-hidden rounded-none border-t border-b border-[var(--border)]">
-          <table className="notes-table">
-            <colgroup>
-              <col style={{ width: "38%" }} />
-              <col style={{ width: "20%" }} />
-              <col style={{ width: "20%" }} />
-              <col style={{ width: "22%" }} />
-            </colgroup>
-            <thead>
-              <tr>
-                <th scope="col" className="text-left">Semestre</th>
-                <th scope="col">Moyenne</th>
-                <th scope="col">Statut</th>
-                <th scope="col">Action</th>
-              </tr>
-            </thead>
-            <tbody>
+      {/* Section Semestres précédents : hauteur naturelle, limitée à ~40 % */}
+      <section
+        className="flex min-h-0 flex-col px-4 pt-2"
+        style={{ flex: "0 1 auto", maxHeight: "40%" }}
+      >
+        <h2 className="mb-1.5 shrink-0 text-[1rem] font-semibold text-[#16202b]">Semestres précédents</h2>
+        <TableScroller
+          cols={["38%", "20%", "20%", "22%"]}
+          tableClassName="notes-table"
+          ariaLabel="Semestres précédents"
+          className="border-y border-[var(--border)]"
+          head={
+            <tr>
+              <th scope="col" className="text-left">Semestre</th>
+              <th scope="col">Moyenne</th>
+              <th scope="col">Statut</th>
+              <th scope="col">Action</th>
+            </tr>
+          }
+        >
               {semesters.length === 0 && (
                 <tr>
                   <td colSpan={4} className="py-4 text-center text-[#5f7083]">
@@ -221,31 +222,27 @@ export function HistoriqueView({
                   </tr>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
+        </TableScroller>
       </section>
 
-      {/* Section Documents */}
-      <section className="px-4 pt-4">
-        <h2 className="mb-2 text-[1rem] font-semibold text-[#16202b]">Documents &amp; demandes passées</h2>
-        <div className="overflow-hidden rounded-none border-t border-b border-[var(--border)]">
-          <table className="notes-table">
-            <colgroup>
-              <col style={{ width: "34%" }} />
-              <col style={{ width: "19%" }} />
-              <col style={{ width: "21%" }} />
-              <col style={{ width: "26%" }} />
-            </colgroup>
-            <thead>
-              <tr>
-                <th scope="col" className="text-left">Document</th>
-                <th scope="col">Délivré le</th>
-                <th scope="col">Statut</th>
-                <th scope="col">Action</th>
-              </tr>
-            </thead>
-            <tbody>
+      {/* Section Documents : prend la place restante, défile à l'intérieur */}
+      <section className="mt-2 flex min-h-0 flex-1 flex-col px-4">
+        <h2 className="mb-1.5 shrink-0 text-[1rem] font-semibold text-[#16202b]">Documents &amp; demandes passées</h2>
+        <TableScroller
+          cols={["34%", "19%", "21%", "26%"]}
+          tableClassName="notes-table"
+          ariaLabel="Documents et demandes passées"
+          className="border-y border-[var(--border)]"
+          style={{ flex: "1 1 0" }}
+          head={
+            <tr>
+              <th scope="col" className="text-left">Document</th>
+              <th scope="col">Délivré le</th>
+              <th scope="col">Statut</th>
+              <th scope="col">Action</th>
+            </tr>
+          }
+        >
               {documents.length === 0 && (
                 <tr>
                   <td colSpan={4} className="py-4 text-center text-[#5f7083]">
@@ -288,14 +285,12 @@ export function HistoriqueView({
                   </tr>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
+        </TableScroller>
       </section>
 
-      {/* Footer bar */}
-      <div className="mt-4 px-4">
-        <div className="flex min-h-[56px] items-center gap-2 border-t border-b border-[var(--border)] bg-[#EAF0F7] px-3 py-2">
+      {/* Barre d'information du bas */}
+      <div className="page-foot mt-2 px-4">
+        <div className="flex min-h-[48px] items-center gap-2 border-t border-b border-[var(--border)] bg-[#EAF0F7] px-3 py-2">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4B5563" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="10" />
             <line x1="12" y1="16" x2="12" y2="12" />
@@ -305,7 +300,7 @@ export function HistoriqueView({
             Documents délivrés : téléchargeables à tout moment
           </p>
         </div>
-        <p className="mt-2 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
+        <p className="mt-1.5 pb-1 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
           La date de délivrance est celle de l&apos;émission d&apos;origine et ne change jamais. Seules les
           années où vous étiez inscrit(e) apparaissent ici. Les données officielles restent celles de la
           scolarité.
@@ -313,7 +308,10 @@ export function HistoriqueView({
       </div>
 
       {toast && (
-        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-[#16202b] px-4 py-2 text-[0.8125rem] text-white shadow-lg">
+        <div
+          className="fixed left-1/2 -translate-x-1/2 rounded-lg bg-[#16202b] px-4 py-2 text-[0.8125rem] text-white shadow-lg"
+          style={{ zIndex: "var(--z-toast)", bottom: "calc(var(--bottom-clear) + 56px)" }}
+        >
           {toast}
         </div>
       )}

@@ -23,7 +23,6 @@ export function FormulaireClassement({ etat }: Props) {
   const [erreurPopup, setErreurPopup] = useState("");
   const [confirmation, setConfirmation] = useState(false);
   const [visible, setVisible] = useState(false);
-  const [basCache, setBasCache] = useState(false);
   const [enCours, demarrer] = useTransition();
   const [versionVue, setVersionVue] = useState(etat.version);
 
@@ -32,7 +31,6 @@ export function FormulaireClassement({ etat }: Props) {
     setOrdre(etat.filieres);
   }
 
-  const zone = useRef<HTMLDivElement>(null);
   const aFocaliser = useRef<{ id: string; sens: -1 | 1 } | null>(null);
 
   useEffect(() => {
@@ -45,20 +43,6 @@ export function FormulaireClassement({ etat }: Props) {
       ligne?.querySelector<HTMLButtonElement>("[data-sens]:enabled");
     bouton?.focus();
   }, [ordre]);
-
-  // Dégradé de fin tant qu'il reste des lignes cachées.
-  useEffect(() => {
-    const el = zone.current;
-    if (!el) return;
-    const maj = () => setBasCache(el.scrollTop + el.clientHeight < el.scrollHeight - 2);
-    maj();
-    el.addEventListener("scroll", maj, { passive: true });
-    window.addEventListener("resize", maj);
-    return () => {
-      el.removeEventListener("scroll", maj);
-      window.removeEventListener("resize", maj);
-    };
-  }, [ordre, etat.statut]);
 
   // Pop-up : montage puis glissement depuis le haut.
   useEffect(() => {
@@ -129,25 +113,17 @@ export function FormulaireClassement({ etat }: Props) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {valide ? (
-        <div className="zone-defile min-h-0 flex-1">
+        <div className="flex min-h-0 flex-1 flex-col">
           <TableLecture filieres={ordre} />
         </div>
       ) : (
-        <div className="relative min-h-0 flex-1">
-          <div ref={zone} className="zone-defile h-full">
-            <TableClassement
-              filieres={ordre}
-              bloque={enCours}
-              flash={flash}
-              onDeplacer={surDeplacement}
-            />
-          </div>
-          {basCache && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-b from-transparent to-white"
-            />
-          )}
+        <div className="flex min-h-0 flex-1 flex-col">
+          <TableClassement
+            filieres={ordre}
+            bloque={enCours}
+            flash={flash}
+            onDeplacer={surDeplacement}
+          />
         </div>
       )}
 
@@ -155,7 +131,7 @@ export function FormulaireClassement({ etat }: Props) {
         {annonce}
       </p>
 
-      <div className="shrink-0 px-4 pt-2 pb-[calc(10px+env(safe-area-inset-bottom))]">
+      <div className="shrink-0 px-4 pb-2 pt-2">
         {!valide && modifie && (
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="text-[0.75rem] font-bold text-[#92400E]">● Modifications non enregistrées</span>
@@ -216,8 +192,9 @@ export function FormulaireClassement({ etat }: Props) {
       {confirmation && (
         <>
           <div
-            className={`fixed z-40 transition-opacity duration-300 ${visible ? "opacity-100" : "opacity-0"}`}
+            className={`fixed transition-opacity duration-300 ${visible ? "opacity-100" : "opacity-0"}`}
             style={{
+              zIndex: "var(--z-popup-backdrop)",
               top: SOUS_BARRE,
               bottom: 0,
               left: "50%",
@@ -233,8 +210,9 @@ export function FormulaireClassement({ etat }: Props) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="titre-confirmation"
-            className="fixed left-0 right-0 z-50 mx-auto w-full max-w-[430px] transition-transform duration-[280ms] ease-out"
+            className="fixed left-0 right-0 mx-auto w-full max-w-[430px] transition-transform duration-[280ms] ease-out"
             style={{
+              zIndex: "var(--z-popup)",
               top: SOUS_BARRE,
               transform: visible ? "translateY(0)" : "translateY(-100%)",
             }}

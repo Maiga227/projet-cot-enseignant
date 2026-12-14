@@ -1,19 +1,22 @@
+"use client";
+
 import type { Filiere } from "../domain/types";
 import { formatDateHeure } from "../domain/format";
 import { TableLecture } from "./TableLecture";
+import { useBrand } from "@/components/brand-provider";
 
 type Props = { filieres: Filiere[]; valideLe: string | null; clotureLe: string };
 
-const CONTACT = `mailto:scolarite@universite.edu?subject=${encodeURIComponent(
-  "Choix de filière — période clôturée",
-)}`;
-
 /** Campagne clôturée : message, contact de la scolarité, classement validé en lecture seule. */
 export function CampagneClose({ filieres, valideLe, clotureLe }: Props) {
+  const brand = useBrand();
+  const CONTACT = `mailto:${brand.contactScolarite.email}?subject=${encodeURIComponent(
+    "Choix de filière — période clôturée",
+  )}`;
   return (
-    <div className="zone-defile min-h-0 flex-1">
-      <div className="flex min-h-full flex-col">
-        <div className="flex flex-1 flex-col items-center justify-center px-6 py-6 text-center">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex flex-col">
+        <div className="flex flex-col items-center justify-center px-6 py-4 text-center">
           <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#4B5563" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <rect x="4" y="10.5" width="16" height="10.5" rx="2" />
             <path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" />
@@ -45,14 +48,14 @@ export function CampagneClose({ filieres, valideLe, clotureLe }: Props) {
         </div>
 
         {valideLe ? (
-          <section className="shrink-0 pb-4">
-            <h2 className="px-4 pb-2 text-[0.8125rem] font-semibold text-[#10233f]">
+          <section className="flex min-h-0 flex-1 flex-col pb-2">
+            <h2 className="shrink-0 px-4 pb-2 text-[0.8125rem] font-semibold text-[#10233f]">
               Votre classement validé
             </h2>
             <TableLecture filieres={filieres} />
           </section>
         ) : (
-          <p className="shrink-0 px-6 pb-8 text-center text-[15px] leading-snug text-[#991B1B]">
+          <p className="shrink-0 px-6 pb-6 text-center text-[15px] leading-snug text-[#991B1B]">
             Aucun classement n’a été enregistré avant la clôture. Contactez la scolarité.
           </p>
         )}

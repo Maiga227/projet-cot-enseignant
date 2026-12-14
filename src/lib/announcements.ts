@@ -1,0 +1,164 @@
+import { db } from "@/lib/db";
+import { cached } from "@/lib/cache";
+
+/** Catégories d'annonces (affichage : Urgent · Examens · Information). */
+export type AnnouncementCategory = "URGENT" | "EXAMENS" | "INFORMATION";
+
+export type AnnouncementView = {
+  id: string;
+  title: string;
+  body: string;
+  publishedAt: string;
+  category: AnnouncementCategory;
+  attachment: { name: string; sizeKb: number | null; url: string | null } | null;
+  action: { label: string; url: string } | null;
+  read: boolean;
+};
+
+const PAGE_SIZE = 30;
+
+function targetingKey(student: { program: string; level: string; group: string }): string {
+  return `${student.program}|${student.level}|${student.group}`;
+}
+
+/**
+ * Annonces ciblées pour un étudiant : la liste par groupe de ciblage est
+ * mise en cache (30 s, comme le cache HTTP court), l'état lu/non lu reste
+ * propre à l'étudiant. Aucune requête N+1 : une requête annonces + une
+ * requête des lectures de l'étudiant.
+ */
+export async function getStudentAnnouncements(student: {
+  id: string;
+  program: string;
+  level: string;
+  group: string;
+}): Promise<AnnouncementView[]> {
+  const key = targetingKey(student);
+  const base = await cached(`annonces:${key}`, 30_000, async () => {
+    const rows = await db.announcement.findMany({
+      where: {
+        AND: [
+          { OR: [{ program: null }, { program: student.program }] },
+          { OR: [{ level: null }, { level: student.level }] },
+          { OR: [{ group: null }, { group: student.group }] },
+        ],
+      },
+      orderBy: { publishedAt: "desc" },
+      take: PAGE_SIZE,
+      select: {
+        id: true,
+        title: true,
+        body: true,
+        publishedAt: true,
+        category: true,
+        attachmentName: true,
+        attachmentSize: true,
+        attachmentUrl: true,
+        actionLabel: true,
+        actionUrl: true,
+      },
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      title: r.title,
+      body: r.body,
+      publishedAt: r.publishedAt.toISOString(),
+      category: (["URGENT", "EXAMENS", "INFORMATION"].includes(r.category)
+        ? r.category
+        : "INFORMATION") as AnnouncementCategory,
+      attachment: r.attachmentName
+        ? { name: r.attachmentName, sizeKb: r.attachmentSize, url: r.attachmentUrl }
+        : null,
+      action: r.actionLabel && r.actionUrl ? { label: r.actionLabel, url: r.actionUrl } : null,
+    }));
+  });
+
+  const reads = await db.announcementRead.findMany({
+    where: { studentId: student.id, announcementId: { in: base.map((a) => a.id) } },
+    select: { announcementId: true },
+  });
+  const readSet = new Set(reads.map((r) => r.announcementId));
+
+  const withRead: AnnouncementView[] = base.map((a) => ({ ...a, read: readSet.has(a.id) }));
+
+  // Tri : urgentes non lues, puis non lues, puis date décroissante.
+  const rank = (a: AnnouncementView) =>
+    !a.read && a.category === "URGENT" ? 0 : !a.read ? 1 : 2;
+  return withRead.sort((a, b) => {
+    const ra = rank(a);
+    const rb = rank(b);
+    if (ra !== rb) return ra - rb;
+    return b.publishedAt.localeCompare(a.publishedAt);
+  });
+}
+
+/**
+ * Marque une annonce comme lue (idempotent, écriture légère).
+ * Si l'annonce ciblée n'existe pas pour l'étudiant, rien n'est écrit.
+ */
+export async function markAnnouncementRead(
+  student: { id: string; program: string; level: string; group: string },
+  announcementId: string,
+): Promise<boolean> {
+  const targeted = await db.announcement.findFirst({
+    where: {
+      id: announcementId,
+      AND: [
+        { OR: [{ program: null }, { program: student.program }] },
+        { OR: [{ level: null }, { level: student.level }] },
+        { OR: [{ group: null }, { group: student.group }] },
+      ],
+    },
+    select: { id: true },
+  });
+  if (!targeted) return false;
+  await db.announcementRead.upsert({
+    where: { announcementId_studentId: { announcementId, studentId: student.id } },
+    update: {},
+    create: { announcementId, studentId: student.id },
+  });
+  return true;
+}
+
+/** Marque toutes les annonces ciblées comme lues (idempotent). */
+export async function markAllAnnouncementsRead(student: {
+  id: string;
+  program: string;
+  level: string;
+  group: string;
+}): Promise<void> {
+  const items = await getStudentAnnouncements(student);
+  const unreadIds = items.filter((a) => !a.read).map((a) => a.id);
+  const unreadIds2 = unreadIds;
+  if (unreadIds2.length === 0) return;
+  await db.announcementRead.createMany({
+    data: unreadIds2.map((announcementId) => ({ announcementId, studentId: student.id })),
+  });
+}
+
+/**
+ * Crée la notification de cloche pour une nouvelle annonce urgente.
+ * À appeler par le logiciel de gestion lors de la publication.
+ */
+export async function notifyUrgentAnnouncement(announcementId: string): Promise<void> {
+  const ann = await db.announcement.findUnique({
+    where: { id: announcementId },
+    select: { title: true, program: true, level: true, group: true, category: true },
+  });
+  if (!ann || ann.category !== "URGENT") return;
+  const where: { program?: string; level?: string; group?: string } = {};
+  if (ann.program) where.program = ann.program;
+  if (ann.level) where.level = ann.level;
+  if (ann.group) where.group = ann.group;
+  const students = await db.student.findMany({ where });
+  // Pour une annonce sans ciblage, tous les étudiants sont concernés.
+  const recipients = students;
+  if (recipients.length === 0) return;
+  await db.notification.createMany({
+    data: recipients.map((s) => ({
+      studentId: s.id,
+      title: "Annonce urgente",
+      body: ann.title,
+    })),
+  });
+}

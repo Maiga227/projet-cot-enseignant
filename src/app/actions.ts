@@ -4,8 +4,15 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { SESSION_COOKIE } from "@/lib/session";
+import { getCurrentStudent, SESSION_COOKIE } from "@/lib/session";
 import { verifyPassword } from "@/lib/password";
+import { adapter, type CourseStats } from "@/lib/adapter";
+import { cached } from "@/lib/cache";
+import {
+  getStudentAnnouncements,
+  markAllAnnouncementsRead,
+  markAnnouncementRead,
+} from "@/lib/announcements";
 import type { LoginState } from "@/lib/login-state";
 
 /** Limitation simple des tentatives : 5 essais, puis 60 s d'attente. */
@@ -177,18 +184,67 @@ export async function requestDocumentAction(
   };
 }
 
+/**
+ * Statistiques de promotion : calculées une fois par (année, semestre, matière)
+ * et chargées seulement au tap sur une cellule.
+ */
+export async function courseStatsAction(
+  year: string,
+  semester: string,
+  courseCode: string,
+): Promise<{ success: boolean; stats?: CourseStats }> {
+  const student = await getCurrentStudent();
+  if (!student) return { success: false };
+  if (!/^[\w/\-]{1,12}$/.test(year) || !/^S\d{1,2}$/.test(semester) || !/^[A-Za-z0-9\-]{1,16}$/.test(courseCode)) {
+    return { success: false };
+  }
+  const stats = await cached(`stats:${student.id}:${year}:${semester}:${courseCode}`, 5 * 60_000, () =>
+    adapter.getCourseStats(student.id, year, semester, courseCode),
+  );
+  return { success: true, stats };
+}
+
+/** Clés d'idempotence déjà traitées (par instance de serveur). */
+const justifieSent = new Set<string>();
+
 export async function justifyAbsenceAction(formData: FormData) {
   const studentId = String(formData.get("studentId") ?? "");
   const absenceId = String(formData.get("absenceId") ?? "");
   const motif = String(formData.get("motif") ?? "").trim();
   const comment = String(formData.get("comment") ?? "").trim();
-  if (!studentId || !absenceId) {
+  const session = await getCurrentStudent();
+  if (!studentId || !absenceId || !session || session.id !== studentId) {
     return { success: false, error: "Absence introuvable." };
   }
   const absence = await db.absence.findUnique({ where: { id: absenceId } });
   if (!absence || absence.studentId !== studentId) {
     return { success: false, error: "Absence introuvable." };
   }
+  // Pièces jointes : liste blanche de formats, 10 Mo max, 5 fichiers max.
+  const ALLOWED_EXT = ["png", "jpg", "jpeg", "webp", "heic", "heif", "pdf", "doc", "docx", "odt"];
+  const MAX_FILES = 5;
+  const MAX_BYTES = 10 * 1024 * 1024;
+  const entries = formData.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
+  if (entries.length > MAX_FILES) {
+    return { success: false, error: `Maximum ${MAX_FILES} fichiers.` };
+  }
+  for (const f of entries) {
+    const ext = f.name.toLowerCase().split(".").pop() ?? "";
+    if (!ALLOWED_EXT.includes(ext)) {
+      return { success: false, error: `Format non accepté : ${f.name}` };
+    }
+    if (f.size > MAX_BYTES) {
+      return { success: false, error: `Fichier trop lourd : ${f.name}` };
+    }
+  }
+
+  // Idempotence : une même demande envoyée deux fois ne crée qu'un envoi.
+  const idempotencyKey = String(formData.get("idempotencyKey") ?? "");
+  const guardKey = idempotencyKey ? `justifie:${studentId}:${idempotencyKey}` : null;
+  if (guardKey && justifieSent.has(guardKey)) {
+    return { success: true, files: entries.length };
+  }
+
   await db.absence.update({
     where: { id: absenceId },
     data: {
@@ -201,12 +257,17 @@ export async function justifyAbsenceAction(formData: FormData) {
     data: {
       studentId,
       title: "Justificatif déposé",
-      body: `Votre justificatif pour l'absence du ${absence.date.toLocaleDateString("fr-FR")} a été transmis à la scolarité.`,
+      body: `Votre justificatif pour l'absence du ${absence.date.toLocaleDateString("fr-FR")} a été transmis à la scolarité.${
+        entries.length > 0
+          ? ` Pièces jointes : ${entries.map((f) => f.name).join(", ")}.`
+          : ""
+      }`,
     },
   });
+  if (guardKey) justifieSent.add(guardKey);
   revalidatePath("/absences");
   revalidatePath("/notifications");
-  return { success: true };
+  return { success: true, files: entries.length };
 }
 
 export async function markAllReadAction(formData: FormData) {
@@ -218,4 +279,23 @@ export async function markAllReadAction(formData: FormData) {
   });
   revalidatePath("/notifications");
   revalidatePath("/tableau-de-bord");
+}
+
+/** Marque une annonce comme lue (ouverture) : écriture légère, idempotente. */
+export async function markAnnouncementReadAction(announcementId: string) {
+  const student = await getCurrentStudent();
+  if (!student) return { success: false };
+  const ok = await markAnnouncementRead(student, announcementId);
+  if (ok) revalidatePath("/annonces");
+  return { success: ok };
+}
+
+/** Marque toutes les annonces ciblées de l'étudiant comme lues. */
+export async function markAllAnnouncementsReadAction() {
+  const student = await getCurrentStudent();
+  if (!student) return { success: false };
+  await markAllAnnouncementsRead(student);
+  revalidatePath("/annonces");
+  const items = await getStudentAnnouncements(student);
+  return { success: true, unread: items.filter((a) => !a.read).length };
 }

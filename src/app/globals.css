@@ -9,6 +9,17 @@
   --err-text: #9b221a;
   --grid: rgba(22, 45, 75, 0.09);
   --topbar-h: 56px;
+  /* Échelle d’empilement commune : barre du haut, toasts, pop-ups, tiroir. */
+  --z-topbar: 30;
+  --z-toast: 60;
+  --z-popover: 70;
+  --z-popover-backdrop: 69;
+  --z-popup: 80;
+  --z-popup-backdrop: 79;
+  --z-scrim: 90;
+  --z-drawer: 100;
+  /* Marge basse commune : passe au-dessus des boutons flottants du navigateur. */
+  --bottom-clear: calc(env(safe-area-inset-bottom, 0px) + 80px);
   color-scheme: light;
 }
 
@@ -19,10 +30,14 @@
 html {
   -webkit-text-size-adjust: 100%;
   overscroll-behavior: none;
+  height: 100%;
+  overflow: hidden;
 }
 
 body {
   margin: 0;
+  height: 100%;
+  overflow: hidden;
   font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   background: var(--bg-page);
   color: #16202b;
@@ -42,15 +57,21 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   height: 0;
 }
 
-/* Coquille mobile : une colonne, 430px au maximum sur grand écran. */
+/* Coquille mobile : une colonne, 430px au maximum sur grand écran.
+   Hauteur fixe : la page elle-même ne défile jamais.
+   overflow: clip (repli hidden) : aucun conteneur défilable, le focus()
+   d'iOS ne peut donc pas la faire défiler. */
 .phone {
   width: 100%;
   max-width: 430px;
   margin: 0 auto;
-  min-height: 100vh;
-  min-height: 100svh;
+  height: 100vh;
+  height: 100svh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+  overflow: clip;
   background: #fff;
   position: relative;
 }
@@ -192,17 +213,118 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   font-size: 0.8125rem;
 }
 
-/* Barre supérieure fixe des écrans internes */
+/* Barre supérieure : hors de tout défilement, trois zones.
+   Gauche : hamburger. Centre : emblème + nom. Droite : cloche + avatar. */
 .topbar {
-  position: sticky;
-  top: 0;
-  z-index: 30;
-  display: flex;
+  flex: 0 0 auto;
+  position: relative;
+  z-index: var(--z-topbar);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   min-height: calc(56px + env(safe-area-inset-top));
   padding-top: env(safe-area-inset-top);
   padding-left: 4px;
   padding-right: 6px;
+}
+
+/* Zone de contenu des écrans internes : jamais de défilement global. */
+.app-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  overflow: clip;
+  padding-bottom: var(--bottom-clear);
+}
+
+/* Racine d'écran : en-tête fixe, zone centrale, pied dans le flux. */
+.page {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.page-head,
+.page-foot {
+  flex: 0 0 auto;
+}
+
+/* Seule zone défilante d'une page sans tableau (listes, cartes). */
+.page-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: none;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.page-scroll::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Tableau à en-tête fixe : l'en-tête est un frère du scroller, jamais dedans. */
+.tbl {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 0 1 auto;
+  width: 100%;
+  position: relative;
+}
+
+.tbl-head {
+  flex: 0 0 auto;
+  overflow: hidden;
+  background: #dbe6f2;
+}
+
+.tbl-body-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tbl-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: none;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  contain: content;
+  background: #fff;
+}
+
+.tbl-body::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.tbl-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 24px;
+  background: linear-gradient(to top, #ffffff, rgba(255, 255, 255, 0));
+  pointer-events: none;
+  z-index: 3;
 }
 
 /* Tableaux de données */
@@ -268,53 +390,9 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   color: #55657a;
 }
 
-/* Écran notes : hauteur stable (svh), la page elle-même ne défile pas */
-.notes-page {
-  display: flex;
-  flex-direction: column;
-  height: calc(100vh - 56px - env(safe-area-inset-top));
-  height: calc(100svh - 56px - env(safe-area-inset-top));
-  overflow: hidden;
-  touch-action: none;
-}
-
-/* En-tête de page de l'écran notes : hors de la zone qui défile */
+/* En-tête de page des écrans à tableau : hors de la zone qui défile */
 .notes-toolbar {
   background: #fff;
-}
-
-/* Tableau de notes : seul le corps défile, en largeur comme en hauteur */
-.notes-scroll {
-  flex: 0 1 auto;
-  min-height: 0;
-  position: relative;
-  overflow-y: auto;
-  overflow-x: hidden;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-  background: #fff;
-}
-
-.notes-scroll::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
-}
-
-.notes-scroll-fade {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 24px;
-  background: linear-gradient(to top, #ffffff, rgba(255, 255, 255, 0));
-  pointer-events: none;
-  z-index: 3;
 }
 
 .notes-table {
@@ -350,9 +428,6 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 }
 
 .notes-table thead th {
-  position: sticky;
-  top: 0;
-  z-index: 2;
   background: #dbe6f2;
   color: #1c3552;
   font-size: 0.625rem;
@@ -419,8 +494,6 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 }
 
 .notes-table thead .col-module {
-  position: sticky;
-  top: 0;
   background: #dbe6f2;
 }
 
@@ -566,6 +639,12 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   hyphens: manual;
 }
 
+/* Sanctions : césure propre des libellés longs, sans casser les dates */
+.sanctions-table tbody td {
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+
 /* Emploi du temps : padding des cellules du tableau */
 .edt-sched thead th,
 .edt-sched tbody td {
@@ -628,12 +707,11 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   padding: 6px 8px;
   font-size: clamp(0.6875rem, 3vw, 0.8125rem);
   border-bottom: 1px solid var(--border);
+  hyphens: auto;
+  -webkit-hyphens: auto;
 }
 
 .sanctions-table thead th {
-  position: sticky;
-  top: var(--topbar-h);
-  z-index: 20;
   background: #dbe6f2;
   color: #1c3552;
   font-size: 0.625rem;

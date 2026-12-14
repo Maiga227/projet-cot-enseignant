@@ -36,18 +36,13 @@ export default async function NotesPage({
       : (semesters[0] ?? "S3");
   const grades = allGrades.filter((g) => g.semester === semester);
   const stats = average(grades);
-  const courseCodes = [...new Set(grades.map((g) => g.courseCode))];
-  const courseStats = await Promise.all(
-    courseCodes.map((code) => adapter.getCourseStats(student.id, year, semester, code))
-  );
-  const statsByCourse = Object.fromEntries(courseStats.map((s) => [s.courseCode, s]));
 
   const isPastYear = year !== (years[0] ?? year);
   const backHref = isPastYear ? `/historique?y=${encodeURIComponent(year)}` : "/historique";
 
   return (
-    <div className="notes-page -mx-3 -mb-8 -mt-3">
-      <div id="notes-toolbar" className="notes-toolbar shrink-0 px-4 pb-2 pt-4">
+    <div className="page bg-white">
+      <div className="page-head notes-toolbar px-4 pb-2 pt-3">
         {isPastYear ? (
           <Link
             href={backHref}
@@ -73,10 +68,10 @@ export default async function NotesPage({
           Aucune note publiée pour ce semestre.
         </p>
       ) : (
-        <NotesView grades={grades} statsByCourse={statsByCourse} />
+        <NotesView grades={grades} year={year} semester={semester} />
       )}
 
-      <div className="notes-foot shrink-0">
+      <div className="page-foot notes-foot">
         <p className="text-[0.75rem]">
           Moyenne du semestre :{" "}
           <strong className="text-[0.8125rem] text-[#16202b]">
@@ -89,13 +84,11 @@ export default async function NotesPage({
         </p>
       </div>
 
-      <p className="shrink-0 px-4 pb-4 pt-3 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
+      <p className="page-foot px-4 pb-2 pt-2 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
         Note finale = 40 % CC + 20 % TP + 40 % examen (session la plus favorable). La note du jury
         peut valider un module par compensation. Ord. = session ordinaire · Rat. = rattrapage. Les
         données officielles restent celles de la scolarité.
       </p>
-
-      <div className="flex-1" aria-hidden="true" />
     </div>
   );
 }

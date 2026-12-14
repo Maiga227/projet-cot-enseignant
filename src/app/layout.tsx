@@ -1,14 +1,21 @@
 import type { Metadata, Viewport } from "next";
+import { getBrand } from "@/lib/brand";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: "SchoolApp — ENSAM Meknès",
-  description: "Portail académique de l'ENSAM Meknès : notes, cours, emploi du temps et documents.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const brand = await getBrand();
+  return {
+    title: `${brand.appName} — ${brand.schoolName}`,
+    description: `Portail académique de ${brand.schoolName} : notes, cours, emploi du temps et documents.`,
+    manifest: "/manifest.webmanifest",
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
   themeColor: "#1b4b82",
 };
 

@@ -19,12 +19,15 @@ model Student {
   group            String
   enrollmentStatus String
   startYear        String
+  /** Photo du dossier d'inscription (URL versionnée). Null : initiales. */
+  photoUrl         String?
   grades           Grade[]
   requests         DocumentRequest[]
   notifications    Notification[]
   absences         Absence[]
   convocations     Convocation[]
   sanctions        Sanction[]
+  announcementReads AnnouncementRead[]
 }
 
 model Course {
@@ -68,6 +71,7 @@ model Grade {
   course      Course    @relation(fields: [courseId], references: [id])
 
   @@index([studentId, year])
+  @@index([studentId, year, semester])
 }
 
 model ScheduleSlot {
@@ -194,6 +198,31 @@ model Announcement {
   title       String
   body        String
   publishedAt DateTime @default(now())
+  category    String   @default("INFORMATION")
+  program     String?
+  level       String?
+  group       String?
+  attachmentName String?
+  attachmentSize Int?
+  attachmentUrl  String?
+  actionLabel String?
+  actionUrl   String?
+  reads       AnnouncementRead[]
+
+  @@index([publishedAt])
+  @@index([program, level, group])
+}
+
+model AnnouncementRead {
+  id            String      @id @default(cuid())
+  announcementId String
+  studentId      String
+  readAt         DateTime    @default(now())
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  student        Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, studentId])
+  @@index([studentId])
 }
 
 model ClassementValide {

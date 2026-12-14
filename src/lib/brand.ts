@@ -1,0 +1,119 @@
+import { cached } from "./cache";
+
+/**
+ * Configuration de la marque : nom de l'application, nom de l'école, logo…
+ * Source unique, fournie par le logiciel de gestion (variable d'environnement
+ * `BRAND_CONFIG_JSON` en attendant l'API du logiciel de gestion), avec
+ * valeurs par défaut si elle est absente. Structure extensible : ajouter un
+ * champ ici suffit pour le brancher partout (voir `useBrand()` côté client).
+ */
+
+export type BrandLogo =
+  | { kind: "url"; url: string; alt: string }
+  | { kind: "svg"; svg: string; alt: string };
+
+export type Brand = {
+  appName: string;
+  schoolName: string;
+  /** Logo fourni par le logiciel de gestion ; null = emblème de repli. */
+  logo: BrandLogo | null;
+  legalLine: string;
+  contactScolarite: { email: string; phone: string };
+  /** Éléments dynamiques futurs (couleur, seuils, dates de campagne, menu…). */
+  extra: Record<string, unknown>;
+};
+
+export const DEFAULT_BRAND: Brand = {
+  appName: "SchoolApp",
+  schoolName: "ENSAM Meknès",
+  logo: null,
+  legalLine: "CNDP n° A-GS-21/2023",
+  contactScolarite: { email: "scolarite@ensam.umi.ac.ma", phone: "" },
+  extra: {},
+};
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_NAME = 60;
+const MAX_LEGAL = 120;
+const MAX_URL = 2048;
+
+function cleanString(value: unknown, max: number, fallback: string): string {
+  if (typeof value !== "string") return fallback;
+  const trimmed = value.trim().slice(0, max);
+  return trimmed.length > 0 ? trimmed : fallback;
+}
+
+/**
+ * Assainit un SVG fourni : retire scripts, gestionnaires d'événements,
+ * références javascript: et balises étrangères. Le résultat est injecté
+ * dans un conteneur de taille fixe, jamais exécuté comme page.
+ */
+export function sanitizeSvg(svg: string): string {
+  return svg
+    .replace(/<script[\s\S]*?<\/script>/gi, "")
+    .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, "")
+    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi, "")
+    .replace(/\s(href|xlink:href)\s*=\s*("|')\s*javascript:[^"']*\2/gi, "")
+    .replace(/<iframe[\s\S]*?>/gi, "");
+}
+
+function validateLogo(raw: unknown): BrandLogo | null {
+  if (!raw || typeof raw !== "object") return null;
+  const logo = raw as Record<string, unknown>;
+  const alt = cleanString(logo.alt, 120, DEFAULT_BRAND.schoolName);
+
+  if (typeof logo.svg === "string" && logo.svg.includes("<svg")) {
+    return { kind: "svg", svg: sanitizeSvg(logo.svg), alt };
+  }
+  if (typeof logo.url === "string") {
+    const url = logo.url.trim();
+    const isLocal = url.startsWith("/") && !url.startsWith("//");
+    const isHttps = /^https:\/\//i.test(url);
+    if (!isLocal && !isHttps) return null;
+    if (url.length > MAX_URL) return null;
+    // Types d'image acceptés : PNG, WebP, SVG (extension ou data URI).
+    if (!/\.(png|webp|svg)(\?.*)?$/i.test(url) && !/^data:image\/(png|webp|svg\+xml)[;,]/i.test(url)) {
+      return null;
+    }
+    return { kind: "url", url, alt };
+  }
+  return null;
+}
+
+/** Valide et borne une configuration brute (JSON du logiciel de gestion). */
+export function validateBrand(raw: unknown): Brand {
+  if (!raw || typeof raw !== "object") return DEFAULT_BRAND;
+  const cfg = raw as Record<string, unknown>;
+  const contact = (cfg.contactScolarite ?? {}) as Record<string, unknown>;
+  const email = cleanString(contact.email, 120, DEFAULT_BRAND.contactScolarite.email);
+
+  return {
+    appName: cleanString(cfg.appName, MAX_NAME, DEFAULT_BRAND.appName),
+    schoolName: cleanString(cfg.schoolName, MAX_NAME, DEFAULT_BRAND.schoolName),
+    logo: validateLogo(cfg.logo),
+    legalLine: cleanString(cfg.legalLine, MAX_LEGAL, DEFAULT_BRAND.legalLine),
+    contactScolarite: {
+      email: EMAIL_RE.test(email) ? email : DEFAULT_BRAND.contactScolarite.email,
+      phone: cleanString(contact.phone, 40, ""),
+    },
+    extra: cfg.extra && typeof cfg.extra === "object" ? (cfg.extra as Record<string, unknown>) : {},
+  };
+}
+
+function loadBrandFromEnv(): Brand {
+  const rawJson = process.env.BRAND_CONFIG_JSON;
+  if (!rawJson) return DEFAULT_BRAND;
+  try {
+    return validateBrand(JSON.parse(rawJson));
+  } catch {
+    return DEFAULT_BRAND;
+  }
+}
+
+/**
+ * Configuration de la marque, mise en cache serveur (3 minutes).
+ * Aucun appel réseau : la source actuelle est l'environnement du serveur.
+ */
+export function getBrand(): Promise<Brand> {
+  return cached("brand", 3 * 60_000, async () => loadBrandFromEnv());
+}

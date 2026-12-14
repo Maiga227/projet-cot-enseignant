@@ -90,8 +90,8 @@ export function DocumentsView({
   };
 
   return (
-    <div className="flex flex-col h-[calc(100svh-56px-env(safe-area-inset-top,0px))] -mx-3 -mb-8 -mt-3 bg-[#F3F6FA]">
-      <div className="shrink-0 px-4 pt-4 pb-2">
+    <div className="page bg-[#F3F6FA]">
+      <div className="page-head px-4 pt-3 pb-2">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-[24px] font-bold text-[#111827]">Documents</h1>
@@ -109,7 +109,7 @@ export function DocumentsView({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-4 pb-2">
+      <div className="page-scroll px-4 pb-2">
         <div className="space-y-[10px]">
           {requests.length === 0 && (
             <p className="py-6 text-center text-[14px] text-[#4B5563]">
@@ -176,7 +176,7 @@ export function DocumentsView({
         </div>
       </div>
 
-      <div className="shrink-0 flex h-[56px] items-center gap-2 border-t border-[#D9E0EA] bg-white px-4">
+      <div className="page-foot flex h-[56px] items-center gap-2 border-t border-[#D9E0EA] bg-white px-4">
         <svg
           width="18"
           height="18"
@@ -200,8 +200,9 @@ export function DocumentsView({
       {open && (
         <>
           <div
-            className={`fixed z-40 transition-opacity duration-300 ${visible ? "opacity-100" : "opacity-0"}`}
+            className={`fixed transition-opacity duration-300 ${visible ? "opacity-100" : "opacity-0"}`}
             style={{
+              zIndex: "var(--z-popup-backdrop)",
               top: "calc(56px + env(safe-area-inset-top, 0px))",
               bottom: 0,
               left: "50%",
@@ -214,8 +215,9 @@ export function DocumentsView({
             aria-hidden="true"
           />
           <div
-            className="fixed left-0 right-0 z-50 mx-auto w-full max-w-[430px] transition-transform duration-[280ms] ease-out"
+            className="fixed left-0 right-0 mx-auto w-full max-w-[430px] transition-transform duration-[280ms] ease-out"
             style={{
+              zIndex: "var(--z-popup)",
               top: "calc(56px + env(safe-area-inset-top, 0px))",
               transform: visible ? "translateY(0)" : "translateY(-100%)",
             }}

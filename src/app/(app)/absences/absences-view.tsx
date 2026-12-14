@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { justifyAbsenceAction } from "@/app/actions";
 import type { AbsenceView, ConvocationView } from "@/lib/adapter";
 import { ABSENCES_RULES, absenceLevel } from "@/lib/absences-rules";
-import { NotesScroll } from "@/app/(app)/notes/notes-scroll";
+import { TableScroller } from "@/components/table-scroller";
+import { JustificatifsField, type Justificatif } from "./justificatifs";
 
 type Filter = "ALL" | "NON_JUSTIFIEE" | "EN_ATTENTE" | "JUSTIFIEE";
 
@@ -27,13 +28,16 @@ const STATUS_COLOR: Record<AbsenceView["status"], string> = {
   JUSTIFIEE: "#166534",
 };
 
-const MOTIFS = [
-  "Maladie",
-  "Rendez-vous médical",
-  "Raisons familiales",
-  "Convocation administrative",
-  "Autre",
+/** Réglage par motif : la pièce justificative est-elle obligatoire ? */
+const MOTIFS: { label: string; pieceRequise: boolean }[] = [
+  { label: "Maladie", pieceRequise: true },
+  { label: "Rendez-vous médical", pieceRequise: true },
+  { label: "Raisons familiales", pieceRequise: true },
+  { label: "Convocation administrative", pieceRequise: true },
+  { label: "Autre", pieceRequise: false },
 ];
+
+const COLS = ["34%", "11%", "20%", "10%", "25%"];
 
 function shortDate(iso: string): string {
   const d = new Date(iso);
@@ -76,15 +80,16 @@ export function AbsencesView({
   const [focusedIndex, setFocusedIndex] = useState(0);
   const [showTopFade, setShowTopFade] = useState(false);
   const [showBottomFade, setShowBottomFade] = useState(false);
-  const scrollRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
-  // Justify modal
+  // Justification (pop-up)
   const [justifyTarget, setJustifyTarget] = useState<AbsenceView | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
-  const [motif, setMotif] = useState(MOTIFS[0]);
+  const [motifIndex, setMotifIndex] = useState(0);
   const [comment, setComment] = useState("");
-  const [file, setFile] = useState<File | null>(null);
+  const [justifFiles, setJustifFiles] = useState<Justificatif[]>([]);
+  const [filesError, setFilesError] = useState<string | null>(null);
+  const [idempotencyKey, setIdempotencyKey] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
 
@@ -107,9 +112,7 @@ export function AbsencesView({
     return () => clearTimeout(t);
   }, [justifyTarget]);
 
-  const closeMenu = () => setMenuOpen(false);
-
-  // Close filter menu on outside click / Escape.
+  // Fermer le menu de filtre avec Échap.
   useEffect(() => {
     if (!menuOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -119,7 +122,7 @@ export function AbsencesView({
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
-  // Center active option when menu opens.
+  // Centrer l'option active quand le menu s'ouvre.
   useEffect(() => {
     if (!menuOpen) return;
     const list = listRef.current;
@@ -180,7 +183,7 @@ export function AbsencesView({
   const totalMinutes = absences.reduce((acc, a) => acc + durationMinutes(a.start, a.end), 0);
 
   const level = absenceLevel(nonJustifiedCount);
-  const { yellow, orange, red } = ABSENCES_RULES.levels;
+  const { red } = ABSENCES_RULES.levels;
   const moduleThreshold = ABSENCES_RULES.moduleThreshold;
 
   const levelStyle: Record<typeof level, { bg: string; text: string }> = {
@@ -190,19 +193,34 @@ export function AbsencesView({
     red: { bg: "#FDE8E8", text: "#991B1B" },
   };
 
-  const alertMessage = (() => {
+  // Une seule icône porte l'état : aucun émoji dans les textes.
+  const alerte = (() => {
     const n = nonJustifiedCount;
     if (level === "green") {
-      if (n === 0) return "✓ Assiduité correcte : aucune absence non justifiée.";
-      return `✓ Assiduité correcte : ${n} absence${n > 1 ? "s" : ""} non justifiée${n > 1 ? "s" : ""}.`;
+      return {
+        titre: "Assiduité correcte",
+        detail:
+          n === 0
+            ? "Aucune absence non justifiée."
+            : `${n} absence${n > 1 ? "s" : ""} non justifiée${n > 1 ? "s" : ""}.`,
+      };
     }
     if (level === "yellow") {
-      return `⚠ Attention : ${n} absences non justifiées sur ${red}. Au-delà, vous serez convoqué(e) au conseil de discipline.`;
+      return {
+        titre: "Attention",
+        detail: `${n} absences non justifiées sur ${red}. Au-delà, vous serez convoqué(e) au conseil de discipline.`,
+      };
     }
     if (level === "orange") {
-      return `⚠ Alerte : ${n} absences non justifiées. Plus que ${red - n} avant la convocation au conseil de discipline.`;
+      return {
+        titre: "Alerte",
+        detail: `${n} absences non justifiées. Plus que ${red - n} avant la convocation au conseil de discipline.`,
+      };
     }
-    return `⛔ Seuil atteint : ${n} absences non justifiées. Vous êtes convoqué(e) au conseil de discipline.`;
+    return {
+      titre: "Seuil atteint",
+      detail: `${n} absences non justifiées. Vous êtes convoqué(e) au conseil de discipline.`,
+    };
   })();
 
   const pendingMention =
@@ -210,11 +228,33 @@ export function AbsencesView({
       ? ` (+${pendingCount} en attente de validation)`
       : "";
 
+  const convocationLine = convocation
+    ? `Convocation : ${new Date(convocation.date).toLocaleDateString("fr-FR", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        timeZone: "UTC",
+      })} à ${new Date(convocation.date).toLocaleTimeString("fr-FR", {
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: "UTC",
+      })} — ${convocation.location}`
+    : "La date vous sera communiquée par la scolarité.";
+
+  const clearFiles = () => {
+    setJustifFiles((prev) => {
+      for (const f of prev) if (f.preview) URL.revokeObjectURL(f.preview);
+      return [];
+    });
+  };
+
   const openJustify = (a: AbsenceView) => {
-    setMotif(MOTIFS[0]);
+    clearFiles();
+    setMotifIndex(0);
     setComment("");
-    setFile(null);
+    setFilesError(null);
     setModalError(null);
+    setIdempotencyKey(`${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
     setJustifyTarget(a);
   };
 
@@ -223,19 +263,29 @@ export function AbsencesView({
     setTimeout(() => {
       setJustifyTarget(null);
       setModalError(null);
+      setFilesError(null);
+      clearFiles();
     }, 280);
   };
+
+  const motifCourant = MOTIFS[motifIndex];
 
   const onSubmitJustify = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!justifyTarget) return;
+    if (motifCourant.pieceRequise && justifFiles.length === 0) {
+      setModalError("Ajoutez au moins une pièce justificative pour ce motif.");
+      return;
+    }
     setSubmitting(true);
     setModalError(null);
     const fd = new FormData();
     fd.set("studentId", studentId);
     fd.set("absenceId", justifyTarget.id);
-    fd.set("motif", motif);
+    fd.set("motif", motifCourant.label);
     fd.set("comment", comment);
+    fd.set("idempotencyKey", idempotencyKey);
+    for (const f of justifFiles) fd.append("files", f.file, f.name);
     const res = await justifyAbsenceAction(fd);
     setSubmitting(false);
     if (!res.success) {
@@ -251,32 +301,35 @@ export function AbsencesView({
     setToast({ message: "Justificatif envoyé.", id: Date.now() });
   };
 
-  const IconForLevel = () => {
-    if (level === "green")
+  const IconeAlerte = () => {
+    const color = levelStyle[level].text;
+    if (level === "green") {
       return (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M5 13l4 4L19 7" stroke={levelStyle.green.text} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M5 13l4 4L19 7" stroke={color} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
-    if (level === "yellow" || level === "orange")
+    }
+    if (level === "red") {
       return (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M12 9v4M12 17h.01" stroke={levelStyle[level].text} strokeWidth="2.5" strokeLinecap="round" />
-          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" stroke={levelStyle[level].text} strokeWidth="1.7" />
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" stroke={color} strokeWidth="1.8" />
+          <path d="M12 7.5v5.5M12 16.2h.01" stroke={color} strokeWidth="2.4" strokeLinecap="round" />
         </svg>
       );
+    }
     return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <circle cx="12" cy="12" r="9" stroke={levelStyle.red.text} strokeWidth="1.7" />
-        <path d="M12 8v5M12 16h.01" stroke={levelStyle.red.text} strokeWidth="2.5" strokeLinecap="round" />
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" stroke={color} strokeWidth="1.8" strokeLinejoin="round" />
+        <path d="M12 9v4M12 16.6h.01" stroke={color} strokeWidth="2.4" strokeLinecap="round" />
       </svg>
     );
   };
 
   return (
-    <div className="notes-page -mx-3 -mb-8 -mt-3">
-      {/* En-tête */}
-      <div className="notes-toolbar shrink-0 px-4 pb-2 pt-4">
+    <div className="page bg-white">
+      {/* En-tête fixe */}
+      <div className="page-head notes-toolbar px-4 pb-2 pt-3">
         <div className="edt-head">
           <div className="edt-head-row">
             <h1 className="page-title whitespace-nowrap">Absences</h1>
@@ -315,13 +368,14 @@ export function AbsencesView({
               {menuOpen && (
                 <>
                   <div
-                    className="fixed inset-0 z-40"
+                    className="fixed inset-0" style={{ zIndex: "var(--z-popover-backdrop)" }}
                     onClick={() => setMenuOpen(false)}
                     aria-hidden="true"
                   />
                   <div
-                    className="edt-week-menu absolute z-50 overflow-hidden rounded-[12px] border border-[#D6DDE6] bg-white shadow-[0_10px_24px_rgba(27,79,143,0.18)]"
+                    className="edt-week-menu absolute overflow-hidden rounded-[12px] border border-[#D6DDE6] bg-white shadow-[0_10px_24px_rgba(27,79,143,0.18)]"
                     style={{
+                      zIndex: "var(--z-popover)",
                       top: "calc(100% + 6px)",
                       right: 0,
                       minWidth: "180px",
@@ -365,8 +419,12 @@ export function AbsencesView({
                                 : "#fff",
                             }}
                           >
-                            <span className="text-[14px] font-bold text-[#1B4F8F]">
-                              {selected ? "✓" : ""}
+                            <span className="flex items-center justify-center text-[#1B4F8F]">
+                              {selected ? (
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <path d="M4 12.5 L9.5 18 L20 6.5" />
+                                </svg>
+                              ) : null}
                             </span>
                             <span
                               style={{
@@ -398,116 +456,111 @@ export function AbsencesView({
         </div>
       </div>
 
-      {/* Tableau */}
+      {/* Tableau : en-tête fixe, seules les lignes défilent */}
       {absences.length === 0 ? (
-        <div ref={scrollRef} className="notes-scroll">
+        <div className="flex-1 bg-white">
           <p className="py-10 text-center text-[14px] text-[#4B5563]">
             Aucune absence enregistrée ce semestre.
           </p>
         </div>
-      ) : filtered.length === 0 ? (
-        <div ref={scrollRef} className="notes-scroll">
-          <p className="py-10 text-center text-[14px] text-[#4B5563]">
-            Aucune absence pour ce filtre.
-          </p>
-        </div>
       ) : (
-        <div ref={scrollRef} className="notes-scroll">
-          <table className="notes-table abs-sched" style={{ fontSize: "clamp(0.6875rem, 3vw, 0.8125rem)" }}>
-            <colgroup>
-              <col style={{ width: "34%" }} />
-              <col style={{ width: "11%" }} />
-              <col style={{ width: "20%" }} />
-              <col style={{ width: "10%" }} />
-              <col style={{ width: "25%" }} />
-            </colgroup>
-            <thead>
-              <tr>
-                <th className="col-module" scope="col" style={{ textAlign: "left" }}>
-                  Date &amp; Matière
-                </th>
-                <th scope="col">Type</th>
-                <th scope="col">Statut</th>
-                <th scope="col" aria-label="Nombre d'absences cumulées dans la matière">
-                  Cumul
-                </th>
-                <th scope="col">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((a) => {
-                const statusColor = STATUS_COLOR[a.status];
-                const cumulRed = a.cumul >= moduleThreshold;
-                return (
-                  <tr key={a.id}>
-                    <td className="col-module" style={{ textAlign: "left", verticalAlign: "middle" }}>
-                      <span className="block font-bold text-[#16202b] tabular-nums">
-                        {shortDate(a.date)}
-                      </span>
-                      <span className="course-title mt-1 block leading-snug text-[#26313d]">
-                        {a.courseTitle}
-                      </span>
-                    </td>
-                    <td style={{ textAlign: "center", verticalAlign: "middle" }}>
-                      {a.kind}
-                    </td>
-                    <td style={{ textAlign: "center", verticalAlign: "middle" }}>
-                      <span
-                        style={{
-                          fontWeight: 700,
-                          fontSize: "0.75rem",
-                          color: statusColor,
-                          whiteSpace: "normal",
-                          display: "inline-block",
-                          lineHeight: 1.2,
-                        }}
+        <TableScroller
+          cols={COLS}
+          tableClassName="notes-table abs-sched"
+          tableStyle={{ fontSize: "clamp(0.6875rem, 3vw, 0.8125rem)" }}
+          ariaLabel="Absences"
+          className="border-y border-[var(--border)]"
+          head={
+            <tr>
+              <th className="col-module" scope="col" style={{ textAlign: "left" }}>
+                Date &amp; Matière
+              </th>
+              <th scope="col">Type</th>
+              <th scope="col">Statut</th>
+              <th scope="col" aria-label="Nombre d'absences cumulées dans la matière">
+                Cumul
+              </th>
+              <th scope="col">Action</th>
+            </tr>
+          }
+        >
+          {filtered.length === 0 ? (
+            <tr>
+              <td colSpan={5} className="py-10 text-center text-[14px] text-[#4B5563]">
+                Aucune absence pour ce filtre.
+              </td>
+            </tr>
+          ) : (
+            filtered.map((a) => {
+              const statusColor = STATUS_COLOR[a.status];
+              const cumulRed = a.cumul >= moduleThreshold;
+              return (
+                <tr key={a.id}>
+                  <td className="col-module" style={{ textAlign: "left", verticalAlign: "middle" }}>
+                    <span className="block font-bold text-[#16202b] tabular-nums">
+                      {shortDate(a.date)}
+                    </span>
+                    <span className="course-title mt-1 block leading-snug text-[#26313d]">
+                      {a.courseTitle}
+                    </span>
+                  </td>
+                  <td style={{ textAlign: "center", verticalAlign: "middle" }}>{a.kind}</td>
+                  <td style={{ textAlign: "center", verticalAlign: "middle" }}>
+                    <span
+                      style={{
+                        fontWeight: 700,
+                        fontSize: "0.75rem",
+                        color: statusColor,
+                        whiteSpace: "normal",
+                        display: "inline-block",
+                        lineHeight: 1.2,
+                      }}
+                    >
+                      {STATUS_LABEL[a.status]}
+                    </span>
+                  </td>
+                  <td style={{ textAlign: "center", verticalAlign: "middle" }}>
+                    <span
+                      className="tabular-nums"
+                      style={{
+                        fontSize: "0.8125rem",
+                        fontWeight: cumulRed ? 700 : 400,
+                        color: cumulRed ? "#B91C1C" : "#26313d",
+                      }}
+                    >
+                      {a.cumul}
+                    </span>
+                  </td>
+                  <td style={{ textAlign: "center", verticalAlign: "middle" }}>
+                    {a.status === "NON_JUSTIFIEE" ? (
+                      <button
+                        type="button"
+                        onClick={() => openJustify(a)}
+                        className="inline-flex items-center justify-center rounded-[8px] border-[1.5px] border-[#1B4F8F] bg-white px-2 text-[0.78125rem] font-semibold text-[#1B4F8F]"
+                        style={{ height: "32px", margin: "6px 0", lineHeight: 1 }}
+                        aria-label={`Justifier l'absence du ${shortDate(a.date)}`}
                       >
-                        {STATUS_LABEL[a.status]}
-                      </span>
-                    </td>
-                    <td style={{ textAlign: "center", verticalAlign: "middle" }}>
-                      <span
-                        className="tabular-nums"
-                        style={{
-                          fontSize: "0.8125rem",
-                          fontWeight: cumulRed ? 700 : 400,
-                          color: cumulRed ? "#B91C1C" : "#26313d",
-                        }}
-                      >
-                        {a.cumul}
-                      </span>
-                    </td>
-                    <td style={{ textAlign: "center", verticalAlign: "middle" }}>
-                      {a.status === "NON_JUSTIFIEE" ? (
-                        <button
-                          type="button"
-                          onClick={() => openJustify(a)}
-                          className="inline-flex items-center justify-center rounded-[8px] border-[1.5px] border-[#1B4F8F] bg-white px-2 text-[0.78125rem] font-semibold text-[#1B4F8F]"
-                          style={{ height: "32px", margin: "6px 0", lineHeight: 1 }}
-                          aria-label={`Justifier l'absence du ${shortDate(a.date)}`}
-                        >
-                          Justifier
-                        </button>
-                      ) : (
-                        <span className="text-[#8d9aa8]">—</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                        Justifier
+                      </button>
+                    ) : (
+                      <span className="text-[#8d9aa8]">—</span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })
+          )}
+        </TableScroller>
       )}
 
       {/* Barre de résumé */}
-      <div className="notes-foot shrink-0 flex items-baseline justify-between gap-3 flex-wrap">
+      <div className="page-foot notes-foot flex flex-wrap items-baseline justify-between gap-3">
         <p className="text-[0.75rem]">
           Total :{" "}
           <strong className="text-[0.8125rem] text-[#16202b]">
             {totalSessions} séance{totalSessions > 1 ? "s" : ""}
           </strong>{" "}
-          • {formatHours(totalMinutes)} d'absence
+          • {formatHours(totalMinutes)} d&apos;absence
         </p>
         {nonJustifiedCount > 0 && (
           <p className="text-[0.6875rem] font-semibold text-[#B91C1C]">
@@ -516,63 +569,50 @@ export function AbsencesView({
         )}
       </div>
 
-      {/* Bande d'alerte */}
+      {/* Bande d'alerte : une seule icône, colonnes alignées, aucun émoji */}
       <div
         role="status"
         aria-live="polite"
-        className="shrink-0 flex items-center gap-2 px-4 py-3"
+        className="page-foot grid px-4 py-3"
         style={{
           backgroundColor: levelStyle[level].bg,
           color: levelStyle[level].text,
-          minHeight: "48px",
+          gridTemplateColumns: "20px 1fr auto",
+          columnGap: "10px",
+          alignItems: "start",
         }}
       >
-        <span className="shrink-0">
-          <IconForLevel />
+        <span className="mt-px shrink-0">
+          <IconeAlerte />
         </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[0.8125rem] font-semibold leading-snug">
-            {alertMessage}
-            {pendingMention && (
-              <span className="font-normal"> {pendingMention.trim()}</span>
-            )}
+        <div className="min-w-0 text-left">
+          <p className="text-[13px] font-bold leading-[18px]">{alerte.titre}</p>
+          <p className="text-[13px] leading-[18px]">
+            {alerte.detail}
+            {pendingMention}
           </p>
           {level === "red" && (
-            <p className="mt-0.5 text-[0.75rem] leading-snug">
-              {convocation
-                ? `Convocation : ${new Date(convocation.date).toLocaleDateString("fr-FR", {
-                    day: "2-digit",
-                    month: "2-digit",
-                    year: "numeric",
-                    timeZone: "UTC",
-                  })} à ${new Date(convocation.date).toLocaleTimeString("fr-FR", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    timeZone: "UTC",
-                  })} — ${convocation.location}`
-                : "La date vous sera communiquée par la scolarité."}
-            </p>
+            <p className="mt-1 text-[12px] leading-[18px]">{convocationLine}</p>
           )}
         </div>
-        <span className="shrink-0 text-[0.75rem] font-bold tabular-nums">
+        <span className="whitespace-nowrap text-[0.75rem] font-bold tabular-nums">
           {nonJustifiedCount} / {red}
         </span>
       </div>
 
-      <p className="shrink-0 px-4 pb-4 pt-3 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
+      <p className="page-foot px-4 pb-2 pt-2 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
         Le cumul compte les absences par matière depuis le début du semestre. Les absences justifiées
         ne comptent pas pour le conseil de discipline (à confirmer avec le règlement). Les données
         officielles restent celles de la scolarité.
       </p>
 
-      <div className="flex-1" aria-hidden="true" />
-
-      {/* Toast */}
+      {/* Toast : au-dessus de la marge basse commune */}
       {toast && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] left-1/2 z-50 flex w-[calc(100%-24px)] max-w-[406px] -translate-x-1/2 items-center justify-between gap-2 rounded-[12px] border border-[#D6DDE6] bg-white px-3 py-2 shadow-md"
+          className="fixed left-1/2 flex w-[calc(100%-24px)] max-w-[406px] -translate-x-1/2 items-center justify-between gap-2 rounded-[12px] border border-[#D6DDE6] bg-white px-3 py-2 shadow-md"
+          style={{ zIndex: "var(--z-toast)", bottom: "calc(var(--bottom-clear) + 56px)" }}
         >
           <span className="text-[13px] text-[#111827]">{toast.message}</span>
           <button
@@ -586,12 +626,13 @@ export function AbsencesView({
         </div>
       )}
 
-      {/* Modale de justification (voile clair, s'ouvre par-dessus) */}
+      {/* Pop-up de justification : glisse du haut, formulaire défilable, bouton fixe */}
       {justifyTarget && (
         <>
           <div
-            className={`fixed z-40 transition-opacity duration-300 ${modalVisible ? "opacity-100" : "opacity-0"}`}
+            className={`fixed transition-opacity duration-300 ${modalVisible ? "opacity-100" : "opacity-0"}`}
             style={{
+              zIndex: "var(--z-popup-backdrop)",
               top: "calc(56px + env(safe-area-inset-top, 0px))",
               bottom: 0,
               left: "50%",
@@ -604,15 +645,24 @@ export function AbsencesView({
             aria-hidden="true"
           />
           <div
-            className="fixed left-0 right-0 z-50 mx-auto w-full max-w-[430px] transition-transform duration-[280ms] ease-out"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="titre-justifier"
+            className="fixed left-0 right-0 mx-auto w-full max-w-[430px] transition-transform duration-[280ms] ease-out"
             style={{
+              zIndex: "var(--z-popup)",
               top: "calc(56px + env(safe-area-inset-top, 0px))",
               transform: modalVisible ? "translateY(0)" : "translateY(-100%)",
             }}
           >
-            <div className="rounded-b-[20px] bg-white px-[16px] pb-[14px] pt-[8px] shadow-[0_14px_30px_rgba(27,79,143,0.28)]">
-              <div className="flex items-center justify-between">
-                <h2 className="text-[20px] font-bold text-[#111827]">Justifier l'absence</h2>
+            <div
+              className="flex flex-col rounded-b-[20px] bg-white shadow-[0_14px_30px_rgba(27,79,143,0.28)]"
+              style={{ maxHeight: "calc(100dvh - 56px - env(safe-area-inset-top, 0px) - 24px)" }}
+            >
+              <div className="flex shrink-0 items-center justify-between px-[16px] pt-[8px]">
+                <h2 id="titre-justifier" className="text-[20px] font-bold text-[#111827]">
+                  Justifier l&apos;absence
+                </h2>
                 <button
                   type="button"
                   onClick={closeJustify}
@@ -623,73 +673,86 @@ export function AbsencesView({
                 </button>
               </div>
 
-              <p className="mt-1 text-[13px] text-[#4B5563]">
+              <p className="shrink-0 px-[16px] text-[13px] text-[#4B5563]">
                 {justifyTarget.courseTitle} · {shortDate(justifyTarget.date)}
               </p>
 
-              <form onSubmit={onSubmitJustify} className="mt-2 space-y-3">
-                <div>
-                  <label className="mb-1 block text-[13px] font-semibold text-[#26313d]">
-                    Motif
-                  </label>
-                  <select
-                    value={motif}
-                    onChange={(e) => setMotif(e.target.value)}
-                    className="h-[48px] w-full rounded-[10px] border-[1.5px] border-[#C5CFDC] bg-white px-3 text-[14px] text-[#111827]"
-                  >
-                    {MOTIFS.map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              <form onSubmit={onSubmitJustify} className="mt-2 flex min-h-0 flex-1 flex-col">
+                <div className="page-scroll space-y-3 px-[16px]">
+                  <div>
+                    <label
+                      htmlFor="motif"
+                      className="mb-1 block text-[13px] font-semibold text-[#26313d]"
+                    >
+                      Motif
+                    </label>
+                    <select
+                      id="motif"
+                      value={motifIndex}
+                      onChange={(e) => setMotifIndex(Number(e.target.value))}
+                      className="h-[48px] w-full rounded-[10px] border-[1.5px] border-[#C5CFDC] bg-white px-3 text-[14px] text-[#111827]"
+                    >
+                      {MOTIFS.map((m, i) => (
+                        <option key={m.label} value={i}>
+                          {m.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-                <div>
-                  <label className="mb-1 block text-[13px] font-semibold text-[#26313d]">
-                    Commentaire (facultatif)
-                  </label>
-                  <textarea
-                    value={comment}
-                    onChange={(e) => setComment(e.target.value)}
-                    rows={3}
-                    className="w-full rounded-[10px] border-[1.5px] border-[#C5CFDC] bg-white px-3 py-2 text-[14px] text-[#111827]"
-                  />
-                </div>
+                  <div>
+                    <label
+                      htmlFor="commentaire"
+                      className="mb-1 block text-[13px] font-semibold text-[#26313d]"
+                    >
+                      Commentaire (facultatif)
+                    </label>
+                    <textarea
+                      id="commentaire"
+                      value={comment}
+                      onChange={(e) => setComment(e.target.value)}
+                      rows={2}
+                      className="w-full rounded-[10px] border-[1.5px] border-[#C5CFDC] bg-white px-3 py-2 text-[14px] text-[#111827]"
+                    />
+                  </div>
 
-                <div>
-                  <label className="mb-1 block text-[13px] font-semibold text-[#26313d]">
-                    Pièce justificative (photo ou PDF)
-                  </label>
-                  <input
-                    type="file"
-                    accept="image/*,application/pdf"
-                    onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                    className="w-full text-[13px] text-[#4B5563]"
+                  <JustificatifsField
+                    files={justifFiles}
+                    onChange={setJustifFiles}
+                    onError={setFilesError}
+                    disabled={submitting}
                   />
-                  {file && (
-                    <p className="mt-1 text-[12px] text-[#4B5563]">{file.name}</p>
+
+                  {motifCourant.pieceRequise && justifFiles.length === 0 && (
+                    <p className="text-[12px] text-[#92400E]">
+                      Une pièce justificative est obligatoire pour ce motif.
+                    </p>
+                  )}
+                  {filesError && (
+                    <p className="text-[12px] font-semibold text-[#9B221A]" role="alert">
+                      {filesError}
+                    </p>
                   )}
                 </div>
 
-                {modalError && (
-                  <p className="rounded-lg bg-[#FCE8E6] px-3 py-2 text-[13px] text-[#9B221A]">
-                    {modalError}
-                  </p>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="h-[48px] w-full rounded-[10px] bg-[#1B4F8F] text-[16px] font-semibold text-white disabled:opacity-65"
-                >
-                  {submitting ? "Envoi…" : "Envoyer"}
-                </button>
+                <div className="shrink-0 px-[16px] pb-[14px] pt-2">
+                  {modalError && (
+                    <p className="mb-2 rounded-lg bg-[#FCE8E6] px-3 py-2 text-[13px] text-[#9B221A]">
+                      {modalError}
+                    </p>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="h-[48px] w-full rounded-[10px] bg-[#1B4F8F] text-[16px] font-semibold text-white disabled:opacity-65"
+                  >
+                    {submitting ? "Envoi…" : "Envoyer"}
+                  </button>
+                  <div className="mt-2 flex justify-center">
+                    <span className="h-[4px] w-[40px] rounded-full bg-[#C5CFDC]" />
+                  </div>
+                </div>
               </form>
-
-              <div className="mt-3 flex justify-center">
-                <span className="h-[4px] w-[40px] rounded-full bg-[#C5CFDC]" />
-              </div>
             </div>
           </div>
         </>

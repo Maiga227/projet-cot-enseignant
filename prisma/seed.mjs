@@ -27,6 +27,7 @@ async function main() {
   await db.scheduleSlot.deleteMany();
   await db.documentRequest.deleteMany();
   await db.notification.deleteMany();
+  await db.announcementRead.deleteMany();
   await db.announcement.deleteMany();
   await db.course.deleteMany();
   await db.student.deleteMany();
@@ -507,20 +508,41 @@ async function main() {
     ],
   });
 
-  await db.announcement.createMany({
+  const annonces = await db.announcement.createMany({
     data: [
       {
         title: "Fermeture du secrétariat",
-        body: "Le secrétariat est fermé du 20 décembre au 5 janvier. Les demandes en ligne restent ouvertes.",
+        body: "Le secrétariat est fermé du 20 décembre au 5 janvier. Les demandes en ligne restent ouvertes.\n\nPour toute urgence, écrivez à la scolarité.",
+        category: "URGENT",
+        attachmentName: "Avis_fermeture_secretariat.pdf",
+        attachmentSize: 120,
+        attachmentUrl: null,
+        actionLabel: "Voir mes demandes",
+        actionUrl: "/documents",
         publishedAt: new Date("2026-12-01T08:00:00Z"),
+      },
+      {
+        title: "Calendrier des examens de rattrapage",
+        body: "Les examens de rattrapage du semestre 3 se dérouleront du 12 au 17 janvier. Le planning détaillé par salle sera publié prochainement.",
+        category: "EXAMENS",
+        publishedAt: new Date("2026-12-10T08:00:00Z"),
       },
       {
         title: "Publication des notes du semestre 3",
         body: "Les notes sont publiées au fur et à mesure par les enseignants. Vérifiez votre espace chaque semaine.",
+        category: "INFORMATION",
         publishedAt: new Date("2026-11-15T08:00:00Z"),
       },
     ],
   });
+
+  // Ahmed a déjà lu l'annonce « Publication des notes » (maquette : 2 non lues).
+  const ann1 = await db.announcement.findFirst({ where: { title: "Fermeture du secrétariat" } });
+  const ann3 = await db.announcement.findFirst({ where: { title: "Publication des notes du semestre 3" } });
+  if (ann1 && ann3) {
+    await db.announcementRead.create({ data: { announcementId: ann3.id, studentId: ahmed.id } });
+  }
+  void annonces;
 
   console.log("Seed OK");
   console.log(`Mot de passe de demonstration : ${DEMO_PASSWORD}`);

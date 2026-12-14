@@ -1,13 +1,15 @@
 import Link from "next/link";
+import { getBrand } from "@/lib/brand";
 
-export const metadata = { title: "Créer un compte étudiant — SchoolApp" };
+export const dynamic = "force-dynamic";
 
-export default function InscriptionPage() {
+export default async function InscriptionPage() {
+  const brand = await getBrand();
   return (
     <main className="phone">
       <header className="brand-head px-4 py-3">
-        <p className="text-[0.875rem] font-bold">SchoolApp</p>
-        <p className="text-[0.6875rem] text-white/75">ENSAM Meknès</p>
+        <p className="text-[0.875rem] font-bold">{brand.appName}</p>
+        <p className="text-[0.6875rem] text-white/75">{brand.schoolName}</p>
       </header>
 
       <section className="flex-1 px-5 py-6">

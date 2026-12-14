@@ -3,6 +3,7 @@ import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { db } from "@/lib/db";
 import { getStudentId } from "@/lib/session";
 import { adapter } from "@/lib/adapter";
+import { getBrand } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,7 @@ export async function GET(
 
   const student = await db.student.findUnique({ where: { id: studentId } });
   if (!student) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
+  const brand = await getBrand();
 
   const pdf = await PDFDocument.create();
   const page = pdf.addPage([595, 842]);
@@ -49,7 +51,7 @@ export async function GET(
     y -= gap;
   };
 
-  line("UNIVERSITE — SCHOOL APP", 9, true, 14);
+  line(`${brand.schoolName} — ${brand.appName}`.toUpperCase(), 9, true, 14);
   y -= 10;
   line(label(request.type), 16, true, 28);
   line(`Numero : ${request.serialNumber ?? "—"}`, 10, false, 16);
@@ -93,7 +95,7 @@ export async function GET(
   }
 
   y -= 30;
-  line("Document genere automatiquement par School App.", 9);
+  line(`Document genere automatiquement par ${brand.appName}.`, 9);
   line("Donnees de demonstration — ne pas utiliser comme document officiel.", 9);
   page.drawText("La scolarite", { x: 400, y: 150, size: 11, font: bold, color: rgb(0.1, 0.12, 0.17) });
 
