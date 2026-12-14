@@ -1,0 +1,208 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Student {
+  id               String            @id @default(cuid())
+  studentNumber    String            @unique
+  firstName        String
+  lastName         String
+  email            String
+  passwordHash     String
+  program          String
+  level            String
+  group            String
+  enrollmentStatus String
+  startYear        String
+  grades           Grade[]
+  requests         DocumentRequest[]
+  notifications    Notification[]
+  absences         Absence[]
+  convocations     Convocation[]
+  sanctions        Sanction[]
+}
+
+model Course {
+  id          String         @id @default(cuid())
+  code        String         @unique
+  title       String
+  teacher     String
+  credits     Int
+  semester    String
+  year        String
+  description String
+  resources   Resource[]
+  grades      Grade[]
+  slots       ScheduleSlot[]
+}
+
+model Resource {
+  id       String @id @default(cuid())
+  courseId String
+  title    String
+  kind     String
+  url      String
+  course   Course @relation(fields: [courseId], references: [id])
+}
+
+model Grade {
+  id          String    @id @default(cuid())
+  studentId   String
+  courseId    String
+  cc          Float?
+  tp          Float?
+  value       Float?
+  retake      Float?
+  jury        Float?
+  coefficient Float
+  credits     Int
+  semester    String
+  year        String
+  publishedAt DateTime?
+  student     Student   @relation(fields: [studentId], references: [id])
+  course      Course    @relation(fields: [courseId], references: [id])
+
+  @@index([studentId, year])
+}
+
+model ScheduleSlot {
+  id        String  @id @default(cuid())
+  courseId  String
+  week      Int     @default(12)
+  day       Int
+  start     String
+  end       String
+  kind      String
+  room      String
+  teacher   String
+  group     String
+  semester  String
+  year      String
+  cancelled Boolean @default(false)
+  modified  Boolean @default(false)
+  oldRoom   String?
+  oldDay    Int?
+  oldStart  String?
+  oldEnd    String?
+  oldKind   String?
+  course    Course  @relation(fields: [courseId], references: [id])
+}
+
+model DocumentRequest {
+  id           String    @id @default(cuid())
+  reference    String?   @unique
+  studentId    String
+  type         String
+  period       String
+  status       String
+  reason       String?
+  serialNumber String?
+  createdAt    DateTime  @default(now())
+  processedAt  DateTime?
+  deliveredAt  DateTime?
+  student      Student   @relation(fields: [studentId], references: [id])
+
+  @@index([studentId, createdAt])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  studentId String
+  title     String
+  body      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  student   Student   @relation(fields: [studentId], references: [id])
+}
+
+model Absence {
+  id        String    @id @default(cuid())
+  studentId String
+  courseCode String?
+  date      DateTime
+  start     String
+  end       String
+  kind      String
+  justified Boolean   @default(false)
+  pending   Boolean   @default(false)
+  reason    String?
+  student   Student   @relation(fields: [studentId], references: [id])
+
+  @@index([studentId, date])
+}
+
+model Convocation {
+  id              String   @id @default(cuid())
+  studentId       String
+  date            DateTime
+  location        String
+  object          String   @default("Conseil de discipline")
+  reference       String?  @unique
+  status          String   @default("Programmée")
+  origin          String?
+  convenedBy      String?
+  notifiedAt      DateTime?
+  deadline        DateTime?
+  autoFromAbsences Boolean @default(false)
+  createdAt       DateTime @default(now())
+  student         Student  @relation(fields: [studentId], references: [id])
+
+  @@index([studentId, date])
+}
+
+model Sanction {
+  id            String    @id @default(cuid())
+  studentId     String
+  date          DateTime
+  motif         String
+  reference     String?   @unique
+  decision      String
+  status        String    @default("Active")
+  detailedMotif String?
+  startDate     DateTime?
+  endDate       DateTime?
+  appealDelay   String?
+  createdAt     DateTime  @default(now())
+  student       Student   @relation(fields: [studentId], references: [id])
+
+  @@index([studentId, date])
+}
+
+model Campagne {
+  id                String     @id @default(cuid())
+  ouvertureLe       DateTime
+  clotureLe         DateTime
+  niveauxConcernes  String
+  filieres          Filiere[]
+}
+
+model Filiere {
+  id         String   @id @default(cuid())
+  campagneId String
+  nom        String
+  position   Int
+  campagne   Campagne @relation(fields: [campagneId], references: [id])
+}
+
+model Announcement {
+  id          String   @id @default(cuid())
+  title       String
+  body        String
+  publishedAt DateTime @default(now())
+}
+
+model ClassementValide {
+  campagneId String
+  etudiantId String
+  version    Int
+  ordre      String
+  valideLe   DateTime @default(now())
+
+  @@id([campagneId, etudiantId, version])
+}
+

@@ -1,0 +1,525 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { SlotView } from "@/lib/adapter";
+
+const DAYS_SHORT = ["Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam.", "Dim."];
+
+function minutesOf(t: string): number {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function durationMinutes(start: string, end: string): number {
+  return Math.max(0, minutesOf(end) - minutesOf(start));
+}
+
+function formatHours(mins: number): string {
+  const h = mins / 60;
+  if (Number.isInteger(h)) return `${h}h`;
+  return `${h.toFixed(1)}h`;
+}
+
+// Semestre ancré pour que la semaine 12 = 14–19 déc. 2026.
+const SEMESTER_START = new Date("2026-09-28T00:00:00");
+const WEEKS_COUNT = 14;
+const CURRENT_WEEK = 12;
+
+function weekRange(week: number): string {
+  const start = new Date(SEMESTER_START);
+  start.setDate(start.getDate() + (week - 1) * 7);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 5); // lundi -> samedi
+  const monthShort = (d: Date) => d.toLocaleDateString("fr-FR", { month: "short" });
+  const nbsp = "\u00A0";
+  if (start.getMonth() === end.getMonth()) {
+    return `${start.getDate()}${nbsp}–${nbsp}${end.getDate()} ${monthShort(start)}`;
+  }
+  return `${start.getDate()} ${monthShort(start)}${nbsp}–${nbsp}${end.getDate()} ${monthShort(end)}`;
+}
+
+const WEEKS = Array.from({ length: WEEKS_COUNT }, (_, i) => {
+  const w = i + 1;
+  return { value: w, label: `Semaine ${w}`, range: weekRange(w), current: w === CURRENT_WEEK };
+});
+
+type Toast = { message: string; id: number };
+
+export function EmploiDuTempsView({
+  program,
+  year,
+  semester,
+  slots,
+}: {
+  program: string;
+  year: string;
+  semester: string;
+  slots: SlotView[];
+}) {
+  const [selectedWeek, setSelectedWeek] = useState<number>(CURRENT_WEEK);
+  const [loading, setLoading] = useState(false);
+  const [toast, setToast] = useState<Toast | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [focusedIndex, setFocusedIndex] = useState<number>(0);
+  const [showTopFade, setShowTopFade] = useState(false);
+  const [showBottomFade, setShowBottomFade] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const liveToastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Auto-fermeture du toast après 6 s.
+  useEffect(() => {
+    if (!toast) return;
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 6000);
+    return () => {
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    };
+  }, [toast]);
+
+  const weekSlots = useMemo(() => {
+    return slots
+      .filter((s) => s.week === selectedWeek)
+      .slice()
+      .sort((a, b) => a.day - b.day || a.start.localeCompare(b.start));
+  }, [slots, selectedWeek]);
+
+  const cancelledCount = weekSlots.filter((s) => s.cancelled).length;
+  const modifiedCount = weekSlots.filter((s) => s.modified).length;
+
+  // Simulation d'une alerte en direct (démo).
+  useEffect(() => {
+    if (cancelledCount === 0 && modifiedCount === 0) return;
+    liveToastTimer.current = setTimeout(() => {
+      setToast({
+        message: "Mécanique des milieux continus (Lun. 08:30) a été annulée.",
+        id: Date.now(),
+      });
+    }, 2000);
+    return () => {
+      if (liveToastTimer.current) clearTimeout(liveToastTimer.current);
+    };
+  }, [cancelledCount, modifiedCount, selectedWeek]);
+
+  const activeSlots = weekSlots.filter((s) => !s.cancelled);
+  const totalSessions = activeSlots.length;
+  const totalMinutes = activeSlots.reduce(
+    (acc, s) => acc + durationMinutes(s.start, s.end),
+    0
+  );
+
+  const onChangeWeek = (value: number) => {
+    if (liveToastTimer.current) {
+      clearTimeout(liveToastTimer.current);
+      liveToastTimer.current = null;
+    }
+    setToast(null);
+    setMenuOpen(false);
+    setLoading(true);
+    setSelectedWeek(value);
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    requestAnimationFrame(() => setLoading(false));
+  };
+
+  const onCloseToast = () => setToast(null);
+
+  const hasChanges = cancelledCount + modifiedCount > 0;
+
+  // Fermer le menu avec Échap.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
+  // Positionner la liste pour que l'option sélectionnée soit visible.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const list = listRef.current;
+    if (!list) return;
+    const idx = WEEKS.findIndex((w) => w.value === selectedWeek);
+    const option = list.children[idx] as HTMLElement | undefined;
+    if (option) {
+      const top = option.offsetTop - (list.clientHeight - option.clientHeight) / 2;
+      list.scrollTop = Math.max(0, top);
+    }
+    setFocusedIndex(idx >= 0 ? idx : 0);
+  }, [menuOpen, selectedWeek]);
+
+  // Dégradés haut/bas du menu selon le défilement.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const list = listRef.current;
+    if (!list) return;
+    const update = () => {
+      setShowTopFade(list.scrollTop > 2);
+      setShowBottomFade(list.scrollTop + list.clientHeight < list.scrollHeight - 2);
+    };
+    update();
+    list.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(list);
+    return () => {
+      list.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
+  }, [menuOpen]);
+
+  const onMenuKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setFocusedIndex((i) => Math.min(WEEKS.length - 1, i + 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setFocusedIndex((i) => Math.max(0, i - 1));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      onChangeWeek(WEEKS[focusedIndex].value);
+    } else if (e.key === "Escape") {
+      setMenuOpen(false);
+    }
+  };
+
+  const selectedWeekObj = WEEKS.find((w) => w.value === selectedWeek);
+
+  return (
+    <div className="notes-page -mx-3 -mb-8 -mt-3">
+      {/* En-tête */}
+      <div className="notes-toolbar shrink-0 px-4 pb-2 pt-4">
+        <div className="edt-head">
+          <div className="edt-head-row">
+            <h1 className="page-title whitespace-nowrap">Emploi du temps</h1>
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setMenuOpen((o) => !o)}
+                aria-haspopup="listbox"
+                aria-expanded={menuOpen}
+                aria-label="Choisir la semaine"
+                className="flex min-h-[44px] items-center justify-center"
+              >
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-white px-3 py-1 text-[0.75rem] font-semibold text-[#26313d]">
+                  Semaine {selectedWeek}
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#26313d"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    style={{
+                      transition: "transform 120ms ease",
+                      transform: menuOpen ? "rotate(180deg)" : "rotate(0deg)",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </span>
+              </button>
+
+              {menuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setMenuOpen(false)}
+                    aria-hidden="true"
+                  />
+                  <div
+                    className="edt-week-menu absolute z-50 overflow-hidden rounded-[12px] border border-[#D6DDE6] bg-white shadow-[0_10px_24px_rgba(27,79,143,0.18)]"
+                    style={{
+                      top: "calc(100% + 6px)",
+                      right: 0,
+                      minWidth: "180px",
+                      maxWidth: "220px",
+                      width: "max-content",
+                    }}
+                  >
+                    <ul
+                      ref={listRef}
+                      role="listbox"
+                      aria-label="Choisir la semaine"
+                      tabIndex={0}
+                      onKeyDown={onMenuKeyDown}
+                      className="edt-week-menu-list w-full overflow-y-auto"
+                      style={{
+                        maxHeight: "min(288px, 50svh)",
+                        scrollbarWidth: "none",
+                      }}
+                    >
+                      {WEEKS.map((w, idx) => {
+                        const selected = w.value === selectedWeek;
+                        const focused = idx === focusedIndex;
+                        return (
+                          <li
+                            key={w.value}
+                            role="option"
+                            aria-selected={selected}
+                            onClick={() => onChangeWeek(w.value)}
+                            onMouseEnter={() => setFocusedIndex(idx)}
+                            className="edt-week-option grid cursor-pointer grid-cols-[20px_1fr] items-center border-b border-[#EDF1F6] last:border-b-0"
+                            style={{
+                              height: "52px",
+                              padding: "0 14px",
+                              backgroundColor: selected
+                                ? "#EEF3FA"
+                                : focused
+                                ? "#F5F8FC"
+                                : "#fff",
+                            }}
+                          >
+                            <span className="text-[14px] font-bold text-[#1B4F8F]">
+                              {selected ? "✓" : ""}
+                            </span>
+                            <span className="flex flex-col gap-[2px]">
+                              <span
+                                style={{
+                                  fontSize: "14px",
+                                  fontWeight: selected ? 700 : 400,
+                                  color: "#26313d",
+                                }}
+                              >
+                                Semaine {w.value}
+                              </span>
+                              <span style={{ fontSize: "12px", color: "#5F7083" }}>
+                                {w.range}
+                              </span>
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    {showTopFade && (
+                      <div
+                        className="edt-menu-fade edt-menu-fade-top"
+                        aria-hidden="true"
+                      />
+                    )}
+                    {showBottomFade && (
+                      <div
+                        className="edt-menu-fade edt-menu-fade-bottom"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+          <p className="muted edt-sub mt-0.5">
+            {program} • {year} • Semestre {semester.replace("S", "")}
+          </p>
+        </div>
+      </div>
+
+      {/* Tableau */}
+      {weekSlots.length === 0 ? (
+        <div ref={scrollRef} className="notes-scroll">
+          <p className="py-10 text-center text-[14px] text-[#4B5563]">
+            Aucune séance cette semaine.
+          </p>
+        </div>
+      ) : (
+        <div ref={scrollRef} className="notes-scroll" style={{ opacity: loading ? 0.6 : 1 }}>
+          <table className="notes-table edt-sched" style={{ fontSize: "clamp(0.6875rem, 3vw, 0.8125rem)" }}>
+            <colgroup>
+              <col style={{ width: "29%" }} />
+              <col style={{ width: "38%" }} />
+              <col style={{ width: "13%" }} />
+              <col style={{ width: "20%" }} />
+            </colgroup>
+            <thead>
+              <tr>
+                <th className="col-module" scope="col" style={{ textAlign: "left" }}>
+                  Jour &amp; Heure
+                </th>
+                <th scope="col" style={{ textAlign: "center" }}>
+                  Matière
+                </th>
+                <th scope="col">Type</th>
+                <th scope="col">Salle</th>
+              </tr>
+            </thead>
+            <tbody>
+              {weekSlots.map((s) => {
+                const cancelled = s.cancelled;
+                const modified = s.modified;
+                const dayLabel = DAYS_SHORT[s.day - 1] ?? "";
+                const oldDayLabel =
+                  s.oldDay !== null ? (DAYS_SHORT[s.oldDay - 1] ?? "") : null;
+
+                return (
+                  <tr
+                    key={s.id}
+                    id={`slot-${s.id}`}
+                    style={{
+                      backgroundColor: undefined,
+                      transition: "background-color 0.3s",
+                    }}
+                  >
+                    <td
+                      className="col-module"
+                      style={{ textAlign: "left", verticalAlign: "middle" }}
+                    >
+                      <span
+                        className={`block font-bold ${cancelled ? "line-through text-[#6B7280]" : modified && s.oldDay !== null && s.oldDay !== s.day ? "text-[#92400E]" : "text-[#16202b]"}`}
+                      >
+                        {dayLabel}
+                      </span>
+                      {modified && s.oldStart && s.oldEnd && s.oldDay !== null ? (
+                        <>
+                          <span className="block font-bold text-[#92400E] tabular-nums">
+                            {s.start} - {s.end}
+                          </span>
+                          <span className="block text-[0.625rem] line-through text-[#6B7280] tabular-nums">
+                            {oldDayLabel} {s.oldStart} - {s.oldEnd}
+                          </span>
+                        </>
+                      ) : modified && s.oldStart && s.oldEnd ? (
+                        <>
+                          <span className="block font-bold text-[#92400E] tabular-nums">
+                            {s.start} - {s.end}
+                          </span>
+                          <span className="block text-[0.625rem] line-through text-[#6B7280] tabular-nums">
+                            {s.oldStart} - {s.oldEnd}
+                          </span>
+                        </>
+                      ) : (
+                        <span
+                          className={`block tabular-nums ${cancelled ? "line-through text-[#6B7280]" : "text-[#4B5563]"}`}
+                          style={{ fontSize: "0.7rem" }}
+                        >
+                          {s.start} - {s.end}
+                        </span>
+                      )}
+                    </td>
+                    <td
+                      style={{
+                        textAlign: "left",
+                        verticalAlign: "middle",
+                        whiteSpace: "normal",
+                        overflowWrap: "break-word",
+                        wordBreak: "normal",
+                        hyphens: "manual" as any,
+                      }}
+                    >
+                      <span
+                        className={`block font-semibold ${cancelled ? "line-through text-[#6B7280]" : "text-[#111827]"}`}
+                        style={{ fontSize: "clamp(0.6875rem, 3vw, 0.8125rem)" }}
+                      >
+                        {s.courseTitle}
+                      </span>
+                      {cancelled && (
+                        <span className="mt-0.5 block text-[12px] font-bold text-[#B91C1C]">
+                          ✕ Annulée
+                        </span>
+                      )}
+                      {modified && (
+                        <span className="mt-0.5 block text-[12px] font-bold text-[#92400E]">
+                          ↻ Modifiée
+                        </span>
+                      )}
+                    </td>
+                    <td style={{ textAlign: "center", verticalAlign: "middle" }}>
+                      {modified && s.oldKind ? (
+                        <>
+                          <span className="block font-bold text-[#92400E]">{s.kind}</span>
+                          <span className="block text-[0.625rem] line-through text-[#6B7280]">
+                            {s.oldKind}
+                          </span>
+                        </>
+                      ) : (
+                        <span className={cancelled ? "text-[#6B7280]" : "text-[#26313d]"}>
+                          {s.kind}
+                        </span>
+                      )}
+                    </td>
+                    <td style={{ textAlign: "center", verticalAlign: "middle" }}>
+                      {modified && s.oldRoom ? (
+                        <>
+                          <span className="block font-bold text-[#92400E]">{s.room}</span>
+                          <span className="block text-[0.625rem] line-through text-[#6B7280]">
+                            {s.oldRoom}
+                          </span>
+                        </>
+                      ) : (
+                        <span className={cancelled ? "text-[#6B7280]" : "text-[#26313d]"}>
+                          {s.room}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Barre de résumé */}
+      <div className="notes-foot shrink-0 flex items-baseline justify-between gap-3 flex-wrap">
+        <p className="text-[0.75rem]">
+          Total :{" "}
+          <strong className="text-[0.8125rem] text-[#16202b]">
+            {totalSessions} séance{totalSessions > 1 ? "s" : ""}
+          </strong>{" "}
+          • {formatHours(totalMinutes)} cette semaine
+        </p>
+        {hasChanges && (
+          <p className="text-[0.6875rem] text-[#5f7083]">
+            {cancelledCount > 0 && (
+              <>
+                <span className="font-bold text-[#B91C1C]">✕</span>{" "}
+                <span className="text-[#B91C1C]">
+                  {cancelledCount} annulée{cancelledCount > 1 ? "s" : ""}
+                </span>
+              </>
+            )}
+            {cancelledCount > 0 && modifiedCount > 0 && " · "}
+            {modifiedCount > 0 && (
+              <>
+                <span className="font-bold text-[#92400E]">↻</span>{" "}
+                <span className="text-[#92400E]">
+                  {modifiedCount} modifiée{modifiedCount > 1 ? "s" : ""}
+                </span>
+              </>
+            )}
+          </p>
+        )}
+      </div>
+
+      <p className="shrink-0 px-4 pb-4 pt-3 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
+        ✕ Annulée : séance annulée · ↻ Modifiée : horaire, salle ou type modifié. Les horaires officiels
+        restent ceux de la scolarité.
+      </p>
+
+      <div className="flex-1" aria-hidden="true" />
+
+      {/* Alerte en direct (toast) */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] left-1/2 z-50 flex w-[calc(100%-24px)] max-w-[406px] -translate-x-1/2 items-center justify-between gap-2 rounded-[12px] border border-[#D6DDE6] bg-white px-3 py-2 shadow-md"
+        >
+          <span className="text-[13px] text-[#111827]">{toast.message}</span>
+          <button
+            type="button"
+            onClick={onCloseToast}
+            aria-label="Fermer"
+            className="shrink-0 text-[16px] text-[#4B5563]"
+          >
+            ×
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
