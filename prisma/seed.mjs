@@ -377,7 +377,7 @@ async function main() {
   await db.campagne.create({
     data: {
       ouvertureLe: new Date("2026-12-10T08:00:00Z"),
-      clotureLe: new Date("2026-12-20T17:00:00Z"),
+      clotureLe: new Date("2026-12-20T23:59:00Z"),
       niveauxConcernes: "Élève Ingénieur",
       filieres: {
         create: [

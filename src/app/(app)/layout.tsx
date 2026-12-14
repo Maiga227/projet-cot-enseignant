@@ -3,6 +3,9 @@ import { requireStudent } from "@/lib/session";
 import { db } from "@/lib/db";
 import { NavDrawer } from "./nav-drawer";
 import { Emblem } from "@/components/emblem";
+import { etudiantCourant } from "@/features/choix-filiere/server/session";
+import { campagneActive } from "@/features/choix-filiere/server/repository";
+import { estConcerne, estOuverte } from "@/features/choix-filiere/domain/rules";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const student = await requireStudent();
@@ -10,14 +13,24 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     where: { studentId: student.id, readAt: null },
   });
 
+  // État de l'entrée « Choix de filière » : étudiant concerné et campagne ouverte.
+  const etudiant = await etudiantCourant();
+  const campagne = await campagneActive();
+  const choixFiliereActif =
+    etudiant !== null &&
+    campagne !== null &&
+    estConcerne(etudiant, campagne) &&
+    estOuverte(campagne, new Date());
+
   const initials = `${student.firstName.charAt(0)}${student.lastName.charAt(0)}`.toUpperCase();
 
   return (
     <div className="phone">
       <header className="topbar brand-head">
         <NavDrawer
-          name={`${student.firstName} ${student.lastName}`}
-          studentNumber={student.studentNumber}
+          program={student.program}
+          semester="S3"
+          choixFiliereActif={choixFiliereActif}
         />
 
         <div className="relative z-10 flex min-w-0 flex-1 items-center gap-2">

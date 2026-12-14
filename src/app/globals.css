@@ -681,6 +681,25 @@ th.entete-v {
   box-shadow: inset 1px 0 0 rgba(22, 45, 75, 0.16);
 }
 
+/* Tiroir hamburger : glissement depuis la gauche en 250 ms */
+@keyframes tiroirEntree {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.tiroir-entree {
+  animation: tiroirEntree 250ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tiroir-entree {
+    animation: none;
+  }
+}
+
 /* Échange de deux lignes : 150 ms */
 @keyframes ligneDeplacee {
   from {

@@ -4,7 +4,11 @@ import { TableLecture } from "./TableLecture";
 
 type Props = { filieres: Filiere[]; valideLe: string | null; clotureLe: string };
 
-/** Campagne clôturée : message plein écran, aucun bouton, aucun chevron. */
+const CONTACT = `mailto:scolarite@universite.edu?subject=${encodeURIComponent(
+  "Choix de filière — période clôturée",
+)}`;
+
+/** Campagne clôturée : message, contact de la scolarité, classement validé en lecture seule. */
 export function CampagneClose({ filieres, valideLe, clotureLe }: Props) {
   return (
     <div className="zone-defile min-h-0 flex-1">
@@ -27,6 +31,17 @@ export function CampagneClose({ filieres, valideLe, clotureLe }: Props) {
               </>
             )}
           </p>
+
+          <a
+            href={CONTACT}
+            className="mt-5 inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-[var(--brand)] px-4 text-[14px] font-semibold text-[var(--brand)]"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="5.5" width="18" height="13" rx="2" />
+              <path d="M3.6 7 12 12.8 20.4 7" />
+            </svg>
+            Contacter la scolarité
+          </a>
         </div>
 
         {valideLe ? (
