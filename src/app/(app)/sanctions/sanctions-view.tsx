@@ -375,7 +375,7 @@ export function SanctionsView({
           {filterButton}
         </div>
         <TableScroller
-          cols={["16%", "26%", "29%", "22%", "7%"]}
+          cols={["14%", "24%", "29%", "27%", "6%"]}
           tableClassName="notes-table abs-sched sanctions-table"
           tableStyle={{ fontSize: "clamp(0.6875rem, 3vw, 0.8125rem)" }}
           ariaLabel="Convocations et sanctions"
@@ -451,7 +451,8 @@ export function SanctionsView({
                       <span
                         className="font-bold"
                         style={{
-                          fontSize: 12,
+                          fontSize: 11,
+                        whiteSpace: "nowrap",
                           color,
                           textDecoration: e.statut === "Annulée" ? "line-through" : "none",
                         }}

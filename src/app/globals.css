@@ -644,10 +644,16 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   hyphens: manual;
 }
 
-/* Sanctions : césure propre des libellés longs, sans casser les dates */
+/* Sanctions : le statut reste sur une ligne, jamais coupé au milieu d'un mot.
+   hyphens: none plutôt que auto : la césure « Pro-gram-mée » est interdite. */
 .sanctions-table tbody td {
-  hyphens: auto;
-  -webkit-hyphens: auto;
+  hyphens: none;
+  -webkit-hyphens: none;
+}
+
+.sanctions-table tbody td:last-child {
+  padding-left: 2px;
+  padding-right: 2px;
 }
 
 /* Emploi du temps : padding des cellules du tableau */
