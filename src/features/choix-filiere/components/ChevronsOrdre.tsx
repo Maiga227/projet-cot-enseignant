@@ -8,9 +8,10 @@ type Props = {
   onDeplacer: (sens: -1 | 1) => void;
 };
 
+/** Deux chevrons superposés : ni bouton visible, ni cadre, ni fond. */
 export function ChevronsOrdre({ nom, premier, dernier, bloque, onDeplacer }: Props) {
   const base =
-    "flex h-[30px] w-[48px] items-center justify-center rounded text-[#44546a] disabled:text-[#c3cad4]";
+    "flex h-[30px] w-[48px] cursor-pointer items-center justify-center text-[#374151] disabled:cursor-default disabled:text-[#C9D1DB] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1B4F8F]";
   return (
     <div className="flex flex-col items-center gap-1">
       <button
@@ -21,8 +22,8 @@ export function ChevronsOrdre({ nom, premier, dernier, bloque, onDeplacer }: Pro
         aria-label={`Monter ${nom}`}
         onClick={() => onDeplacer(-1)}
       >
-        <svg width="16" height="10" viewBox="0 0 16 10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M2 8 L8 2 L14 8" />
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M5 12.5 L10 7.5 L15 12.5" />
         </svg>
       </button>
       <button
@@ -33,8 +34,8 @@ export function ChevronsOrdre({ nom, premier, dernier, bloque, onDeplacer }: Pro
         aria-label={`Descendre ${nom}`}
         onClick={() => onDeplacer(1)}
       >
-        <svg width="16" height="10" viewBox="0 0 16 10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M2 2 L8 8 L14 2" />
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M5 7.5 L10 12.5 L15 7.5" />
         </svg>
       </button>
     </div>

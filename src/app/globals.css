@@ -658,3 +658,38 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   padding-left: 10px;
   padding-right: 8px;
 }
+
+/* Zone de défilement interne : barre masquée, inertie iOS */
+.zone-defile {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.zone-defile::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Lignes verticales discrètes des tableaux natifs */
+.cellule-v {
+  box-shadow: inset 1px 0 0 rgba(22, 45, 75, 0.09);
+}
+th.entete-v {
+  box-shadow: inset 1px 0 0 rgba(22, 45, 75, 0.16);
+}
+
+/* Échange de deux lignes : 150 ms */
+@keyframes ligneDeplacee {
+  from {
+    background-color: #e6eef8;
+  }
+  to {
+    background-color: transparent;
+  }
+}
+.ligne-deplacee {
+  animation: ligneDeplacee 150ms ease-out;
+}

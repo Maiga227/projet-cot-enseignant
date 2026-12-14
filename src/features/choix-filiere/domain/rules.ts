@@ -1,5 +1,8 @@
 import type { Campagne, Classement, EtatChoix, Etudiant, Filiere } from "./types";
 
+/** Réglage serveur : un classement validé est définitif par défaut. */
+export const ALLOW_EDIT_AFTER_VALIDATION = false;
+
 export function estConcerne(e: Etudiant, c: Campagne | null): c is Campagne {
   return c !== null && c.niveauxConcernes.includes(e.niveau);
 }
@@ -32,15 +35,25 @@ export function construireEtat(
   maintenant: Date,
 ): EtatChoix {
   if (!estConcerne(etudiant, campagne)) return { statut: "non-concerne" };
-  const filieres = classement
-    ? classement.filiereIds.map((id) => campagne.filieres.find((f) => f.id === id)!)
-    : campagne.filieres;
+  const valideLe = classement?.valideLe ?? null;
+  const filieres =
+    valideLe && classement
+      ? classement.filiereIds
+          .map((id) => campagne.filieres.find((f) => f.id === id))
+          .filter((f): f is Filiere => Boolean(f))
+      : campagne.filieres;
+  const statut = !estOuverte(campagne, maintenant)
+    ? "cloture"
+    : valideLe
+      ? "valide"
+      : "ouvert";
   return {
-    statut: estOuverte(campagne, maintenant) ? "ouvert" : "ferme",
+    statut,
     campagneId: campagne.id,
+    ouvertureLe: campagne.ouvertureLe,
     clotureLe: campagne.clotureLe,
     filieres,
-    valideLe: classement?.valideLe ?? null,
+    valideLe,
     version: classement?.version ?? 0,
   };
 }

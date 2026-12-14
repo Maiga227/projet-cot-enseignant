@@ -20,13 +20,15 @@ export type Etudiant = {
   initiales: string;
 };
 
-export type EtatChoix =
-  | { statut: "non-concerne" }
-  | {
-      statut: "ouvert" | "ferme";
-      campagneId: string;
-      clotureLe: string;
-      filieres: Filiere[];
-      valideLe: string | null;
-      version: number;
-    };
+export type EtatCampagne = {
+  statut: "ouvert" | "valide" | "cloture";
+  campagneId: string;
+  ouvertureLe: string;
+  clotureLe: string;
+  filieres: Filiere[];
+  valideLe: string | null;
+  version: number;
+};
+
+/** NON_CONCERNÉ, OUVERT, VALIDÉ, CLÔTURÉ : calculés côté serveur. */
+export type EtatChoix = { statut: "non-concerne" } | EtatCampagne;

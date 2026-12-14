@@ -2,8 +2,13 @@
 
 import { refresh } from "next/cache";
 import { revalidatePath } from "next/cache";
-import { estConcerne, estOuverte, estPermutationValide } from "../domain/rules";
-import { campagneActive, enregistrer } from "./repository";
+import {
+  ALLOW_EDIT_AFTER_VALIDATION,
+  estConcerne,
+  estOuverte,
+  estPermutationValide,
+} from "../domain/rules";
+import { campagneActive, dernierClassement, enregistrer } from "./repository";
 import { etudiantCourant } from "./session";
 
 export type ResultatValidation = { ok: true } | { ok: false; message: string };
@@ -25,9 +30,19 @@ export async function validerClassement(
   const etudiant = await etudiantCourant();
   if (!etudiant) return echec("Session expirée. Reconnectez-vous.");
   const campagne = await campagneActive();
+  // 403 : étudiant non concerné.
   if (!estConcerne(etudiant, campagne)) return echec("Vous n'êtes pas concerné(e).");
+  // 403 : hors fenêtre, heure du serveur.
   if (!estOuverte(campagne, new Date())) return echec("La période de choix est fermée.");
-  if (!estPermutationValide(filiereIds as string[], campagne.filieres)) return echec("Classement incomplet.");
+  // 403 : classement déjà validé (définitif).
+  if (!ALLOW_EDIT_AFTER_VALIDATION) {
+    const dernier = await dernierClassement(campagne.id, etudiant.id);
+    if (dernier?.valideLe) return echec("Classement déjà validé : il ne peut plus être modifié.");
+  }
+  // 422 : filières manquantes, en double, ou rangs avec trou.
+  if (!estPermutationValide(filiereIds as string[], campagne.filieres)) {
+    return echec("Classement invalide : chaque filière doit apparaître une seule fois, de 1 à N.");
+  }
   const enregistre = await enregistrer(campagne.id, etudiant.id, filiereIds as string[], versionAttendue as number);
   if (!enregistre) {
     refresh();

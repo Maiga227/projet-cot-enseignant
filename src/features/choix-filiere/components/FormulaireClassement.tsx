@@ -1,25 +1,40 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import type { EtatChoix } from "../domain/types";
+import type { EtatCampagne } from "../domain/types";
 import { deplacer } from "../domain/rules";
 import { formatDateHeure, formatRang } from "../domain/format";
 import { validerClassement } from "../server/actions";
+import { BandeEtat } from "./BandeEtat";
 import { TableClassement } from "./TableClassement";
+import { TableLecture } from "./TableLecture";
 
-type Props = { etat: Extract<EtatChoix, { statut: "ouvert" | "ferme" }> };
+type Props = { etat: EtatCampagne };
+
+const BLEU = "#1B4F8F";
+/** Position du pop-up : juste sous la barre bleue. */
+const SOUS_BARRE = "calc(56px + env(safe-area-inset-top, 0px))";
 
 export function FormulaireClassement({ etat }: Props) {
   const [ordre, setOrdre] = useState(etat.filieres);
+  const [flash, setFlash] = useState<string[]>([]);
   const [annonce, setAnnonce] = useState("");
   const [erreur, setErreur] = useState("");
+  const [erreurPopup, setErreurPopup] = useState("");
+  const [confirmation, setConfirmation] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [basCache, setBasCache] = useState(false);
   const [enCours, demarrer] = useTransition();
   const [versionVue, setVersionVue] = useState(etat.version);
+
   if (etat.version !== versionVue) {
     setVersionVue(etat.version);
     setOrdre(etat.filieres);
   }
+
+  const zone = useRef<HTMLDivElement>(null);
   const aFocaliser = useRef<{ id: string; sens: -1 | 1 } | null>(null);
+
   useEffect(() => {
     const cible = aFocaliser.current;
     if (!cible) return;
@@ -30,117 +45,249 @@ export function FormulaireClassement({ etat }: Props) {
       ligne?.querySelector<HTMLButtonElement>("[data-sens]:enabled");
     bouton?.focus();
   }, [ordre]);
-  const ferme = etat.statut === "ferme";
+
+  // Dégradé de fin tant qu'il reste des lignes cachées.
+  useEffect(() => {
+    const el = zone.current;
+    if (!el) return;
+    const maj = () => setBasCache(el.scrollTop + el.clientHeight < el.scrollHeight - 2);
+    maj();
+    el.addEventListener("scroll", maj, { passive: true });
+    window.addEventListener("resize", maj);
+    return () => {
+      el.removeEventListener("scroll", maj);
+      window.removeEventListener("resize", maj);
+    };
+  }, [ordre, etat.statut]);
+
+  // Pop-up : montage puis glissement depuis le haut.
+  useEffect(() => {
+    if (!confirmation) return;
+    const t = setTimeout(() => setVisible(true), 10);
+    return () => clearTimeout(t);
+  }, [confirmation]);
+
+  const valide = etat.statut === "valide";
   const modifie = ordre.some((f, i) => f.id !== etat.filieres[i]?.id);
-  const validable = !ferme && !enCours && (modifie || etat.version === 0);
+
+  function fermerPopup() {
+    setVisible(false);
+    setConfirmation(false);
+    setErreurPopup("");
+  }
+
+  useEffect(() => {
+    if (!confirmation) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setVisible(false);
+        setConfirmation(false);
+        setErreurPopup("");
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [confirmation]);
 
   function surDeplacement(index: number, sens: -1 | 1) {
     const suivant = deplacer(ordre, index, sens);
+    const bouges = [ordre[index].id, ordre[index + sens].id];
     aFocaliser.current = { id: ordre[index].id, sens };
     setOrdre(suivant);
+    setFlash(bouges);
+    window.setTimeout(() => setFlash([]), 150);
     setErreur("");
-    setAnnonce(`${ordre[index].nom} : ${formatRang(index + sens)} choix`);
+    setAnnonce(`${ordre[index].nom} est maintenant ${formatRang(index + sens)}`);
   }
 
   function reinitialiser() {
     setOrdre(etat.filieres);
     setErreur("");
+    setAnnonce("Ordre initial rétabli");
   }
 
-  function valider() {
+  function confirmer() {
     demarrer(async () => {
       try {
         const r = await validerClassement(
           ordre.map((f) => f.id),
           etat.version,
         );
-        setErreur(r.ok ? "" : r.message);
+        if (r.ok) {
+          fermerPopup();
+          setErreur("");
+          setAnnonce("Classement validé");
+        } else {
+          setErreurPopup(r.message);
+        }
       } catch {
-        setErreur("Envoi impossible. Vérifiez votre connexion puis réessayez.");
+        setErreurPopup("Envoi impossible. Vérifiez votre connexion puis réessayez.");
       }
     });
   }
 
-  const joursRestants = Math.max(
-    0,
-    Math.ceil((Date.parse(etat.clotureLe) - Date.now()) / (1000 * 60 * 60 * 24)),
-  );
-
   return (
-    <>
-      <TableClassement filieres={ordre} bloque={ferme || enCours} onDeplacer={surDeplacement} />
+    <div className="flex min-h-0 flex-1 flex-col">
+      {valide ? (
+        <div className="zone-defile min-h-0 flex-1">
+          <TableLecture filieres={ordre} />
+        </div>
+      ) : (
+        <div className="relative min-h-0 flex-1">
+          <div ref={zone} className="zone-defile h-full">
+            <TableClassement
+              filieres={ordre}
+              bloque={enCours}
+              flash={flash}
+              onDeplacer={surDeplacement}
+            />
+          </div>
+          {basCache && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-b from-transparent to-white"
+            />
+          )}
+        </div>
+      )}
+
       <p className="sr-only" aria-live="polite">
         {annonce}
       </p>
 
-      {modifie && (
-        <p className="mt-3 text-[0.8125rem] font-medium text-[#92400E]">
-          ● Modifications non enregistrées
-        </p>
-      )}
+      <div className="shrink-0 px-4 pt-2 pb-[calc(10px+env(safe-area-inset-bottom))]">
+        {!valide && modifie && (
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="text-[0.75rem] font-bold text-[#92400E]">● Modifications non enregistrées</span>
+            <button
+              type="button"
+              onClick={reinitialiser}
+              className="cursor-pointer text-[0.75rem] font-bold text-[#1B4F8F] underline-offset-2 hover:underline"
+            >
+              Réinitialiser
+            </button>
+          </div>
+        )}
 
-      <div className="mt-4 flex flex-col gap-2">
-        <button
-          type="button"
-          className="min-h-11 w-full rounded-md border border-[#cfd8e3] bg-white font-medium text-[#26313d] enabled:cursor-pointer disabled:opacity-50"
-          disabled={ferme || enCours || !modifie}
-          onClick={reinitialiser}
-        >
-          Réinitialiser
-        </button>
-        <button
-          type="button"
-          className="min-h-12 w-full rounded-md bg-[#174882] font-medium text-white enabled:cursor-pointer disabled:bg-[#dde2e9] disabled:text-[#5d6878] focus-visible:outline-3 focus-visible:outline-[#174882]"
-          disabled={!validable}
-          onClick={valider}
-        >
-          {enCours ? "Envoi en cours…" : "Valider mon classement"}
-        </button>
+        {!valide && (
+          <button
+            type="button"
+            onClick={() => {
+              setErreurPopup("");
+              setConfirmation(true);
+            }}
+            disabled={enCours}
+            className="h-12 w-full cursor-pointer rounded-[10px] text-[16px] font-semibold text-white disabled:opacity-65"
+            style={{ backgroundColor: BLEU }}
+          >
+            Valider mon classement
+          </button>
+        )}
+
+        {!valide && (
+          <div className="mt-2 -mx-4">
+            <BandeEtat ton="jaune">
+              Classement non validé. Validez-le avant le {formatDateHeure(etat.clotureLe)}. Une fois validé,
+              il ne pourra plus être modifié.
+            </BandeEtat>
+          </div>
+        )}
+
+        {valide && etat.valideLe && (
+          <div className="-mx-4 mt-1">
+            <BandeEtat ton="vert">
+              Classement validé le {formatDateHeure(etat.valideLe)}. Il ne peut plus être modifié.
+            </BandeEtat>
+          </div>
+        )}
+
+        {erreur && (
+          <p className="mt-2 text-[0.8125rem] text-[#9B221A]" role="alert">
+            {erreur}
+          </p>
+        )}
+
+        <p className="mt-2 text-[0.6875rem] leading-snug text-[#5F6B7A]">
+          Une confirmation est envoyée par email institutionnel. Les décisions d’affectation restent
+          celles de la scolarité.
+        </p>
       </div>
 
-      {erreur && (
-        <p className="mt-3 text-center text-sm text-[#a11d1d]" role="alert">
-          {erreur}
-        </p>
-      )}
-
-      <p className="mt-3 text-center text-[0.8125rem] text-[#4f5d73]" role="status">
-        {ferme
-          ? "La période est fermée : le classement n’est plus modifiable."
-          : modifie
-            ? "Modifiez l’ordre pour enregistrer un nouveau classement."
-            : etat.valideLe
-              ? `Classement validé le ${formatDateHeure(etat.valideLe)}. Vous pouvez le modifier jusqu’au ${formatDateHeure(etat.clotureLe)}.`
-              : `À valider avant le ${formatDateHeure(etat.clotureLe)}.`}
-      </p>
-
-      <div className="mt-4 space-y-1 border-t border-[#cfd8e3] pt-3 text-[0.75rem] leading-relaxed text-[#6b7b8c]">
-        <p>Votre classement n’est enregistré qu’après validation.</p>
-        <p>Clôture : {formatDateHeure(etat.clotureLe)}.</p>
-        {!ferme && joursRestants > 0 && (
-          <p>{joursRestants} jour{joursRestants > 1 ? "s" : ""} restant{joursRestants > 1 ? "s" : ""}.</p>
-        )}
-        {ferme ? (
-          <>
-            <p>Campagne clôturée le {formatDateHeure(etat.clotureLe)}.</p>
-            <p>Période d’orientation fermée.</p>
-            {etat.valideLe && (
-              <p>
-                Votre classement, validé le {formatDateHeure(etat.valideLe)}, est enregistré et ne peut plus être modifié.
+      {confirmation && (
+        <>
+          <div
+            className={`fixed z-40 transition-opacity duration-300 ${visible ? "opacity-100" : "opacity-0"}`}
+            style={{
+              top: SOUS_BARRE,
+              bottom: 0,
+              left: "50%",
+              transform: "translateX(-50%)",
+              width: "100%",
+              maxWidth: "430px",
+              backgroundColor: "rgba(243,246,250,0.72)",
+            }}
+            onClick={fermerPopup}
+            aria-hidden="true"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="titre-confirmation"
+            className="fixed left-0 right-0 z-50 mx-auto w-full max-w-[430px] transition-transform duration-[280ms] ease-out"
+            style={{
+              top: SOUS_BARRE,
+              transform: visible ? "translateY(0)" : "translateY(-100%)",
+            }}
+          >
+            <div className="max-h-[calc(100svh-90px)] overflow-y-auto rounded-b-[20px] bg-white px-4 pb-4 pt-3 shadow-[0_14px_30px_rgba(27,79,143,0.28)]">
+              <h2 id="titre-confirmation" className="text-[20px] font-bold text-[#111827]">
+                Valider définitivement ?
+              </h2>
+              <p className="mt-1 text-[0.8125rem] text-[#4B5563]">
+                Une fois validé, votre classement ne pourra plus être modifié.
               </p>
-            )}
-          </>
-        ) : modifie ? (
-          <p>Classement non validé. Validez-le avant le {formatDateHeure(etat.clotureLe)} pour qu’il soit pris en compte.</p>
-        ) : etat.valideLe ? (
-          <p>Classement validé le {formatDateHeure(etat.valideLe)}. Vous pouvez le modifier jusqu’au {formatDateHeure(etat.clotureLe)}.</p>
-        ) : (
-          <p>Classement non validé. Validez-le avant le {formatDateHeure(etat.clotureLe)} pour qu’il soit pris en compte.</p>
-        )}
-        <p>Le dernier classement validé avant la clôture est celui pris en compte.</p>
-        <p>Une confirmation est envoyée par email institutionnel.</p>
-        <p>Les décisions d’affectation restent celles de la scolarité.</p>
-      </div>
-    </>
+
+              <ul className="mt-3">
+                {ordre.map((f, i) => (
+                  <li
+                    key={f.id}
+                    className="flex items-baseline gap-3 border-t border-[#E3E8EF] py-2 text-[0.875rem]"
+                  >
+                    <span className="w-9 shrink-0 font-bold text-[#10233f]">{formatRang(i)}</span>
+                    <span className="text-[#26313d]">{f.nom}</span>
+                  </li>
+                ))}
+              </ul>
+
+              {erreurPopup && (
+                <p className="mt-2 text-[0.8125rem] text-[#9B221A]" role="alert">
+                  {erreurPopup}
+                </p>
+              )}
+
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  onClick={fermerPopup}
+                  className="h-12 flex-1 cursor-pointer rounded-[10px] border-[1.5px] bg-white text-[16px] font-semibold"
+                  style={{ borderColor: BLEU, color: BLEU }}
+                >
+                  Annuler
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmer}
+                  disabled={enCours}
+                  className="h-12 flex-1 cursor-pointer rounded-[10px] text-[16px] font-semibold text-white disabled:opacity-65"
+                  style={{ backgroundColor: BLEU }}
+                >
+                  {enCours ? "Envoi…" : "Confirmer"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
   );
 }
