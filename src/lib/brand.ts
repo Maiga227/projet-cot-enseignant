@@ -6,6 +6,14 @@ import { cached } from "./cache";
  * `BRAND_CONFIG_JSON` en attendant l'API du logiciel de gestion), avec
  * valeurs par défaut si elle est absente. Structure extensible : ajouter un
  * champ ici suffit pour le brancher partout (voir `useBrand()` côté client).
+ *
+ * RÈGLE PERMANENTE : les couleurs ne viennent JAMAIS de cette configuration.
+ * Elles restent fixes dans `globals.css` (`--brand`, `--brand-dark`…) et dans
+ * le manifest / le viewport (`#1b4b82`). Seules les données écrites et le
+ * logo sont consommés : noms, mention légale, contacts, textes. Aucune photo
+ * de bannière n'est consommée non plus : la trame décorative existante reste.
+ * Si la configuration fournit des couleurs (`color`, `primaryColor`, `theme`
+ * dans les données ou dans `extra`), elles sont ignorées.
  */
 
 export type BrandLogo =
@@ -19,7 +27,11 @@ export type Brand = {
   logo: BrandLogo | null;
   legalLine: string;
   contactScolarite: { email: string; phone: string };
-  /** Éléments dynamiques futurs (couleur, seuils, dates de campagne, menu…). */
+  /**
+   * Données écrites supplémentaires fournies par le logiciel de gestion
+   * (textes, seuils, dates…). Aucune couleur n'y est jamais lue : voir la
+   * règle permanente en tête de fichier.
+   */
   extra: Record<string, unknown>;
 };
 
@@ -80,6 +92,23 @@ function validateLogo(raw: unknown): BrandLogo | null {
   return null;
 }
 
+/** Champs de couleur refusés s'ils arrivent dans la configuration. */
+const COLOR_KEYS = [
+  "color",
+  "colors",
+  "primaryColor",
+  "secondaryColor",
+  "theme",
+  "themeColor",
+] as const;
+
+/** Retire les champs de couleur d'un objet de données (règle permanente). */
+function stripColors(obj: Record<string, unknown>): Record<string, unknown> {
+  const copy = { ...obj };
+  for (const key of COLOR_KEYS) delete copy[key];
+  return copy;
+}
+
 /** Valide et borne une configuration brute (JSON du logiciel de gestion). */
 export function validateBrand(raw: unknown): Brand {
   if (!raw || typeof raw !== "object") return DEFAULT_BRAND;
@@ -96,7 +125,8 @@ export function validateBrand(raw: unknown): Brand {
       email: EMAIL_RE.test(email) ? email : DEFAULT_BRAND.contactScolarite.email,
       phone: cleanString(contact.phone, 40, ""),
     },
-    extra: cfg.extra && typeof cfg.extra === "object" ? (cfg.extra as Record<string, unknown>) : {},
+    // Les couleurs éventuellement fournies sont ignorées, jamais appliquées.
+    extra: cfg.extra && typeof cfg.extra === "object" ? stripColors(cfg.extra as Record<string, unknown>) : {},
   };
 }
 

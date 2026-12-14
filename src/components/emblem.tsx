@@ -1,4 +1,11 @@
-export function Emblem({ size = 28 }: { size?: number }) {
+export function Emblem({
+  size = 28,
+  label = "ENSAM",
+}: {
+  size?: number;
+  /** Texte du repli : fourni par la marque (premier mot de l'école). */
+  label?: string;
+}) {
   return (
     <svg viewBox="0 0 72 72" width={size} height={size} aria-hidden="true" className="shrink-0">
       <g fill="#ffffff">
@@ -19,7 +26,7 @@ export function Emblem({ size = 28 }: { size?: number }) {
       <path d="M36 22 L48 46 H24 Z" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinejoin="round" />
       <path d="M30.5 40 H41.5" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" />
       <text x="36" y="54.5" textAnchor="middle" fill="#ffffff" fontSize="5.2" fontWeight="700" letterSpacing="0.6">
-        ENSAM
+        {label}
       </text>
     </svg>
   );

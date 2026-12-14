@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { loginAction } from "@/app/actions";
+import { useBrand } from "@/components/brand-provider";
 import type { LoginState } from "@/lib/login-state";
 
 const initialState: LoginState = {};
@@ -42,6 +43,9 @@ function EyeIcon({ off }: { off: boolean }) {
 
 export function LoginForm() {
   const [state, formAction, pending] = useActionState(loginAction, initialState);
+  const brand = useBrand();
+  // Exemple d'email : le domaine vient du contact scolarité fourni.
+  const emailExample = `prenom.nom@${brand.contactScolarite.email.split("@")[1] ?? ""}`;
   const [show, setShow] = useState(false);
   const [touched, setTouched] = useState(false);
   const [identifiant, setIdentifiant] = useState("");
@@ -81,7 +85,7 @@ export function LoginForm() {
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            placeholder="ex: prenom.nom@ensam.umi.ac.ma ou 2201485"
+            placeholder={`ex: ${emailExample} ou 2201485`}
             value={identifiant}
             onChange={(e) => setIdentifiant(e.target.value)}
             aria-invalid={errorField === "identifiant"}

@@ -11,6 +11,7 @@ next-env.d.ts
 # Secrets et base locale
 .env
 .env.*
+!.env.example
 prisma/dev.db
 prisma/dev.db-journal
 

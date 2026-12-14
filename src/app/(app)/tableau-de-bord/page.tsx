@@ -55,8 +55,7 @@ const cards = [
     {
     href: "/annonces",
     title: "Annonces & avis",
-    subtitle: "Actualités de l'ENSAM",
-    icon: (
+        icon: (
       <>
         <path d="M4 9.5h3.5L15 5.5v13L7.5 14.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Z" />
         <path d="M17.5 9a4.5 4.5 0 0 1 0 6" />
@@ -79,6 +78,10 @@ const cards = [
 
 export default async function DashboardPage() {
   const brand = await getBrand();
+  // Libellé de la carte Annonces : le nom de l'école vient de la marque.
+  const cardsWithBrand = cards.map((card) =>
+    card.href === "/annonces" ? { ...card, subtitle: `Actualités de ${brand.schoolName}` } : card,
+  );
   const student = await requireStudent();
   const years = await adapter.getYears(student.id);
   const year = years[0] ?? "2026/2027";
@@ -118,7 +121,7 @@ export default async function DashboardPage() {
       <div className="flex min-h-0 flex-1 flex-col px-3 pt-2.5">
         {/* 6 tuiles : hauteurs fluides, jamais de défilement */}
         <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2">
-          {cards.map((card) => (
+          {cardsWithBrand.map((card) => (
             <Link
               key={card.href}
               href={card.href}

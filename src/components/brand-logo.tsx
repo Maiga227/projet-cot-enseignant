@@ -12,7 +12,11 @@ export function BrandLogo({ size = 28, className = "" }: { size?: number; classN
   const brand = useBrand();
   const logo = brand.logo;
 
-  if (!logo) return <Emblem size={size} />;
+  if (!logo) {
+    // Repli : l'emblème reste, mais son texte suit le nom de l'école fourni.
+    const label = brand.schoolName.trim().split(/\s+/)[0]?.toUpperCase() || "";
+    return <Emblem size={size} label={label} />;
+  }
 
   if (logo.kind === "svg") {
     return (

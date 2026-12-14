@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
 :root {
+  /* Couleurs FIXES de SchoolApp. Elles ne sont jamais remplacées par la
+     configuration externe : seule la marque (noms, logo, textes) est
+     consommée. Voir src/lib/brand.ts. */
   --brand: #1b4b82;
   --brand-dark: #133761;
   --bg-page: #f3f5f8;
@@ -85,7 +88,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   }
 }
 
-/* En-tête institutionnel bleu, avec trame discrète. */
+/* En-tête institutionnel bleu, avec trame discrète.
+   Aucune photo de bannière n'est chargée : cette trame reste toujours. */
 .brand-head {
   background-color: var(--brand);
   background-image: linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
@@ -96,6 +100,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   color: #fff;
 }
 
+/* Décor du haut : toujours cette trame fixe, sans photo externe. */
 .brand-head::after {
   content: "";
   position: absolute;
