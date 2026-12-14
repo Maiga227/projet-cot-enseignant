@@ -18,3 +18,6 @@ prisma/dev.db-journal
 *.png
 *.zip
 captures/
+
+# Cache TypeScript
+*.tsbuildinfo
