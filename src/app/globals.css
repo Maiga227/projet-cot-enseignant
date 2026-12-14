@@ -736,6 +736,12 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   min-height: 48px;
 }
 
+/* En-tête du tableau unique Sanctions & Convocations : assez petit pour
+   tenir « Lieu / Décision » en entier à 320 px. */
+.sanctions-table thead th {
+  font-size: clamp(0.5625rem, 2.7vw, 0.625rem);
+}
+
 .sanctions-table .col-module {
   text-align: left;
   padding-left: 10px;

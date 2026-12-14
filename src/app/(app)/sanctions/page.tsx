@@ -49,8 +49,7 @@ export default async function SanctionsPage() {
     }
   }
 
-  const convocations = await adapter.getConvocations(student.id);
-  const sanctions = await adapter.getSanctions(student.id);
+  const events = await adapter.getDisciplineEvents(student.id);
 
   return (
     <SanctionsView
@@ -58,8 +57,7 @@ export default async function SanctionsPage() {
       program={student.program}
       year={year}
       semester="S3"
-      convocations={convocations}
-      sanctions={sanctions}
+      events={events}
     />
   );
 }

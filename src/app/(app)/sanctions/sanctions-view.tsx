@@ -2,26 +2,24 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import type { ConvocationView, SanctionView } from "@/lib/adapter";
+import type { DisciplineEvent } from "@/lib/adapter";
 import { TableScroller } from "@/components/table-scroller";
 
-type Filter = "ALL" | "A_VENIR" | "EFFECTUEES" | "SANCTIONS_ACTIVES";
+type Filter = "ALL" | "CONVOCATIONS" | "SANCTIONS" | "A_VENIR";
 
 const FILTER_LABELS: Record<Filter, string> = {
   ALL: "Toutes",
+  CONVOCATIONS: "Convocations",
+  SANCTIONS: "Sanctions",
   A_VENIR: "À venir",
-  EFFECTUEES: "Effectuées",
-  SANCTIONS_ACTIVES: "Sanctions actives",
 };
 
-const CONV_STATUS_COLOR: Record<ConvocationView["status"], string> = {
+// Statuts en lettres colorées, sans fond.
+const STATUS_COLOR: Record<DisciplineEvent["statut"], string> = {
   Programmée: "#92400E",
   Effectuée: "#166534",
   Reportée: "#6B7280",
   Annulée: "#6B7280",
-};
-
-const SANCTION_STATUS_COLOR: Record<SanctionView["status"], string> = {
   Active: "#B91C1C",
   Levée: "#6B7280",
   Expirée: "#6B7280",
@@ -47,10 +45,6 @@ function dateStr(iso: string): string {
   return `${dd}/${mm}/${yyyy}`;
 }
 
-function isUpcoming(c: ConvocationView): boolean {
-  return c.status === "Programmée" || c.status === "Reportée";
-}
-
 type Toast = { message: string; id: number };
 
 export function SanctionsView({
@@ -58,18 +52,15 @@ export function SanctionsView({
   program,
   year,
   semester,
-  convocations: initialConvocations,
-  sanctions: initialSanctions,
+  events: initialEvents,
 }: {
   studentId: string;
   program: string;
   year: string;
   semester: string;
-  convocations: ConvocationView[];
-  sanctions: SanctionView[];
+  events: DisciplineEvent[];
 }) {
-  const [convocations] = useState<ConvocationView[]>(initialConvocations);
-  const [sanctions] = useState<SanctionView[]>(initialSanctions);
+  const [events] = useState<DisciplineEvent[]>(initialEvents);
   const [filter, setFilter] = useState<Filter>("ALL");
   const [menuOpen, setMenuOpen] = useState(false);
   const [focusedIndex, setFocusedIndex] = useState(0);
@@ -98,7 +89,7 @@ export function SanctionsView({
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
-  const filterOptions: Filter[] = ["ALL", "A_VENIR", "EFFECTUEES", "SANCTIONS_ACTIVES"];
+  const filterOptions: Filter[] = ["ALL", "CONVOCATIONS", "SANCTIONS", "A_VENIR"];
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -147,41 +138,51 @@ export function SanctionsView({
     }
   };
 
-  const convFiltered = useMemo(() => {
-    let list = convocations;
-    if (filter === "A_VENIR") list = list.filter(isUpcoming);
-    else if (filter === "EFFECTUEES") list = list.filter((c) => !isUpcoming(c));
-    const upcoming = list.filter(isUpcoming).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-    const past = list.filter((c) => !isUpcoming(c)).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    return [...upcoming, ...past];
-  }, [convocations, filter]);
-
-  const sanFiltered = useMemo(() => {
-    let list = sanctions;
-    if (filter === "A_VENIR" || filter === "SANCTIONS_ACTIVES") list = list.filter((s) => s.status === "Active");
-    else if (filter === "EFFECTUEES") list = list.filter((s) => s.status !== "Active");
-    return [...list].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [sanctions, filter]);
-
-  const upcomingConvocations = convocations.filter(isUpcoming);
-  const upcomingCount = upcomingConvocations.length;
-  const councilUpcoming = convocations.find(
-    (c) => (c.object.toLowerCase().includes("conseil de discipline") || c.autoFromAbsences) && isUpcoming(c)
+  const upcomingEvents = events.filter(
+    (e) => e.kind === "CONVOCATION" && e.statut === "Programmée",
   );
-  const activeSanction = sanctions.find((s) => s.status === "Active");
-  const otherUpcoming = upcomingConvocations.find((c) => c.id !== councilUpcoming?.id);
-  const hasAutoConvocation = convocations.some((c) => c.autoFromAbsences);
+  const upcomingCount = upcomingEvents.length;
+  const councilUpcoming = upcomingEvents.find(
+    (e) =>
+      e.kind === "CONVOCATION" &&
+      (e.titre.toLowerCase().includes("conseil de discipline") || e.autoFromAbsences),
+  );
+  const activeSanction = events.find(
+    (e) => e.kind === "SANCTION" && e.statut === "Active",
+  );
+  const otherUpcoming = upcomingEvents.find((e) => e.id !== councilUpcoming?.id);
+  const hasAutoConvocation = events.some(
+    (e) => e.kind === "CONVOCATION" && e.autoFromAbsences,
+  );
+  const convocationCount = events.filter((e) => e.kind === "CONVOCATION").length;
+  const sanctionCount = events.filter((e) => e.kind === "SANCTION").length;
+
+  // Filtre puis tri unique : programmées proches→lointaines, reste récent→ancien.
+  const filtered = useMemo(() => {
+    let list = events;
+    if (filter === "CONVOCATIONS") list = list.filter((e) => e.kind === "CONVOCATION");
+    else if (filter === "SANCTIONS") list = list.filter((e) => e.kind === "SANCTION");
+    else if (filter === "A_VENIR")
+      list = list.filter((e) => e.kind === "CONVOCATION" && e.statut === "Programmée");
+    const upcoming = list
+      .filter((e) => e.kind === "CONVOCATION" && e.statut === "Programmée")
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    const rest = list
+      .filter((e) => !(e.kind === "CONVOCATION" && e.statut === "Programmée"))
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    return [...upcoming, ...rest];
+  }, [events, filter]);
 
   const alert = useMemo(() => {
-    if (councilUpcoming) {
+    if (councilUpcoming && councilUpcoming.kind === "CONVOCATION") {
       return {
         level: "red" as const,
         bg: "#FDE8E8",
         text: "#991B1B",
-        message: `Convocation au conseil de discipline : ${dateStr(councilUpcoming.date)} à ${timeStr(councilUpcoming.date)} — ${councilUpcoming.location}. Votre présence est obligatoire.`,
+        message: `Convocation au conseil de discipline : ${dateStr(councilUpcoming.date)} à ${timeStr(councilUpcoming.date)} — ${councilUpcoming.lieu}. Votre présence est obligatoire.`,
       };
     }
-    if (activeSanction) {
+    if (activeSanction && activeSanction.kind === "SANCTION") {
       const since = activeSanction.startDate ?? activeSanction.date;
       return {
         level: "orange" as const,
@@ -190,12 +191,12 @@ export function SanctionsView({
         message: `Sanction active : ${activeSanction.decision} depuis le ${dateStr(since)}.`,
       };
     }
-    if (otherUpcoming) {
+    if (otherUpcoming && otherUpcoming.kind === "CONVOCATION") {
       return {
         level: "yellow" as const,
         bg: "#FEF6DC",
         text: "#7A4A00",
-        message: `Convocation à venir : ${otherUpcoming.object}, ${dateStr(otherUpcoming.date)} à ${timeStr(otherUpcoming.date)} — ${otherUpcoming.location}.`,
+        message: `Convocation à venir : ${otherUpcoming.titre}, ${dateStr(otherUpcoming.date)} à ${timeStr(otherUpcoming.date)} — ${otherUpcoming.lieu}.`,
       };
     }
     return {
@@ -358,88 +359,104 @@ export function SanctionsView({
           className="whitespace-nowrap font-bold text-[#16202b]"
           style={{ fontSize: "clamp(1.25rem, 5.8vw, 1.5rem)" }}
         >
-          Sanctions & Convocations
+          Sanctions &amp; Convocations
         </h1>
         <p className="muted mt-1 whitespace-nowrap text-[0.8125rem]">
           {program} • {year} • Semestre {semester.replace("S", "")}
         </p>
       </div>
 
-      {/* Section Convocations */}
-      {/* Les deux tableaux se partagent la place restante, 112 px minimum chacun. */}
-      <div className="flex min-h-0 flex-1 flex-col">
-      <section className="mt-2 flex min-h-0 flex-col overflow-hidden px-4" style={{ flex: "0 1 auto" }}>
+      {/* Tableau unique */}
+      <section className="mt-2 flex min-h-0 flex-1 flex-col overflow-hidden px-4">
         <div className="flex shrink-0 items-center justify-between gap-1 flex-wrap" style={{ marginBottom: 4 }}>
           <h2 className="mb-0 text-[1rem] font-semibold text-[#16202b]">
-            Convocations &amp; programmations
+            Convocations &amp; sanctions
           </h2>
           {filterButton}
         </div>
         <TableScroller
-          cols={["18%", "28%", "26%", "21%", "7%"]}
+          cols={["16%", "26%", "29%", "22%", "7%"]}
           tableClassName="notes-table abs-sched sanctions-table"
           tableStyle={{ fontSize: "clamp(0.6875rem, 3vw, 0.8125rem)" }}
-          ariaLabel="Convocations et programmations"
+          ariaLabel="Convocations et sanctions"
           className="border-y border-[var(--border)]"
           minHeight={112}
-          style={{ flex: "0 1 auto", minHeight: 112 }}
+          style={{ flex: "1 1 auto", minHeight: 112 }}
           head={
             <tr>
               <th scope="col">Date</th>
               <th scope="col" className="text-left">Objet</th>
-              <th scope="col">Lieu</th>
+              <th scope="col">Lieu / Décision</th>
               <th scope="col">Statut</th>
               <th scope="col" aria-hidden="true" />
             </tr>
           }
         >
-            {convFiltered.length === 0 && (
+            {filtered.length === 0 && (
               <tr>
                 <td colSpan={5} className="py-4 text-center text-[#5f7083]">
-                  Aucune convocation.
+                  Aucun élément.
                 </td>
               </tr>
             )}
-            {convFiltered.map((c) => {
-              const key = `c:${c.id}`;
+            {filtered.map((e) => {
+              const key = `${e.kind.toLowerCase()}:${e.id}`;
               const open = isOpen(key);
-              const color = CONV_STATUS_COLOR[c.status];
+              const color = STATUS_COLOR[e.statut];
+              const isConvocation = e.kind === "CONVOCATION";
               return (
                 <Fragment key={key}>
                   <tr
                     className="cursor-pointer"
                     onClick={() => toggle(key)}
-                    onKeyDown={(e) => handleKey(e, key)}
+                    onKeyDown={(ev) => handleKey(ev, key)}
                     role="button"
                     aria-expanded={open}
                     tabIndex={0}
                   >
                     <td style={{ textAlign: "center", verticalAlign: "middle" }}>
                       <span className="block whitespace-nowrap font-bold text-[#16202b] tabular-nums">
-                        {shortDate(c.date)}
+                        {shortDate(e.date)}
                       </span>
-                      <span className="block text-[0.75rem] text-[#5f7083] tabular-nums">
-                        {timeStr(c.date)}
-                      </span>
+                      {isConvocation && e.heure && (
+                        <span className="block text-[12px] text-[#6B7280] tabular-nums">
+                          {e.heure}
+                        </span>
+                      )}
                     </td>
                     <td className="col-module" style={{ textAlign: "left", verticalAlign: "middle" }}>
-                      <span className="block font-semibold text-[#26313d] leading-snug">
-                        {c.object}
+                      <span
+                        className="block leading-snug"
+                        style={{ fontWeight: 500, fontSize: 13, color: "#26313d" }}
+                      >
+                        {e.titre}
+                      </span>
+                      <span
+                        className="block leading-snug"
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          color: isConvocation ? "#4B5563" : "#B91C1C",
+                        }}
+                      >
+                        {isConvocation ? "Convocation" : "Sanction"}
                       </span>
                     </td>
                     <td style={{ textAlign: "center", verticalAlign: "middle" }}>
-                      <span className="text-[#26313d] leading-snug">{c.location}</span>
+                      <span className="text-[#26313d] leading-snug">
+                        {isConvocation ? e.lieu : e.decision}
+                      </span>
                     </td>
                     <td style={{ textAlign: "center", verticalAlign: "middle" }}>
                       <span
                         className="font-bold"
                         style={{
-                          fontSize: "0.625rem",
+                          fontSize: 12,
                           color,
-                          textDecoration: c.status === "Annulée" ? "line-through" : "none",
+                          textDecoration: e.statut === "Annulée" ? "line-through" : "none",
                         }}
                       >
-                        {c.status}
+                        {e.statut}
                       </span>
                     </td>
                     <td style={{ textAlign: "center", verticalAlign: "middle" }}>
@@ -463,62 +480,107 @@ export function SanctionsView({
                           className="border-t border-[#D6DDE6] px-4 py-3 text-[0.8125rem] leading-relaxed text-[#26313d]"
                           style={{ backgroundColor: "#F1F6FB", scrollMarginTop: "calc(var(--topbar-h) + 30px)" }}
                         >
-                          {c.reference && (
+                          {e.ref && (
                             <p className="mb-1">
                               <span className="font-semibold">Référence : </span>
-                              {c.reference}
+                              {e.ref}
                             </p>
                           )}
-                          {c.origin && (
-                            <p className="mb-1">
-                              <span className="font-semibold">Origine : </span>
-                              {c.origin}
-                              {c.autoFromAbsences && (
-                                <>
-                                  {" "}
-                                  <Link
-                                    href="/absences"
-                                    className="font-semibold text-[#1B4F8F]"
-                                  >
-                                    Voir mes absences ›
-                                  </Link>
-                                </>
+                          {isConvocation ? (
+                            <>
+                              {e.origine && (
+                                <p className="mb-1">
+                                  <span className="font-semibold">Origine : </span>
+                                  {e.origine}
+                                  {e.autoFromAbsences && (
+                                    <>
+                                      {" "}
+                                      <Link
+                                        href="/absences"
+                                        className="font-semibold text-[#1B4F8F]"
+                                      >
+                                        Voir mes absences ›
+                                      </Link>
+                                    </>
+                                  )}
+                                </p>
                               )}
-                            </p>
+                              {e.convenedBy && (
+                                <p className="mb-1">
+                                  <span className="font-semibold">Convoqué(e) par : </span>
+                                  {e.convenedBy}
+                                </p>
+                              )}
+                              {e.notifiedAt && (
+                                <p className="mb-1">
+                                  <span className="font-semibold">Notifiée le : </span>
+                                  {dateStr(e.notifiedAt)}
+                                </p>
+                              )}
+                              {(e.statut === "Programmée" || e.statut === "Reportée") && (
+                                <p className="mb-2 font-semibold" style={{ color: "#991B1B" }}>
+                                  Votre présence est obligatoire. En cas d&apos;empêchement, contactez la
+                                  scolarité avant le {e.deadline ? dateStr(e.deadline) : "la date indiquée"}.
+                                </p>
+                              )}
+                              <div className="flex items-center gap-2">
+                                <span className="font-semibold">Convocation officielle :</span>
+                                <a
+                                  href={`/api/convocations/${e.id}/pdf`}
+                                  className="inline-flex items-center justify-center gap-1 rounded-[8px] border-[1.5px] border-[#1B4F8F] bg-white px-2 py-1 text-[0.78125rem] font-semibold text-[#1B4F8F]"
+                                  style={{ minHeight: 32, minWidth: 44 }}
+                                >
+                                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                    <polyline points="7 10 12 15 17 10" />
+                                    <line x1="12" y1="15" x2="12" y2="3" />
+                                  </svg>
+                                  PDF
+                                </a>
+                              </div>
+                            </>
+                          ) : (
+                            <>
+                              {e.detailedMotif && (
+                                <p className="mb-1">
+                                  <span className="font-semibold">Motif détaillé : </span>
+                                  {e.detailedMotif}
+                                </p>
+                              )}
+                              <p className="mb-1">
+                                <span className="font-semibold">Décision : </span>
+                                {e.decision}
+                              </p>
+                              {(e.startDate || e.endDate) && (
+                                <p className="mb-1">
+                                  <span className="font-semibold">Période : </span>
+                                  {e.startDate ? dateStr(e.startDate) : "—"}
+                                  {e.endDate ? ` au ${dateStr(e.endDate)}` : ""}
+                                </p>
+                              )}
+                              {e.appealDelay && (
+                                <p className="mb-2">
+                                  <span className="font-semibold">Délai de recours : </span>
+                                  {e.appealDelay}
+                                </p>
+                              )}
+                              <div className="flex items-center gap-2">
+                                <span className="font-semibold">Décision officielle :</span>
+                                <a
+                                  href={`/api/sanctions/${e.id}/pdf`}
+                                  className="inline-flex items-center justify-center gap-1 rounded-[8px] border-[1.5px] border-[#1B4F8F] bg-white px-2 py-1 text-[0.78125rem] font-semibold text-[#1B4F8F]"
+                                  style={{ minHeight: 32, minWidth: 44 }}
+                                >
+                                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                    <polyline points="7 10 12 15 17 10" />
+                                    <line x1="12" y1="15" x2="12" y2="3" />
+                                  </svg>
+                                  PDF
+                                </a>
+                              </div>
+                            </>
                           )}
-                          {c.convenedBy && (
-                            <p className="mb-1">
-                              <span className="font-semibold">Convoqué(e) par : </span>
-                              {c.convenedBy}
-                            </p>
-                          )}
-                          {c.notifiedAt && (
-                            <p className="mb-1">
-                              <span className="font-semibold">Notifiée par email le : </span>
-                              {dateStr(c.notifiedAt)}
-                            </p>
-                          )}
-                          {isUpcoming(c) && (
-                            <p className="mb-2 font-semibold" style={{ color: "#991B1B" }}>
-                              Votre présence est obligatoire. En cas d&apos;empêchement, contactez la
-                              scolarité avant le {c.deadline ? dateStr(c.deadline) : "la date indiquée"}.
-                            </p>
-                          )}
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold">Convocation officielle :</span>
-                            <a
-                              href={`/api/convocations/${c.id}/pdf`}
-                              className="inline-flex items-center justify-center gap-1 rounded-[8px] border-[1.5px] border-[#1B4F8F] bg-white px-2 py-1 text-[0.78125rem] font-semibold text-[#1B4F8F]"
-                              style={{ minHeight: 32, minWidth: 44 }}
-                            >
-                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                                <polyline points="7 10 12 15 17 10" />
-                                <line x1="12" y1="15" x2="12" y2="3" />
-                              </svg>
-                              PDF
-                            </a>
-                          </div>
                         </div>
                       </td>
                     </tr>
@@ -528,155 +590,15 @@ export function SanctionsView({
             })}
         </TableScroller>
       </section>
-
-      {/* Section Sanctions */}
-      <section className="mt-1 flex min-h-0 flex-col overflow-hidden px-4" style={{ flex: "1 1 0" }}>
-        <h2 className="mb-1.5 shrink-0 text-[1rem] font-semibold text-[#16202b]">
-          Sanctions disciplinaires
-        </h2>
-        <TableScroller
-          cols={["18%", "28%", "26%", "20%", "8%"]}
-          tableClassName="notes-table abs-sched sanctions-table"
-          tableStyle={{ fontSize: "clamp(0.6875rem, 3vw, 0.8125rem)" }}
-          ariaLabel="Sanctions disciplinaires"
-          className="border-y border-[var(--border)]"
-          minHeight={112}
-          style={{ flex: "1 1 0", minHeight: 112 }}
-          head={
-            <tr>
-              <th scope="col">Date</th>
-              <th scope="col" className="text-left">Motif</th>
-              <th scope="col">Décision</th>
-              <th scope="col">Statut</th>
-              <th scope="col" aria-hidden="true" />
-            </tr>
-          }
-        >
-            {sanFiltered.length === 0 && (
-              <tr>
-                <td colSpan={5} className="py-4 text-center text-[#5f7083]">
-                  Aucune sanction disciplinaire.
-                </td>
-              </tr>
-            )}
-            {sanFiltered.map((s) => {
-              const key = `s:${s.id}`;
-              const open = isOpen(key);
-              const color = SANCTION_STATUS_COLOR[s.status];
-              return (
-                <Fragment key={key}>
-                  <tr
-                    className="cursor-pointer"
-                    onClick={() => toggle(key)}
-                    onKeyDown={(e) => handleKey(e, key)}
-                    role="button"
-                    aria-expanded={open}
-                    tabIndex={0}
-                  >
-                    <td style={{ textAlign: "center", verticalAlign: "middle" }}>
-                      <span className="block whitespace-nowrap font-bold text-[#16202b] tabular-nums">
-                        {shortDate(s.date)}
-                      </span>
-                    </td>
-                    <td className="col-module" style={{ textAlign: "left", verticalAlign: "middle" }}>
-                      <span className="block font-semibold text-[#26313d] leading-snug">
-                        {s.motif}
-                      </span>
-                    </td>
-                    <td style={{ textAlign: "center", verticalAlign: "middle" }}>
-                      <span className="text-[#26313d] leading-snug">
-                        {s.decision}
-                      </span>
-                    </td>
-                    <td style={{ textAlign: "center", verticalAlign: "middle" }}>
-                      <span className="font-bold" style={{ fontSize: "0.625rem", color }}>
-                        {s.status}
-                      </span>
-                    </td>
-                    <td style={{ textAlign: "center", verticalAlign: "middle" }}>
-                      <span
-                        className="inline-block text-[#8d9aa8]"
-                        style={{
-                          transition: "transform 150ms ease",
-                          transform: open ? "rotate(90deg)" : "rotate(0deg)",
-                        }}
-                        aria-hidden="true"
-                      >
-                        ›
-                      </span>
-                    </td>
-                  </tr>
-                  {open && (
-                    <tr key={`${key}-panel`}>
-                      <td colSpan={5} style={{ padding: 0, border: "none" }}>
-                        <div
-                          data-panel={key}
-                          className="border-t border-[#D6DDE6] px-4 py-3 text-[0.8125rem] leading-relaxed text-[#26313d]"
-                          style={{ backgroundColor: "#F1F6FB", scrollMarginTop: "calc(var(--topbar-h) + 30px)" }}
-                        >
-                          {s.reference && (
-                            <p className="mb-1">
-                              <span className="font-semibold">Référence : </span>
-                              {s.reference}
-                            </p>
-                          )}
-                          {s.detailedMotif && (
-                            <p className="mb-1">
-                              <span className="font-semibold">Motif détaillé : </span>
-                              {s.detailedMotif}
-                            </p>
-                          )}
-                          <p className="mb-1">
-                            <span className="font-semibold">Décision : </span>
-                            {s.decision}
-                          </p>
-                          {(s.startDate || s.endDate) && (
-                            <p className="mb-1">
-                              <span className="font-semibold">Période : </span>
-                              {s.startDate ? dateStr(s.startDate) : "—"}
-                              {s.endDate ? ` au ${dateStr(s.endDate)}` : ""}
-                            </p>
-                          )}
-                          {s.appealDelay && (
-                            <p className="mb-2">
-                              <span className="font-semibold">Délai de recours : </span>
-                              {s.appealDelay}
-                            </p>
-                          )}
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold">Décision officielle :</span>
-                            <a
-                              href={`/api/sanctions/${s.id}/pdf`}
-                              className="inline-flex items-center justify-center gap-1 rounded-[8px] border-[1.5px] border-[#1B4F8F] bg-white px-2 py-1 text-[0.78125rem] font-semibold text-[#1B4F8F]"
-                              style={{ minHeight: 32, minWidth: 44 }}
-                            >
-                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                                <polyline points="7 10 12 15 17 10" />
-                                <line x1="12" y1="15" x2="12" y2="3" />
-                              </svg>
-                              PDF
-                            </a>
-                          </div>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
-              );
-            })}
-        </TableScroller>
-      </section>
-      </div>
 
       {/* Barre de résumé */}
       <div className="page-foot notes-foot flex items-baseline justify-between gap-3 flex-wrap">
         <p className="text-[0.75rem]">
           Total :{" "}
           <strong className="text-[0.8125rem] text-[#16202b]">
-            {convocations.length} convocation{convocations.length > 1 ? "s" : ""}
+            {convocationCount} convocation{convocationCount > 1 ? "s" : ""}
           </strong>{" "}
-          • {sanctions.length} sanction{sanctions.length > 1 ? "s" : ""}
+          • {sanctionCount} sanction{sanctionCount > 1 ? "s" : ""}
         </p>
         {upcomingCount > 0 && (
           <p className="text-[0.6875rem] font-semibold" style={{ color: "#92400E" }}>

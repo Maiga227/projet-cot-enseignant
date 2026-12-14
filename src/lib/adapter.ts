@@ -155,6 +155,41 @@ export type SanctionView = {
   appealDelay: string | null;
 };
 
+export type DisciplineEvent =
+  | {
+      id: string;
+      kind: "CONVOCATION";
+      date: string; // ISO
+      heure: string; // "HH:MM"
+      titre: string;
+      ref: string | null;
+      lieu: string;
+      decision?: undefined;
+      statut: ConvocationStatus;
+      origine: string | null;
+      autoFromAbsences: boolean;
+      convenedBy: string | null;
+      notifiedAt: string | null;
+      deadline: string | null;
+    }
+  | {
+      id: string;
+      kind: "SANCTION";
+      date: string; // ISO
+      heure?: undefined;
+      titre: string;
+      ref: string | null;
+      lieu?: undefined;
+      decision: string;
+      statut: SanctionStatus;
+      origine?: undefined;
+      autoFromAbsences?: undefined;
+      detailedMotif: string | null;
+      startDate: string | null;
+      endDate: string | null;
+      appealDelay: string | null;
+    };
+
 export type CourseView = {
   id: string;
   code: string;
@@ -197,6 +232,7 @@ export type UniversityAdapter = {
   getConvocation(studentId: string): Promise<ConvocationView | null>;
   getConvocations(studentId: string): Promise<ConvocationView[]>;
   getSanctions(studentId: string): Promise<SanctionView[]>;
+  getDisciplineEvents(studentId: string): Promise<DisciplineEvent[]>;
   getCourses(studentId: string, year: string): Promise<CourseView[]>;
   getYears(studentId: string): Promise<string[]>;
 };
@@ -485,6 +521,54 @@ const localAdapter: UniversityAdapter = {
       endDate: s.endDate ? s.endDate.toISOString() : null,
       appealDelay: s.appealDelay,
     }));
+  },
+  async getDisciplineEvents(studentId) {
+    const [convocations, sanctions] = await Promise.all([
+      this.getConvocations(studentId),
+      this.getSanctions(studentId),
+    ]);
+    const events: DisciplineEvent[] = [
+      ...convocations.map((c) => ({
+        id: c.id,
+        kind: "CONVOCATION" as const,
+        date: c.date,
+        heure: (() => {
+          const d = new Date(c.date);
+          return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+        })(),
+        titre: c.object,
+        ref: c.reference,
+        lieu: c.location,
+        statut: c.status,
+        origine: c.origin,
+        autoFromAbsences: c.autoFromAbsences,
+        convenedBy: c.convenedBy,
+        notifiedAt: c.notifiedAt,
+        deadline: c.deadline,
+      })),
+      ...sanctions.map((s) => ({
+        id: s.id,
+        kind: "SANCTION" as const,
+        date: s.date,
+        titre: s.motif,
+        ref: s.reference,
+        decision: s.decision,
+        statut: s.status,
+        detailedMotif: s.detailedMotif,
+        startDate: s.startDate,
+        endDate: s.endDate,
+        appealDelay: s.appealDelay,
+      })),
+    ];
+    // Tri unique : (1) convocations Programmée, de la plus proche à la plus
+    // lointaine ; (2) le reste, du plus récent au plus ancien.
+    const upcoming = events
+      .filter((e) => e.kind === "CONVOCATION" && e.statut === "Programmée")
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    const rest = events
+      .filter((e) => !(e.kind === "CONVOCATION" && e.statut === "Programmée"))
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    return [...upcoming, ...rest];
   },
   async getCourses(studentId, year) {
     const student = await db.student.findUnique({ where: { id: studentId } });
