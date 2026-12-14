@@ -143,7 +143,11 @@ export function NavDrawer({ program, semester, choixFiliereActif }: Props) {
                 left: 0,
                 width: "min(78vw, 320px)",
                 zIndex: "var(--z-drawer)",
-                paddingTop: "env(safe-area-inset-top)",
+                                paddingTop: "env(safe-area-inset-top)",
+                // Hauteur des entrées calculée selon leur nombre (étape 2).
+                // Le bas du panneau ne prend que la zone sûre : --bottom-clear
+                // ne s'applique jamais au tiroir.
+                ["--n" as string]: ENTREES_MENU.length,
                 paddingBottom: "env(safe-area-inset-bottom)",
               }}
               onTouchStart={(e) => {
@@ -186,7 +190,11 @@ export function NavDrawer({ program, semester, choixFiliereActif }: Props) {
 
               <div className="relative z-10 mx-5 mt-4 h-px shrink-0 bg-white/20" />
 
-              <nav aria-label="Menu principal" className="zone-defile relative z-10 min-h-0 flex-1 px-3 py-2">
+              <nav
+                aria-label="Menu principal"
+                className="zone-defile relative z-10 flex min-h-0 flex-1 flex-col justify-evenly px-3 py-2"
+                style={{ overflowY: "auto", overscrollBehavior: "none" }}
+              >
                 <ul>
                   {ENTREES_MENU.map((entree) => {
                     const active = pathname === entree.route || pathname.startsWith(`${entree.route}/`);
@@ -199,10 +207,13 @@ export function NavDrawer({ program, semester, choixFiliereActif }: Props) {
                           aria-current={active ? "page" : undefined}
                           aria-label={inactive ? `${entree.libelle}, inactif` : undefined}
                           onClick={() => setOpen(false)}
-                          className={`flex h-[50px] items-center gap-3.5 rounded-[10px] px-3 text-[15px] text-white ${
+                          className={`flex items-center gap-3.5 rounded-[10px] px-3 text-[15px] text-white ${
                             active ? "bg-[rgba(255,255,255,0.14)] font-semibold" : "font-medium"
                           }`}
-                          style={inactive ? { opacity: 0.72 } : undefined}
+                          style={{
+                            height: "clamp(38px, calc((100dvh - 212px) / var(--n)), 50px)",
+                            ...(inactive ? { opacity: 0.72 } : {}),
+                          }}
                         >
                           <Icone size={22} />
                           <span className="truncate">{entree.libelle}</span>
@@ -220,10 +231,15 @@ export function NavDrawer({ program, semester, choixFiliereActif }: Props) {
 
               <div className="relative z-10 mx-5 h-px shrink-0 bg-white/20" />
 
-              <form action={logoutAction} className="relative z-10 shrink-0 px-3 pb-4 pt-2" style={{ paddingBottom: "calc(var(--bottom-clear) + 16px)" }}> 
+              <form
+                action={logoutAction}
+                className="relative z-10 shrink-0 px-3 py-[10px]"
+                style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}
+              >
                 <button
                   type="submit"
-                  className="flex h-[50px] w-full items-center justify-center gap-3.5 rounded-[10px] px-3 text-[15px] font-medium text-white"
+                  className="flex w-full items-center justify-center gap-3.5 rounded-[10px] px-3 text-[15px] font-medium text-white"
+                  style={{ height: "clamp(38px, calc((100dvh - 212px) / var(--n)), 50px)" }}
                 >
                   <IconeDeconnexion size={22} />
                   <span>Déconnexion</span>
