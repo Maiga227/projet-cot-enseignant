@@ -46,11 +46,25 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           />
         </div>
 
-        <div className="relative z-10 flex min-w-0 items-center gap-2 justify-self-center">
+        <div className="relative z-10 flex min-w-0 max-w-[min(60vw,240px)] items-center gap-2 justify-self-center">
           <BrandLogo size={26} />
           <div className="min-w-0 leading-tight">
             <p className="truncate text-[0.9375rem] font-bold">{brand.appName}</p>
-            <p className="truncate text-[0.6875rem] text-white/80">{brand.schoolName}</p>
+            <p
+              className="text-[0.6875rem] text-white/80"
+              title={brand.schoolName}
+              style={{
+                whiteSpace: "normal",
+                overflowWrap: "anywhere",
+                // Ellipse seulement au-delà de la limite de largeur du bloc.
+                display: "-webkit-box",
+                WebkitBoxOrient: "vertical",
+                WebkitLineClamp: 1,
+                lineClamp: 1,
+              }}
+            >
+              {brand.schoolName}
+            </p>
           </div>
         </div>
 
