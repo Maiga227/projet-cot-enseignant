@@ -2,6 +2,7 @@
 
 import { useBrand } from "./brand-provider";
 import { Emblem } from "./emblem";
+import { SCHOOL_SIGLA } from "@/lib/brand";
 
 /**
  * Logo de la marque : celui fourni par le logiciel de gestion s'il existe,
@@ -13,9 +14,11 @@ export function BrandLogo({ size = 28, className = "" }: { size?: number; classN
   const logo = brand.logo;
 
   if (!logo) {
-    // Repli : l'emblème reste, mais son texte suit le nom de l'école fourni.
-    const label = brand.schoolName.trim().split(/\s+/)[0]?.toUpperCase() || "";
-    return <Emblem size={size} label={label} />;
+    // Repli : l'emblème reste, mais son texte suit le sigle institutionnel.
+    const sigla = brand.schoolName.trim().toUpperCase().startsWith("UNIVERSITÉ ABDOU")
+      ? SCHOOL_SIGLA
+      : brand.schoolName.trim().split(/\s+/)[0]?.toUpperCase() || "";
+    return <Emblem size={size} label={sigla} />;
   }
 
   if (logo.kind === "svg") {

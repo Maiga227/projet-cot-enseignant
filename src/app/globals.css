@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  /* Couleurs FIXES de SchoolApp. Elles ne sont jamais remplacées par la
+  /* Couleurs FIXES de U-connect. Elles ne sont jamais remplacées par la
      configuration externe : seule la marque (noms, logo, textes) est
      consommée. Voir src/lib/brand.ts. */
   --brand: #1b4b82;
@@ -225,12 +225,12 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   position: relative;
   z-index: var(--z-topbar);
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   min-height: calc(56px + env(safe-area-inset-top));
   padding-top: env(safe-area-inset-top);
   padding-left: 4px;
-  padding-right: 6px;
+  padding-right: 4px;
 }
 
 /* Zone de contenu des écrans internes : jamais de défilement global. */

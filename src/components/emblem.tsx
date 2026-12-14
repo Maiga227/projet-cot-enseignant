@@ -1,6 +1,6 @@
 export function Emblem({
   size = 28,
-  label = "ENSAM",
+  label = "UAM",
 }: {
   size?: number;
   /** Texte du repli : fourni par la marque (premier mot de l'école). */

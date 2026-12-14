@@ -168,7 +168,14 @@ export function NavDrawer({ program, semester, choixFiliereActif }: Props) {
                   <p id="titre-tiroir" className="truncate text-[18px] font-bold leading-[22px] text-white">
                     {brand.appName}
                   </p>
-                  <p className="truncate text-[13px] leading-tight text-white/85">{brand.schoolName}</p>
+                  <p className="text-[13px] leading-tight text-white/85" style={{
+                    whiteSpace: "normal",
+                    overflowWrap: "anywhere",
+                    display: "-webkit-box",
+                    WebkitBoxOrient: "vertical",
+                    WebkitLineClamp: 2,
+                    lineClamp: 2,
+                  }}>{brand.schoolName}</p>
                 </div>
                 <div className="flex items-center justify-end">
                 <button

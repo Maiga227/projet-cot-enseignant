@@ -2,9 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { getBrand } from "@/lib/brand";
 import "./globals.css";
 
-// Couleur fixe de SchoolApp : jamais remplacée par la configuration externe.
+// Couleur fixe de U-connect : jamais remplacée par la configuration externe.
 // La marque consommée couvre seulement les noms, le logo et les textes.
-const SCHOOLAPP_THEME_COLOR = "#1b4b82";
+const UCONNECT_THEME_COLOR = "#1b4b82";
 
 export async function generateMetadata(): Promise<Metadata> {
   const brand = await getBrand();
@@ -20,7 +20,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
-  themeColor: SCHOOLAPP_THEME_COLOR,
+  themeColor: UCONNECT_THEME_COLOR,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

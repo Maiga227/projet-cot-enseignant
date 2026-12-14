@@ -563,7 +563,7 @@ async function main() {
       {
         studentId: ahmed.id,
         type: "GENERAL",
-        title: "Bienvenue sur SchoolApp",
+        title: "Bienvenue sur U-connect",
         body: "Retrouvez vos notes, absences et documents depuis le menu.",
         readAt: new Date("2026-09-03T08:10:00Z"),
         createdAt: new Date("2026-09-01T08:00:00Z"),

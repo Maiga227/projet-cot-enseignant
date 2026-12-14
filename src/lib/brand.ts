@@ -36,13 +36,20 @@ export type Brand = {
 };
 
 export const DEFAULT_BRAND: Brand = {
-  appName: "SchoolApp",
-  schoolName: "ENSAM Meknès",
+  appName: "U-connect",
+  schoolName: "Université Abdou Moumouni",
   logo: null,
   legalLine: "CNDP n° A-GS-21/2023",
   contactScolarite: { email: "scolarite@ensam.umi.ac.ma", phone: "" },
   extra: {},
 };
+
+/**
+ * Sigle institutionnel montré dans l'emblème de repli et dans les endroits
+ * où la place est très étroite. Le nom complet reste « Université Abdou
+ * Moumouni » ; le sigle remplace seulement les anciens premiers mots.
+ */
+export const SCHOOL_SIGLA = "UAM";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_NAME = 60;
