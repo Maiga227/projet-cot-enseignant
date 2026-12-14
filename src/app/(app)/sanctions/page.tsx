@@ -1,6 +1,7 @@
 import { adapter } from "@/lib/adapter";
 import { requireStudent } from "@/lib/session";
 import { db } from "@/lib/db";
+import { createNotification } from "@/lib/notifications";
 import { ABSENCES_RULES } from "@/lib/absences-rules";
 import { SanctionsView } from "./sanctions-view";
 
@@ -39,12 +40,14 @@ export default async function SanctionsPage() {
           autoFromAbsences: true,
         },
       });
-      await db.notification.create({
-        data: {
-          studentId: student.id,
-          title: "Convocation créée",
-          body: "Vous êtes convoqué(e) au conseil de discipline.",
-        },
+      await createNotification({
+        studentId: student.id,
+        type: "CONVOCATION",
+        title: "Convocation créée",
+        body: "Vous êtes convoqué(e) au conseil de discipline.",
+        link: "/sanctions",
+        important: true,
+        dedupeKey: `convocation-auto:${student.id}`,
       });
     }
   }

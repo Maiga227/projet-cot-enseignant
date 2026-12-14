@@ -21,6 +21,12 @@ model Student {
   startYear        String
   /** Photo du dossier d'inscription (URL versionnée). Null : initiales. */
   photoUrl         String?
+  /**
+   * Compteur DÉNORMALISÉ des notifications non lues (étape 4) : incrémenté
+   * à la création, décrémenté à la lecture, réconcilié par le comptage réel
+   * à chaque lecture du compteur. La barre du haut ne compte plus en base.
+   */
+  unreadNotifs     Int               @default(0)
   grades           Grade[]
   requests         DocumentRequest[]
   notifications    Notification[]
@@ -117,11 +123,25 @@ model DocumentRequest {
 model Notification {
   id        String    @id @default(cuid())
   studentId String
+  /** Type affiché/icône/filtre. Défaut GENERAL : anciens enregistrements. */
+  type      String    @default("GENERAL")
   title     String
   body      String
+  /** Lien profond VALIDÉ (liste blanche serveur) : /notes?s=…, /documents… */
+  link      String?
+  /** Paramètres d'écran cible : semaine (emploi du temps), semestre (notes). */
+  targetWeek String?
+  targetSemester String?
+  /** Gravité de la bande rouge : true = notification importante. */
+  important Boolean   @default(false)
+  /** Clé de déduplication : une création = une notification. */
+  dedupeKey String?   @unique
   readAt    DateTime?
   createdAt DateTime  @default(now())
   student   Student   @relation(fields: [studentId], references: [id])
+
+  @@index([studentId, createdAt(sort: Desc)])
+  @@index([studentId, readAt, createdAt(sort: Desc)])
 }
 
 model Absence {

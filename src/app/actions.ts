@@ -157,14 +157,14 @@ export async function requestDocumentAction(
     },
   });
 
-  await db.notification.create({
-    data: {
-      studentId,
-      title: auto ? "Document prêt" : "Demande enregistrée",
-      body: auto
-        ? "Votre document est disponible au téléchargement."
-        : "Votre demande a été transmise à la scolarité.",
-    },
+  await createNotification({
+    studentId,
+    type: "DOCUMENT",
+    title: auto ? "Document prêt" : "Demande enregistrée",
+    body: auto
+      ? "Votre document est disponible au téléchargement."
+      : "Votre demande a été transmise à la scolarité.",
+    link: "/documents",
   });
 
   revalidatePath("/documents");
@@ -253,16 +253,16 @@ export async function justifyAbsenceAction(formData: FormData) {
       reason: motif ? (comment ? `${motif} — ${comment}` : motif) : comment || absence.reason,
     },
   });
-  await db.notification.create({
-    data: {
-      studentId,
-      title: "Justificatif déposé",
-      body: `Votre justificatif pour l'absence du ${absence.date.toLocaleDateString("fr-FR")} a été transmis à la scolarité.${
-        entries.length > 0
-          ? ` Pièces jointes : ${entries.map((f) => f.name).join(", ")}.`
-          : ""
-      }`,
-    },
+  await createNotification({
+    studentId,
+    type: "ABSENCE",
+    title: "Justificatif déposé",
+    body: `Votre justificatif pour l'absence du ${absence.date.toLocaleDateString("fr-FR")} a été transmis à la scolarité.${
+      entries.length > 0
+        ? ` Pièces jointes : ${entries.map((f) => f.name).join(", ")}.`
+        : ""
+    }`,
+    link: "/absences",
   });
   if (guardKey) justifieSent.add(guardKey);
   revalidatePath("/absences");
@@ -279,6 +279,81 @@ export async function markAllReadAction(formData: FormData) {
   });
   revalidatePath("/notifications");
   revalidatePath("/tableau-de-bord");
+}
+
+// ---------------------------------------------------------------------------
+// Notifications (étape 4) : actions de l'écran « Notifications ».
+// Le compteur dénormalisé est tenu par src/lib/notifications.ts.
+// ---------------------------------------------------------------------------
+
+import {
+  createNotification,
+  markAllNotificationsRead,
+  markNotificationRead,
+  restoreNotificationsRead,
+  type NotificationType,
+} from "@/lib/notifications";
+
+/** Charge la page suivante de notifications (curseur), pour le défilement. */
+export async function loadNotificationsPageAction(cursorId: string | null) {
+  const student = await getCurrentStudent();
+  if (!student) return { success: false as const, items: [], nextCursor: null as string | null };
+  const { getNotificationsPage } = await import("@/lib/notifications");
+  const page = await getNotificationsPage(student.id, cursorId);
+  return { success: true as const, items: page.items, nextCursor: page.nextCursor };
+}
+
+/** Marque UNE notification comme lue (tap sur une ligne). Idempotent. */
+export async function markNotificationReadAction(notificationId: string) {
+  const student = await getCurrentStudent();
+  if (!student) return { success: false, unread: 0 };
+  const unread = await markNotificationRead(student.id, notificationId);
+  revalidatePath("/notifications");
+  return { success: true, unread };
+}
+
+/**
+ * « Tout marquer comme lu » (bas de page). Retourne les ids touchés pour que
+ * le toast puisse annuler pendant 6 s.
+ */
+export async function markAllNotificationsReadAction() {
+  const student = await getCurrentStudent();
+  if (!student) return { success: false, ids: [] as string[], unread: 0 };
+  const res = await markAllNotificationsRead(student.id);
+  revalidatePath("/notifications");
+  revalidatePath("/tableau-de-bord");
+  return { success: true, ids: res.ids, unread: res.unread };
+}
+
+/** Annulation du toast : remet non lues les notifications du lot. */
+export async function undoMarkAllReadAction(ids: string[]) {
+  const student = await getCurrentStudent();
+  if (!student) return { success: false, unread: 0 };
+  const unread = await restoreNotificationsRead(student.id, ids);
+  revalidatePath("/notifications");
+  revalidatePath("/tableau-de-bord");
+  return { success: true, unread };
+}
+
+/**
+ * Crée une notification typée (événements 4.6). Idempotent par dedupeKey.
+ * Le lien profond est validé dans createNotification (liste blanche).
+ */
+export async function createNotificationAction(input: {
+  type: NotificationType;
+  title: string;
+  body: string;
+  link?: string | null;
+  targetWeek?: string | null;
+  targetSemester?: string | null;
+  important?: boolean;
+  dedupeKey?: string | null;
+}) {
+  const student = await getCurrentStudent();
+  if (!student) return { success: false };
+  const created = await createNotification({ ...input, studentId: student.id });
+  if (created) revalidatePath("/notifications");
+  return { success: true, created };
 }
 
 /** Marque une annonce comme lue (ouverture) : écriture légère, idempotente. */

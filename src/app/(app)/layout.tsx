@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { requireStudent } from "@/lib/session";
-import { db } from "@/lib/db";
-import { cached } from "@/lib/cache";
+import { getUnreadCount } from "@/lib/notifications";
 import { NavDrawer } from "./nav-drawer";
 import { BrandLogo } from "@/components/brand-logo";
 import { BrandProvider } from "@/components/brand-provider";
 import { getBrand } from "@/lib/brand";
 import { Avatar } from "@/components/avatar";
+import { NotificationBadge } from "@/components/notification-badge";
 import { ShellScrollGuard } from "@/components/shell-scroll-guard";
 import { etudiantCourant } from "@/features/choix-filiere/server/session";
 import { campagneActive } from "@/features/choix-filiere/server/repository";
@@ -15,10 +15,9 @@ import { estConcerne, estOuverte } from "@/features/choix-filiere/domain/rules";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const student = await requireStudent();
 
-  // Compteur court mis en cache : pas une requête à chaque navigation.
-  const unread = await cached(`notif:${student.id}`, 20_000, () =>
-    db.notification.count({ where: { studentId: student.id, readAt: null } }),
-  );
+  // Compteur DÉNORMALISÉ (étape 4) : lu sur l'étudiant, réconcilié au besoin.
+  // Plus aucun COUNT à chaque navigation dans la barre du haut.
+  const unread = await getUnreadCount(student.id);
 
   // État de l'entrée « Choix de filière » : étudiant concerné et campagne ouverte.
   const etudiant = await etudiantCourant();
@@ -71,8 +70,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="relative z-10 flex items-center justify-self-end">
           <Link
             href="/notifications"
+            data-bell-link=""
+            data-unread={unread}
             aria-label={unread > 0 ? `Notifications, ${unread} non lues` : "Notifications"}
-            className="flex h-11 w-11 items-center justify-center text-white"
+            className="relative flex h-11 w-11 items-center justify-center text-white"
           >
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path
@@ -83,6 +84,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               />
               <path d="M10 18.2a2.2 2.2 0 0 0 4 0" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
             </svg>
+            <NotificationBadge initialUnread={unread} />
           </Link>
 
           <Link

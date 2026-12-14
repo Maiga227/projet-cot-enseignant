@@ -495,18 +495,94 @@ async function main() {
     data: [
       {
         studentId: ahmed.id,
+        type: "NOTE",
         title: "Nouvelle note publiée : GM302",
         body: "Votre note de Thermodynamique appliquée est disponible.",
-        createdAt: new Date("2026-12-05T10:05:00Z"),
+        link: "/notes?s=S3",
+        targetSemester: "S3",
+        createdAt: new Date("2026-12-05T09:12:00Z"),
       },
       {
         studentId: ahmed.id,
+        type: "DOCUMENT",
         title: "Attestation d'inscription prête",
-        body: "Vous pouvez télécharger votre attestation depuis l'onglet Documents.",
-        createdAt: new Date("2026-11-28T09:31:00Z"),
+        body: "Vous pouvez la télécharger depuis Documents.",
+        link: "/documents",
+        createdAt: new Date("2026-11-28T14:05:00Z"),
       },
     ],
   });
+
+  // Maquette page 4 : 8 notifications, 3 non lues (dont la convocation).
+  await db.notification.createMany({
+    data: [
+      {
+        studentId: ahmed.id,
+        type: "CONVOCATION",
+        title: "Convocation au conseil de discipline",
+        body: "18/12/2026 à 10:00 — Salle du conseil, bloc A.",
+        link: "/sanctions",
+        important: true,
+        createdAt: new Date("2026-12-12T14:32:00Z"),
+      },
+      {
+        studentId: ahmed.id,
+        type: "NOTE",
+        title: "Nouvelle note publiée : GM302",
+        body: "Votre note de Thermodynamique appliquée est disponible.",
+        link: "/notes?s=S3",
+        targetSemester: "S3",
+        createdAt: new Date("2026-12-05T09:12:00Z"),
+      },
+      {
+        studentId: ahmed.id,
+        type: "DOCUMENT",
+        title: "Attestation d'inscription prête",
+        body: "Vous pouvez la télécharger depuis Documents.",
+        link: "/documents",
+        createdAt: new Date("2026-11-28T14:05:00Z"),
+      },
+      {
+        studentId: ahmed.id,
+        type: "EMPLOI_DU_TEMPS",
+        title: "Séance annulée : Mécanique des milieux continus",
+        body: "Lundi 08:30 — consultez votre emploi du temps.",
+        link: "/emploi-du-temps",
+        targetWeek: "12",
+        important: true,
+        createdAt: new Date("2026-11-24T18:20:00Z"),
+      },
+      {
+        studentId: ahmed.id,
+        type: "ANNONCE",
+        title: "Publication des notes du semestre 3",
+        body: "Les notes sont publiées au fur et à mesure par les enseignants.",
+        link: "/annonces",
+        readAt: new Date("2026-12-01T08:30:00Z"),
+        createdAt: new Date("2026-11-15T08:00:00Z"),
+      },
+      {
+        studentId: ahmed.id,
+        type: "ABSENCE",
+        title: "Justificatif approuvé",
+        body: "Votre justificatif pour la séance du 20/11/2026 a été accepté.",
+        link: "/absences",
+        readAt: new Date("2026-11-22T10:00:00Z"),
+        createdAt: new Date("2026-11-20T12:00:00Z"),
+      },
+      {
+        studentId: ahmed.id,
+        type: "GENERAL",
+        title: "Bienvenue sur SchoolApp",
+        body: "Retrouvez vos notes, absences et documents depuis le menu.",
+        readAt: new Date("2026-09-03T08:10:00Z"),
+        createdAt: new Date("2026-09-01T08:00:00Z"),
+      },
+    ],
+  });
+
+  // Compteur dénormalisé d'Ahmed : 3 non lues sur les 8 de la maquette.
+  await db.student.update({ where: { id: ahmed.id }, data: { unreadNotifs: 3 } });
 
   const annonces = await db.announcement.createMany({
     data: [

@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { cached } from "@/lib/cache";
+import { createNotification } from "@/lib/notifications";
 
 /** Catégories d'annonces (affichage : Urgent · Examens · Information). */
 export type AnnouncementCategory = "URGENT" | "EXAMENS" | "INFORMATION";
@@ -154,11 +155,15 @@ export async function notifyUrgentAnnouncement(announcementId: string): Promise<
   // Pour une annonce sans ciblage, tous les étudiants sont concernés.
   const recipients = students;
   if (recipients.length === 0) return;
-  await db.notification.createMany({
-    data: recipients.map((s) => ({
+  for (const s of recipients) {
+    await createNotification({
       studentId: s.id,
+      type: "ANNONCE_URGENTE",
       title: "Annonce urgente",
       body: ann.title,
-    })),
-  });
+      link: "/annonces",
+      important: true,
+      dedupeKey: `annonce-urgente:${announcementId}:${s.id}`,
+    });
+  }
 }
