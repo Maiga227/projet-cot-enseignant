@@ -12,6 +12,9 @@ export default async function ProfilePage() {
   const statutLabel = student.enrollmentStatus === "INSCRIT" ? "Inscrit" : student.enrollmentStatus;
 
   const rows: { label: string; value: string; highlight?: boolean }[] = [
+    { label: "Nom", value: student.lastName },
+    { label: "Prénom", value: student.firstName },
+    { label: "Matricule (Apogée)", value: student.studentNumber },
     { label: "Courriel", value: student.email },
     { label: "Filière", value: student.program },
     { label: "Niveau", value: student.level },
@@ -34,44 +37,53 @@ export default async function ProfilePage() {
 
   return (
     <div className="page bg-white">
-      {/* En-tête fixe */}
-      <div className="page-head px-4 pb-2 pt-3">
-        <h1 className="page-title">Mon profil</h1>
-        <p className="muted mt-0.5">Données de scolarité en lecture seule</p>
-      </div>
-
-      {/* Bloc identité, sans carte ni cadre */}
-      <div className="page-head flex items-center gap-3 px-4 pb-3 pt-1">
+      {/* En-tête fixe, une seule rangée : titre à gauche, photo à droite */}
+      <div
+        className="page-head flex items-center justify-between px-4 pt-[14px]"
+        style={{ gap: 12, paddingBottom: 12 }}
+      >
+        <div className="min-w-0">
+          <h1 className="page-title" style={{ fontSize: 24, lineHeight: "28px" }}>Mon profil</h1>
+          <p
+            className="text-[13px] leading-snug text-[#4B5563]"
+            style={{ marginTop: 6, overflowWrap: "anywhere" }}
+          >
+            Données de scolarité en lecture seule
+          </p>
+        </div>
         <Avatar
           photoUrl={student.photoUrl}
           initials={initials}
           name={fullName}
-          size={64}
-          className="bg-[var(--brand)] text-white"
+          size={56}
+          className="bg-[#1B4F8F] text-white"
+          style={{ fontSize: 20 }}
         />
-        <div className="min-w-0">
-          <p className="text-[18px] font-bold leading-[24px] text-[#16202b]">{fullName}</p>
-          <p className="text-[13px] leading-[18px] text-[#5f7083]">
-            {student.level} • Apogée {student.studentNumber}
-          </p>
-        </div>
       </div>
 
       {/* Liste clé/valeur native : seule zone qui défile si l'écran est trop petit */}
-      <div className="page-scroll border-y border-[var(--border)]">
+      <div
+        className="page-scroll border-y border-[var(--border)]"
+        style={{ flex: "0 1 auto", minHeight: 0, overflowY: "auto", overscrollBehavior: "none" }}
+      >
         <ul>
           {rows.map((row, idx) => (
             <li
               key={row.label}
-              className="flex min-h-[44px] items-center justify-between gap-4 px-4 py-2"
-              style={{ backgroundColor: idx % 2 === 1 ? "#FAF8F3" : "#FFFFFF" }}
+              className="flex min-h-[44px] items-center justify-between gap-4 px-4"
+              style={{
+                backgroundColor: idx % 2 === 1 ? "#FAF8F3" : "#FFFFFF",
+                paddingTop: 6,
+                paddingBottom: 6,
+              }}
             >
-              <span className="shrink-0 text-[13px] text-[#5f7083]">{row.label}</span>
+              <span className="shrink-0 text-[13px] text-[#4B5563]">{row.label}</span>
               <span
                 className="text-right text-[14px] leading-snug"
                 style={{
                   fontWeight: row.highlight ? 700 : 500,
                   color: row.highlight ? "#166534" : "#16202b",
+                  overflowWrap: "anywhere",
                 }}
               >
                 {row.value}
