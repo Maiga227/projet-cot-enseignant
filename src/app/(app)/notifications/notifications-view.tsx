@@ -122,14 +122,24 @@ type ToastState = { ids: string[] } | null;
 export function NotificationsView({
   initial,
   initialNextCursor,
+  initialTotal,
+  initialUnreadTotal,
 }: {
   initial: NotificationView[];
   initialNextCursor: string | null;
+  /** Totaux réels en base : corrects même avant le chargement des pages suivantes. */
+  initialTotal: number;
+  initialUnreadTotal: number;
 }) {
   const router = useRouter();
   const [items, setItems] = useState<NotificationView[]>(initial);
   const [nextCursor, setNextCursor] = useState<string | null>(initialNextCursor);
   const [filter, setFilter] = useState<Filter>("ALL");
+  // Totaux réels (toute la liste, pas seulement les pages chargées).
+  // `total` ne compte que ce qu'on ajoute ; `unreadTotal` repart du total
+  // serveur et suit les lectures optimistes, comme la pastille de la cloche.
+  const [totalExtra, setTotalExtra] = useState(0);
+  const [unreadTotal, setUnreadTotal] = useState(initialUnreadTotal);
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState<ToastState>(null);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -158,8 +168,7 @@ export function NotificationsView({
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
-  const unreadTotal = items.filter((n) => !n.read).length;
-  const total = items.length;
+  const total = initialTotal + totalExtra;
 
   const visible = useMemo(() => {
     const f = FILTERS.find((x) => x.id === filter);
@@ -185,7 +194,10 @@ export function NotificationsView({
           if (!page.success) return;
           setItems((prev) => {
             const seen = new Set(prev.map((x) => x.id));
-            return [...prev, ...page.items.filter((x) => !seen.has(x.id))];
+            const fresh = page.items.filter((x) => !seen.has(x.id));
+            setTotalExtra((t) => t + fresh.length);
+            setUnreadTotal((u) => u + fresh.filter((x) => !x.read).length);
+            return [...prev, ...fresh];
           });
           setNextCursor(page.nextCursor);
         })();
@@ -200,9 +212,13 @@ export function NotificationsView({
   const openItem = (n: NotificationView) => {
     if (!n.read) {
       setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
+      setUnreadTotal((u) => Math.max(0, u - 1));
       announceUnread(Math.max(0, unreadTotal - 1));
       void markNotificationReadAction(n.id).then((res) => {
-        if (res.success) announceUnread(res.unread);
+        if (res.success) {
+          announceUnread(res.unread);
+          setUnreadTotal(res.unread);
+        }
       });
     }
     if (n.href) router.push(n.href);
@@ -225,15 +241,21 @@ export function NotificationsView({
   /** Tout marquer comme lue : optimiste, toast annulable 6 s. */
   const markAll = async () => {
     const previousUnread = unreadTotal;
+    const previousUnreadIds = new Set(items.filter((n) => !n.read).map((n) => n.id));
     setItems((prev) => prev.map((x) => ({ ...x, read: true })));
+    setUnreadTotal(0);
     announceUnread(0);
     const res = await markAllNotificationsReadAction();
     if (res.success) {
       announceUnread(res.unread);
+      setUnreadTotal(res.unread);
       setToast({ ids: res.ids });
     } else {
-      // Repli : on restaure l'état affiché si le serveur a refusé.
-      setItems((prev) => prev.map((x) => (x.read ? x : x)));
+      // Repli : remet non lues les lignes chargées qui l'étaient avant.
+      setItems((prev) =>
+        prev.map((x) => (previousUnreadIds.has(x.id) ? { ...x, read: false } : x)),
+      );
+      setUnreadTotal(previousUnread);
       announceUnread(previousUnread);
     }
   };
@@ -245,8 +267,12 @@ export function NotificationsView({
     if (!current) return;
     const idSet = new Set(current.ids);
     setItems((prev) => prev.map((x) => (idSet.has(x.id) ? { ...x, read: false } : x)));
+    setUnreadTotal((u) => u + current.ids.length);
     const res = await undoMarkAllReadAction(current.ids);
-    if (res.success) announceUnread(res.unread);
+    if (res.success) {
+      announceUnread(res.unread);
+      setUnreadTotal(res.unread);
+    }
   };
 
   const subtitle =
@@ -360,7 +386,7 @@ export function NotificationsView({
 
       {/* Liste native : seule zone défilante, aucun cadre */}
       <div ref={listRef} className="page-scroll border-y border-[var(--border)]">
-        {items.length === 0 ? (
+        {total === 0 ? (
           <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
             <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#8d9aa8" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 4 1.5 5.2 1.5 5.2H5s1.5-1.2 1.5-5.2Z" />

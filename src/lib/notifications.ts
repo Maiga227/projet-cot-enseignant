@@ -189,8 +189,20 @@ export function summarize(items: NotificationView[]): { total: number; unread: n
   return { total: items.length, unread: items.filter((n) => !n.read).length };
 }
 
-/**
- * Compteur dénormalisé : lu sur l'étudiant, réconcilié par le comptage réel
+/** Totaux réels (sous-titre + barre du bas) : comptés en base, jamais déduits
+ *  de la seule page chargée (30 lignes) — sinon « sur {total} » serait faux
+ *  dès qu'il y a plus d'une page. */
+export async function getNotificationTotals(
+  studentId: string,
+): Promise<{ total: number; unread: number }> {
+  const [total, unread] = await Promise.all([
+    db.notification.count({ where: { studentId } }),
+    db.notification.count({ where: { studentId, readAt: null } }),
+  ]);
+  return { total, unread };
+}
+
+/** Compteur dénormalisé : lu sur l'étudiant, réconcilié par le comptage réel
  * si l'écart est détecté. Lecture légère, sans COUNT dans le cas normal.
  */
 export async function getUnreadCount(studentId: string): Promise<number> {

@@ -807,3 +807,25 @@ th.entete-v {
 .ligne-deplacee {
   animation: ligneDeplacee 150ms ease-out;
 }
+
+/* Pastille de la cloche (étape 4) : apparition en 150 ms, désactivée si
+   l'utilisateur a demandé moins d'animations. */
+@keyframes notifBadgeEntree {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.notif-badge {
+  animation: notifBadgeEntree 150ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notif-badge {
+    animation: none;
+  }
+}

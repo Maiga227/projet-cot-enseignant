@@ -491,29 +491,9 @@ async function main() {
     },
   });
 
-  await db.notification.createMany({
-    data: [
-      {
-        studentId: ahmed.id,
-        type: "NOTE",
-        title: "Nouvelle note publiée : GM302",
-        body: "Votre note de Thermodynamique appliquée est disponible.",
-        link: "/notes?s=S3",
-        targetSemester: "S3",
-        createdAt: new Date("2026-12-05T09:12:00Z"),
-      },
-      {
-        studentId: ahmed.id,
-        type: "DOCUMENT",
-        title: "Attestation d'inscription prête",
-        body: "Vous pouvez la télécharger depuis Documents.",
-        link: "/documents",
-        createdAt: new Date("2026-11-28T14:05:00Z"),
-      },
-    ],
-  });
-
-  // Maquette page 4 : 8 notifications, 3 non lues (dont la convocation).
+  // Maquette page 4 : 8 notifications distinctes, 3 non lues (dont la convocation).
+  // Non lues : convocation (importante), note, document.
+  // Lues : séance annulée, annonce, absence, choix de filière, bienvenue.
   await db.notification.createMany({
     data: [
       {
@@ -550,6 +530,7 @@ async function main() {
         link: "/emploi-du-temps",
         targetWeek: "12",
         important: true,
+        readAt: new Date("2026-11-25T09:00:00Z"),
         createdAt: new Date("2026-11-24T18:20:00Z"),
       },
       {
@@ -569,6 +550,15 @@ async function main() {
         link: "/absences",
         readAt: new Date("2026-11-22T10:00:00Z"),
         createdAt: new Date("2026-11-20T12:00:00Z"),
+      },
+      {
+        studentId: ahmed.id,
+        type: "CHOIX_FILIERE",
+        title: "Choix de filière : campagne ouverte",
+        body: "Choisissez votre filière pour l'année prochaine.",
+        link: "/choix-filiere",
+        readAt: new Date("2026-12-11T10:00:00Z"),
+        createdAt: new Date("2026-10-05T08:00:00Z"),
       },
       {
         studentId: ahmed.id,
