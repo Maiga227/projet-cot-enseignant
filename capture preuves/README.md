@@ -320,6 +320,11 @@ validé, mais la finition des tableaux **n'est pas conforme** au
 paradigme du §4. Le verdict « conforme » du §7.5 est retiré pour
 le visuel. Voir §8 (défauts) et §9 (corrections exigées).
 
+**En une phrase (4ᵉ passe, revalidation) :** l'équipe dev a
+corrigé les six points du §9 au commit `6e0eaa03` ; vérification
+indépendante complète **conforme** : voir §10. Le rectificatif
+du §8 est levé.
+
 ---
 
 ## 4. Notre paradigme d'écran — la règle à appliquer à l'espace enseignant
@@ -727,6 +732,14 @@ sans scroll horizontal. Aucun défaut bloquant fonctionnel sur ce commit.
 finition visuelle. Les tableaux enseignant ne sont pas au niveau des
 tableaux étudiants (captures `REF-01`/`REF-02`) : voir §8. Le lot
 écrans est donc **non terminé** tant que le §9 n'est pas fait et
+> **🔴 puis ✅ Rectificatif levé (4ᵉ passe, §10) :** l'équipe dev a
+> corrigé les six points sur la branche `feat/teacher-space-
+> foundations` (commit `6e0eaa03`). La vérification indépendante
+> (tests, build, captures 1280/375 px, en-tête fixe mesuré au
+> défilement, recherche, filtre, accès croisé 404) les valide :
+> voir §10. Le verdict « conforme » du §7.5 redevient vrai,
+> visuel compris.
+
 revalidé. La fusion sur `main` reste une décision du coordinateur
 et de l'équipe dev (la branche a 1 commit de retard = ce dossier).
 
@@ -951,3 +964,117 @@ colonnes bien tracées et séparées, cellules bien agencées,
 en-tête bien fixe au défilement, bas de tableau (pied) correct,
 recherche et filtres présents, lisibles sur ordinateur comme sur
 téléphone.
+
+---
+
+## 10. ✅ Revalidation de la finition des tableaux (4ᵉ passe)
+
+**Commit vérifié :** `6e0eaa03` de la branche
+`feat/teacher-space-foundations` (HEAD distant identique au HEAD
+annoncé). **Note de l'équipe dev honnête :** elle n'a ni testé ni
+fait de captures — c'est cette passe qui les a produites.
+Méthode : copie détachée `/tmp/teacher-check3`, base
+`/tmp/teacher-test3.db` (seed UAM), navigateur 1280 px et 375 px.
+Aucun fichier du code vérifié n'a été modifié.
+
+**Contrôles :** `npm test` 96/96, `npx tsc --noEmit` exit 0,
+`npm run build` succès (routes `/enseignant*` présentes).
+Diff `8f913bf8..6e0eaa03` : 5 fichiers (les 2 pages, les 2 nouveaux
+fichiers tableaux, le document ENS-05-C). Aucun fichier étudiant
+touché : l'espace étudiant est inchangé.
+
+### 10.1 Le §9 point par point
+
+| Point du §9 | Verdict | Preuve |
+|---|---|---|
+| 1. Nom / Prénom séparés | ✅ | Détail 1280 : colonnes `Matricule · Nom · Prénom · Formation · Niveau` (149/179/179/308/179 px), ligne `2403101 · Diop · Aminata · FAST — Licence 2 MPI · Licence 2`. Capture `15bis`. |
+| 2. Une seule zone de défilement | ✅ | Enveloppes `.page-scroll` supprimées des deux pages. Mesure DOM : **une seule** zone `overflow-y: auto` (`.tbl-body`) sur chaque écran. |
+| 3. Patron colonnes étudiant | ✅ | Liste : `Code` à `0px` sur mobile, visible dès 768 px (99 px à 1280) ; libellés « Étud. » (mobile) / « Étudiants » (ordinateur). Détail : `Niveau` à `0px` sur mobile, « Mat. » en libellé court. Captures `14bis`, `15bis`, `17`, `18`. |
+| 4a. Recherche étudiant | ✅ | Champ `Rechercher un étudiant` hauteur **44 px**, dans l'en-tête fixe. `aminata` → 1 ligne ; `ZZZ` → « Aucun étudiant pour cette recherche. », pied « 0 sur 1 ». ENS-DEMO-002 : `issoufou` et `2403102` trouvent. Normalisation NFD (accents/casse) relue dans le code. Capture `21`. |
+| 4b. Filtre modalité | ✅ | Sélecteur natif 44 px « Toutes les modalités / CM / TD / TP » dans l'en-tête fixe. ENS-DEMO-001 : TP → « Aucune affectation pour cette modalité. » + pied « 0 sur 2 » ; TD → 1 ligne. ENS-DEMO-002 : TP → 1 ligne (MAT3013). Captures `14bis`, `19`. |
+| 5. Cellules alignées | ✅ | Aucun `style={{…}}` sur les cellules des nouveaux tableaux ; classes `.notes-table`, `.col-module`, `.num`. Texte propre, formation entière (`FAST — Licence 2 MPI`) sur une ligne à 1280 px, retour à la ligne OK à 375 px. Captures `15bis`, `18`. |
+| 6. Zone tactile | ✅ | Lien « Voir » / « Voir le groupe » mesuré à **44 px** de hauteur ; `:focus-visible` avec contour dans le CSS du module. Capture `17`. |
+| 7. Contrôles | ✅ | Tests 96/96, `tsc` 0 erreur, build OK ; captures 1280 px **et** 375 px de chaque écran (ci-dessous) ; en-tête immobile prouvé (voir 10.2) ; aucun scroll horizontal mesuré (`scrollWidth == clientWidth`) à 1280 et 375 px. |
+
+### 10.2 En-tête fixe pendant le défilement (preuve mesurée)
+
+Test navigateur sur le détail (375 px) : 30 lignes temporaires
+injectées **dans la page seulement** (aucun fichier touché), puis
+défilement du corps du tableau à 600 px. Résultat mesuré :
+**déplacement de l'en-tête du tableau = 0 px**, `scrollTop = 600`,
+hauteur de défilement 1242 px, 31 lignes. L'en-tête reste donc
+bien fixe pendant le défilement, comme chez l'étudiant.
+Capture `20-detail-groupe-defilement-entete-fixe-375.png`.
+
+### 10.3 Non-régression fonctionnelle
+
+- **Connexion / mauvais mot de passe / déconnexion** : inchangés
+  (revalidés en 2ᵉ passe, aucun fichier touché entre-temps).
+- **Déconnexion réelle** : après clic, le cookie
+  `uconnect_teacher_session` disparaît du navigateur et l'accès
+  direct à `/enseignant/enseignements` renvoie sur
+  `/enseignant/connexion`. (Le premier clic via le sélecteur
+  Playwright ne déclenchait pas l'envoi du formulaire ; l'envoi
+  par le navigateur, lui, fonctionne.)
+- **Accès croisé** : ENS-DEMO-001 vers le groupe d'ENS-DEMO-002
+  (`cmxp4gdw8000etqivaxf8x47p`) → **404** « This page could not
+  be found. » Capture `16bis`.
+- **Périmètres** : ENS-DEMO-002 voit ses 2 affectations (Groupe
+  MPI-2B) et l'étudiant `2403102 Issoufou · Ibrahim` ; la recherche
+  et le filtre ne travaillent que sur les données déjà autorisées
+  (filtrage côté client, périmètre serveur inchangé).
+
+### 10.4 Réserves mineures (non bloquantes)
+
+1. **Déconnexion mobile** : à 375 px, le bouton « Déconnexion »
+   de la barre du haut est `hidden sm:block` et le bouton du menu
+   latéral masqué est dans la barre latérale `.app-sidebar`
+   (masquée sur mobile) : aucun bouton Déconnexion atteignable au
+   doigt à 375 px. C'est un écart d'ergonomie préexistant
+   (déjà noté en 2ᵉ passe), pas une régression de ce lot. À
+   corriger dans un lot « coquille mobile » : rendre le bouton
+   accessible dans le menu mobile (tiroir hamburger).
+2. **Hauteur de la zone déroulante du détail** : sur ordinateur,
+   le corps du tableau fait 119 px de haut pour une ligne de
+   48 px ; la page complète tient dans l'écran. Fonctionnel,
+   juste un peu généreux. Aucun débordement.
+3. **« Mat. »** comme libellé court du matricule : acceptable,
+   cohérent avec les libellés courts étudiants (« Étud. »,
+   « Ord. »). Rien à changer.
+
+### 10.5 Captures de cette passe
+
+- `14bis-liste-enseignements-1280.png` — liste ENS-DEMO-001,
+  ordinateur : Code visible, « Étudiants », « Voir le groupe ».
+- `15bis-detail-groupe-1280.png` — détail, ordinateur : 5
+  colonnes, Nom et Prénom séparés, recherche visible.
+- `16bis-acces-croise-404-1280.png` — accès croisé refusé (404).
+- `17-liste-enseignements-375.png` — liste mobile : Code caché,
+  lien « Voir » en zone de 44 px, aucun scroll horizontal.
+- `18-detail-groupe-375.png` — détail mobile : Nom et Prénom en
+  deux colonnes, Formation entière, aucun scroll horizontal.
+- `19-liste-ens002-375.png` — liste mobile d'ENS-DEMO-002 (TP/TD).
+- `20-detail-groupe-defilement-entete-fixe-375.png` — tableau long
+  défilé : l'en-tête des colonnes reste fixe en haut.
+- `21-detail-ens002-recherche-375.png` — recherche sur le groupe
+  d'ENS-DEMO-002 (matricule `2403102`).
+
+### 10.6 Verdict de la 4ᵉ passe
+
+**Le lot « finition des tableaux » (§9) est validé.** Les six
+points demandés sont faits et prouvés par captures et mesures :
+Nom et Prénom en colonnes séparées, une seule zone de défilement
+avec en-tête fixe prouvé au scroll, classes de cellules comme
+l'espace étudiant, patron de colonnes 0px/libellés courts-long,
+recherche étudiant et filtre de modalité dans le périmètre
+autorisé, zone tactile de 44 px. Lisible et sans scroll horizontal
+sur ordinateur (1280 px) comme sur téléphone (375 px).
+Aucune régression fonctionnelle. Le rectificatif du §8 est levé.
+
+**Reste hors de ce lot (inchangé) :** la réserve « déconnexion
+inaccessible à 375 px » (§10.4.1), l'adaptateur API centrale réel
+(refusé en production), le workflow des notes ENS-06 (conception
+seulement), et l'absence de tests automatisés enseignant. La
+fusion sur `main` reste une décision du coordinateur ; notre
+recommandation est de fusionner, la branche ayant 3 commits de
+retard = ce dossier de preuves.
