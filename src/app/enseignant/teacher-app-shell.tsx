@@ -16,7 +16,7 @@ export async function TeacherAppShell({ teacher, children }: { teacher: TeacherI
 
   return (
     <BrandProvider brand={brand}>
-      <div className="phone app-shell">
+      <div className="phone app-shell teacher-shell">
         <ShellScrollGuard />
         <aside className="app-sidebar brand-head">
           <div className="nav-list-head relative z-10 grid shrink-0 items-center px-3 pt-5" style={{ gridTemplateColumns: "44px 1fr" }}>

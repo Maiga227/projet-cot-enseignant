@@ -81,7 +81,7 @@ export function TeacherAssignmentsTable({ assignments }: { assignments: Assignme
               <span className="block font-semibold">{item.course.title}</span>
               <span className="mt-1 block text-xs text-[#68798b]">{item.responsibility.replaceAll("_", " ")}</span>
             </td>
-            <td className="col-module">{item.groupCode}</td>
+            <td>{item.groupCode}</td>
             <td className="num">{item.studentCount}</td>
             <td>
               <Link
@@ -160,7 +160,7 @@ export function TeacherGroupStudentsTable({ students }: { students: Student[] })
           </tr>
         ) : filtered.map((student) => (
           <tr key={student.id}>
-            <td className="num">{student.studentNumber}</td>
+            <td>{student.studentNumber}</td>
             <td className="col-module">{student.lastName}</td>
             <td className="col-module">{student.firstName}</td>
             <td className="col-module">{student.program}</td>

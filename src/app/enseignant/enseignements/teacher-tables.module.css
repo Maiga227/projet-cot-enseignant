@@ -60,3 +60,25 @@
   .openShort { display: none; }
   .openLong { display: inline; }
 }
+
+/* Separateurs verticaux, comme dans le tableau des notes de l'etudiant :
+   ligne a gauche de chaque cellule, apres les cellules texte (.col-module)
+   et avant les cellules centrees ; fond clair sous les cellules texte. */
+.assignmentTable :global(.notes-table) th,
+.assignmentTable :global(.notes-table) td,
+.studentTable :global(.notes-table) th,
+.studentTable :global(.notes-table) td {
+  box-shadow: inset 1px 0 0 var(--grid, rgba(22, 45, 75, 0.09));
+}
+.assignmentTable :global(.notes-table thead) th,
+.studentTable :global(.notes-table thead) th {
+  --grid: rgba(22, 45, 75, 0.16);
+}
+.assignmentTable :global(.notes-table tbody) td,
+.studentTable :global(.notes-table tbody) td {
+  --grid: rgba(22, 45, 75, 0.16);
+}
+.assignmentTable :global(.notes-table thead th.col-module),
+.studentTable :global(.notes-table thead th.col-module) {
+  background: #dbe6f2;
+}

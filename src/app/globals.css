@@ -258,6 +258,15 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   padding-bottom: var(--bottom-clear);
 }
 
+/* Coquille enseignant : pas de barre du bas, donc pas de reserve en bas ;
+   le pied de page colle en bas de l'ecran. L'etudiant ne change pas. */
+.teacher-shell .app-main {
+  padding-bottom: 0;
+}
+.teacher-shell .page-foot {
+  margin-top: auto;
+}
+
 /* Racine d'écran : en-tête fixe, zone centrale, pied dans le flux. */
 .page {
   flex: 1 1 auto;
@@ -1217,6 +1226,10 @@ th.entete-v {
   }
   .app-shell .app-main {
     padding-bottom: 0;
+  }
+  /* Espace enseignant : pied toujours colle en bas de l'ecran. */
+  .teacher-shell .page-foot {
+    margin-top: auto;
   }
 
   /* Pop-ups : fenêtre centrée au lieu de la feuille descendante. */
