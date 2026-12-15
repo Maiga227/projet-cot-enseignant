@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireTeacher } from "@/lib/teacher-session";
-import { getTeacherAssignmentStudents } from "@/lib/teacher-assignments";
+import { getTeacherAdapter } from "@/lib/teacher-adapter";
 import { TableScroller } from "@/components/table-scroller";
 import { TeacherAppShell } from "../../teacher-app-shell";
 
@@ -12,7 +12,8 @@ type PageProps = { params: Promise<{ assignmentId: string }> };
 export default async function TeacherAssignmentGroupPage({ params }: PageProps) {
   const teacher = await requireTeacher();
   const { assignmentId } = await params;
-  const result = await getTeacherAssignmentStudents(teacher.id, assignmentId);
+  const adapter = getTeacherAdapter();
+  const result = await adapter.getStudentsForAssignment(teacher.id, assignmentId);
   if (!result) notFound();
   const { assignment, students } = result;
 
