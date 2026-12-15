@@ -29,6 +29,18 @@ export async function seedUAM(db){
   const codesDemo=["MAT3011","MAT3012","MAT3013","CHM3011","PHY3011","INF302","ANG301","STA3011"];
   await db.grade.deleteMany({where:{course:{code:{in:codesDemo}}}}).catch(()=>{});
   await db.course.deleteMany({where:{code:{in:codesDemo}}}).catch(()=>{});
+  // Comptes enseignants fictifs dédiés aux tests navigateur de l'espace enseignant.
+  // Ils sont purgés/recréés uniquement dans le jeu UNIVERSITE_LMD de démonstration.
+  const oldTeachers=await db.teacher.findMany({where:{profileDonnees:"UNIVERSITE_LMD"},select:{id:true}});
+  const oldTeacherIds=oldTeachers.map(x=>x.id);
+  if(oldTeacherIds.length){
+    await db.teacherSession.deleteMany({where:{teacherId:{in:oldTeacherIds}}});
+    await db.teacher.deleteMany({where:{id:{in:oldTeacherIds}}});
+  }
+  await db.teacher.createMany({data:[
+    {teacherNumber:"ENS-DEMO-001",firstName:"Moussa",lastName:"Garba",email:"moussa.garba@uam.test",passwordHash:hashPassword("TeacherDemo2026!"),roleCode:"ENSEIGNANT",accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD"},
+    {teacherNumber:"ENS-DEMO-002",firstName:"Aïssata",lastName:"Mahamadou",email:"aissata.mahamadou@uam.test",passwordHash:hashPassword("TeacherDemo2026!"),roleCode:"ENSEIGNANT",accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD"}
+  ]});
   const stu=await db.student.create({data:{
     studentNumber:"2403101", firstName:"Aminata", lastName:"Diop",
     email:"aminata.diop@uam.edu.ne", passwordHash:hashPassword("SchoolApp2026"),
