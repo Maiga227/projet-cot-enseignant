@@ -22,3 +22,6 @@ captures/
 
 # Cache TypeScript
 *.tsbuildinfo
+
+# Preuves de verification enseignant : les captures du dossier "capture preuves" doivent etre versionnees
+!capture preuves/images/*.png
