@@ -154,7 +154,14 @@ export function validateBrand(raw: unknown): Brand {
 
 function loadBrandFromEnv(): Brand {
   const rawJson = process.env.BRAND_CONFIG_JSON;
-  if (!rawJson) return DEFAULT_BRAND;
+  if (!rawJson) {
+    // Sans JSON de marque, le profil peut venir de la seule variable
+    // PROFIL_ETABLISSEMENT (démonstration et hébergements simples).
+    if (process.env.PROFIL_ETABLISSEMENT) {
+      return validateBrand({ profilEtablissement: process.env.PROFIL_ETABLISSEMENT });
+    }
+    return DEFAULT_BRAND;
+  }
   try {
     return validateBrand(JSON.parse(rawJson));
   } catch {

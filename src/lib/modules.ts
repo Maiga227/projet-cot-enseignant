@@ -565,3 +565,139 @@ export function modulesDepuisLignes(lignes: LigneNoteBrute[]): ModuleUe[] {
     }))
     .sort((a, b) => a.code.localeCompare(b.code));
 }
+
+/* ------------------------------------------------------------------ */
+/* Projection d'affichage (étape 3) : une ligne par module UE.        */
+/* Les lignes de notes restent au niveau ECUE ; on les regroupe par   */
+/* code de module parent, on calcule la note et la décision du       */
+/* module, puis la compensation de semestre si elle est activée.     */
+/* ------------------------------------------------------------------ */
+
+export type LigneAffichageModule = LigneNoteBrute & {
+  id: string;
+  /** Note finale déjà calculée côté serveur (40/20/40 école ; pour le détail ECUE). */
+  final?: number | null;
+  /** Motif DEF explicite quand la donnée le fournit (étape 4). */
+  defaillantMotif?: string | null;
+};
+
+export type EcueAffichage = {
+  ligne: LigneAffichageModule;
+  /** Code formaté pour l'écran (MAT-301-1). */
+  codeAffiche: string;
+};
+
+export type ModuleAffichage = {
+  /** Code canonique du module (MAT301). */
+  code: string;
+  /** Code du module formaté pour l'écran (MAT-301). */
+  codeAffiche: string;
+  titre: string;
+  /** Somme des crédits des ECUE du module. */
+  credits: number;
+  ecues: EcueAffichage[];
+  note: NoteModule;
+};
+
+/**
+ * Regroupe les lignes (ECUE) en modules affichés, dans l'ordre
+ * d'apparition. Le titre du module est celui de la ligne de type
+ * module si elle existe, sinon celui de la première ECUE.
+ * Sans motif DEF explicite, une ligne publiée sans aucune note
+ * (ni CC, ni TP, ni examen) compte comme défaillante quand le
+ * statut DEF est actif : provisoire en attendant le champ dédié
+ * qui arrivera avec les données (étape 4).
+ */
+export function modulesAffichage(
+  lignes: LigneAffichageModule[],
+  regles: ReglesNotation,
+): ModuleAffichage[] {
+  const groupes = new Map<string, { titre: string; lignes: LigneAffichageModule[] }>();
+  for (const l of lignes) {
+    const code = codeModuleDe(l.courseCode) ?? normaliserCode(l.courseCode) ?? "";
+    const cle = code || l.courseCode;
+    const g = groupes.get(cle) ?? { titre: l.courseTitle, lignes: [] as LigneAffichageModule[] };
+    const a = analyserCode(l.courseCode);
+    if (a.ok && a.valeur.type === "MODULE") g.titre = l.courseTitle;
+    g.lignes.push(l);
+    groupes.set(cle, g);
+  }
+  const bruts = [...groupes.entries()].map(([code, g]) => {
+    const moduleUe: ModuleUe = {
+      code,
+      intitule: g.titre,
+      semestre: g.lignes.length ? (semestreEnNombre(g.lignes[0].semester) ?? 0) : 0,
+      credits: g.lignes.reduce((s, l) => s + (l.credits ?? 0), 0),
+      ecues: g.lignes.map((l) => ({
+        code: normaliserCode(l.courseCode) || l.courseCode,
+        intitule: l.courseTitle,
+        coefficient: l.coefficient,
+        credits: l.credits,
+        modalites: [],
+      })),
+    };
+    const notes: NoteEcue[] = g.lignes.map((l) => ({
+      code: l.courseCode,
+      cc: l.cc,
+      tp: l.tp,
+      value: l.value,
+      retake: l.retake,
+      jury: l.jury,
+      coefficient: l.coefficient,
+      credits: l.credits,
+      published: l.published,
+      defaillantMotif:
+        l.defaillantMotif ??
+        (regles.statutDefaillantActif &&
+        l.published &&
+        l.cc === null &&
+        l.tp === null &&
+        l.value === null &&
+        l.retake === null &&
+        l.jury === null
+          ? "Absence à l'examen"
+          : null),
+    }));
+    return {
+      code,
+      titre: g.titre,
+      credits: moduleUe.credits,
+      moduleUe,
+      notes,
+      ecues: g.lignes.map((l) => ({ ligne: l, codeAffiche: formaterCode(l.courseCode) })),
+    };
+  });
+  const notesModules = appliquerCompensationSemestre(
+    bruts.map((b) => noteModule(b.moduleUe, b.notes, regles)),
+    regles,
+  );
+  return bruts.map((b, i) => ({
+    code: b.code,
+    codeAffiche: formaterCodeModule(b.code),
+    titre: b.titre,
+    credits: b.credits,
+    ecues: b.ecues,
+    note: notesModules[i],
+  }));
+}
+
+/** Résumé du semestre affiché sous la table : moyenne pondérée (crédits) des modules publiés et nombre de modules validés. */
+export function resumeModules(modules: ModuleAffichage[]): {
+  moyenne: number | null;
+  valides: number;
+  total: number;
+} {
+  const publies = modules.filter((m) => m.note.finale !== null);
+  const poids = (m: ModuleAffichage) => Math.max(m.credits, 1);
+  const moyenne = publies.length
+    ? Math.round(
+        (publies.reduce((s, m) => s + (m.note.finale as number) * poids(m), 0) /
+          publies.reduce((s, m) => s + poids(m), 0)) *
+          100,
+      ) / 100
+    : null;
+  const valides = modules.filter((m) =>
+    ["VO", "VRAT", "VC"].includes(m.note.decision),
+  ).length;
+  return { moyenne, valides, total: modules.length };
+}

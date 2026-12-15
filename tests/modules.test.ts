@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  modulesAffichage,
+  resumeModules,
   analyserCode,
   appliquerCompensationSemestre,
   codeModuleDe,
@@ -323,5 +325,54 @@ describe("regroupement depuis les lignes actuelles (pont)", () => {
     expect(mat?.ecues).toHaveLength(2);
     expect(mat?.credits).toBe(6);
     expect(mat?.semestre).toBe(3);
+  });
+});
+
+describe("projection d'affichage étape 3 (modulesAffichage)", () => {
+  const lignes: import("@/lib/modules").LigneAffichageModule[] = [
+    { id: "1", courseCode: "MAT3011", courseTitle: "Suites et series", cc: 16, tp: 16, value: 16, retake: null, jury: null, final: 16, coefficient: 2, credits: 3, semester: "S3", published: true },
+    { id: "2", courseCode: "MAT3012", courseTitle: "Integrales", cc: 12, tp: 12, value: 12, retake: null, jury: null, final: 12, coefficient: 1, credits: 3, semester: "S3", published: true },
+    { id: "3", courseCode: "MAT3013", courseTitle: "Series de fonctions", cc: 8, tp: 8, value: 8, retake: null, jury: null, final: 8, coefficient: 1, credits: 3, semester: "S3", published: true },
+    { id: "4", courseCode: "CHM3011", courseTitle: "Chimie organique", cc: null, tp: null, value: null, retake: null, jury: null, final: null, coefficient: 1, credits: 5, semester: "S3", published: true },
+    { id: "5", courseCode: "INF302", courseTitle: "Algorithmique", cc: 14, tp: 15, value: 16, retake: null, jury: null, final: 15, coefficient: 3, credits: 6, semester: "S3", published: true },
+  ];
+
+  it("une ligne par module, ECUE groupees, codes formats", () => {
+    const mods = modulesAffichage(lignes, REGLES_UNIVERSITE_LMD);
+    expect(mods.map((m) => m.code)).toEqual(["MAT301", "CHM301", "INF302"]);
+    expect(mods[0].codeAffiche).toBe("MAT-301");
+    expect(mods[0].ecues.map((e) => e.codeAffiche)).toEqual(["MAT-301-1", "MAT-301-2", "MAT-301-3"]);
+    expect(mods[0].credits).toBe(9);
+  });
+
+  it("note et decision du module (moyenne pondeere, compensation)", () => {
+    const mods = modulesAffichage(lignes, REGLES_UNIVERSITE_LMD);
+    expect(mods[0].note.finale).toBe(13);
+    expect(mods[0].note.decision).toBe("VO");
+    expect(mods[0].note.detailEcue.map((d) => d.decision)).toEqual(["VO", "VO", "NV"]);
+    expect(mods[2].note.finale).toBe(15);
+  });
+
+  it("DEF provisoire : ligne publiee sans aucune note, profil LMD seulement", () => {
+    const mods = modulesAffichage(lignes, REGLES_UNIVERSITE_LMD);
+    expect(mods[1].note.decision).toBe("DEF");
+    expect(mods[1].note.finale).toBeNull();
+    expect(mods[1].note.motifDefaillant).toBe("Absence à l'examen");
+    const eco = modulesAffichage(lignes, REGLES_ECOLE_INGENIEUR);
+    expect(eco[1].note.decision).toBe("...");
+  });
+
+  it("resume du semestre : moyenne ponderee et modules valides", () => {
+    const mods = modulesAffichage(lignes, REGLES_UNIVERSITE_LMD);
+    const r = resumeModules(mods);
+    expect(r.valides).toBe(2);
+    expect(r.total).toBe(3);
+    expect(r.moyenne).toBe(13.8);
+  });
+
+  it("module a une matiere : pas de chevron (une seule ECUE)", () => {
+    const mods = modulesAffichage(lignes, REGLES_UNIVERSITE_LMD);
+    expect(mods[1].ecues).toHaveLength(1);
+    expect(mods[2].ecues).toHaveLength(1);
   });
 });
