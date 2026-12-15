@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { loginAction } from "@/app/actions";
 import { useBrand } from "@/components/brand-provider";
+import { vocabulaire } from "@/lib/vocabulaire";
 import type { LoginState } from "@/lib/login-state";
 
 const initialState: LoginState = {};
@@ -45,6 +46,7 @@ export function LoginForm() {
   const [state, formAction, pending] = useActionState(loginAction, initialState);
   const brand = useBrand();
   // Exemple d'email : le domaine vient du contact scolarité fourni.
+  const voc = vocabulaire(brand.profilEtablissement);
   const emailExample = `prenom.nom@${brand.contactScolarite.email.split("@")[1] ?? ""}`;
   const identifiantRef = useRef<HTMLInputElement>(null);
   const [show, setShow] = useState(false);
@@ -70,7 +72,7 @@ export function LoginForm() {
   const errorField = localField ?? state.field ?? null;
   const message =
     localField === "identifiant"
-      ? "Saisissez votre email institutionnel ou votre code Apogée."
+      ? voc.identifiantAide
       : localField === "motDePasse"
         ? "Saisissez votre mot de passe."
         : state.error;
@@ -79,7 +81,7 @@ export function LoginForm() {
     <form action={formAction} className="mt-4" noValidate>
       <div>
         <label htmlFor="identifiant" className="lg-label">
-          Email institutionnel ou Code Apogée
+          {voc.identifiantLabel}
         </label>
         <div className="relative">
           <span className="field-icon">

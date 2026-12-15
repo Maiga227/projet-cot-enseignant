@@ -6,6 +6,8 @@ import { NavList } from "./nav-list";
 import { BrandLogo } from "@/components/brand-logo";
 import { BrandProvider } from "@/components/brand-provider";
 import { getBrand } from "@/lib/brand";
+import { vocabulaire } from "@/lib/vocabulaire";
+import { structureEtudiant } from "@/lib/structure";
 import { Avatar } from "@/components/avatar";
 import { NotificationBadge } from "@/components/notification-badge";
 import { ShellScrollGuard } from "@/components/shell-scroll-guard";
@@ -32,6 +34,22 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const initials = `${student.firstName.charAt(0)}${student.lastName.charAt(0)}`.toUpperCase();
   const fullName = `${student.firstName} ${student.lastName}`;
   const brand = await getBrand();
+  const vocLayout = vocabulaire(brand.profilEtablissement);
+  const structureLayout = structureEtudiant(
+    { program: student.program, level: student.level },
+    brand.profilEtablissement,
+    brand.extra?.structure as never,
+  );
+  const enteteMenuLayout = vocLayout.enteteMenu({
+    faculteCode: structureLayout.faculte.code,
+    niveauLibelle: structureLayout.niveau.libelle,
+    parcoursCode: structureLayout.parcours.code,
+    parcoursLibelle: structureLayout.parcours.libelle,
+    programme: student.program,
+    niveau: student.level,
+    annee: "",
+    semestreNum: "3",
+  });
 
   return (
     <BrandProvider brand={brand}>
@@ -39,7 +57,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <ShellScrollGuard />
       <aside className="app-sidebar brand-head">
         <NavList
-          program={student.program}
+          program={enteteMenuLayout}
           semester="S3"
           choixFiliereActif={choixFiliereActif}
           variant="sidebar"
@@ -48,7 +66,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <header className="topbar brand-head">
         <div className="topbar-trigger relative z-10 justify-self-start">
           <NavDrawer
-            program={student.program}
+            program={enteteMenuLayout}
             semester="S3"
             choixFiliereActif={choixFiliereActif}
           />

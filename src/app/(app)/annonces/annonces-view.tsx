@@ -63,8 +63,10 @@ export function AnnoncesView({
   schoolName,
   academicYear,
   initial,
+  noteCiblee,
 }: {
   schoolName: string;
+  noteCiblee?: string;
   academicYear: string;
   initial: AnnouncementView[];
 }) {
@@ -410,8 +412,8 @@ export function AnnoncesView({
       )}
 
       <p className="page-foot ann-note px-4 pb-2 pt-2 text-[11px] leading-relaxed text-[#8d9aa8]">
-        Les annonces officielles sont publiées par la scolarité. Elles sont ciblées selon votre
-        filière et votre niveau.
+        Les annonces officielles sont publiées par la scolarité. Elles sont ciblées selon votre{" "}
+        {noteCiblee ?? "filière et votre niveau."}
       </p>
 
       {/* Alerte temporaire 6 s : nouvelle annonce urgente (notification cloche) */}

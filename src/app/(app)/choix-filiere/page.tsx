@@ -6,11 +6,14 @@ import { EnTete } from "@/features/choix-filiere/components/EnTete";
 import { FormulaireClassement } from "@/features/choix-filiere/components/FormulaireClassement";
 import { CampagneClose } from "@/features/choix-filiere/components/CampagneClose";
 import { NonConcerne } from "@/features/choix-filiere/components/NonConcerne";
+import { getBrand } from "@/lib/brand";
+import { vocabulaire } from "@/lib/vocabulaire";
 
 export const dynamic = "force-dynamic";
 
 export default async function PageChoixFiliere() {
   await requireStudent();
+  const brand = await getBrand();
   const etudiant = await etudiantCourant();
   const campagne = await campagneActive();
   const classement =
@@ -27,6 +30,7 @@ export default async function PageChoixFiliere() {
       ) : (
         <>
           <EnTete
+            titre={vocabulaire(brand.profilEtablissement).orientationTitre}
             statut={etat.statut}
             ouvertureLe={etat.ouvertureLe}
             clotureLe={etat.clotureLe}

@@ -51,8 +51,10 @@ export function EmploiDuTempsView({
   year,
   semester,
   slots,
+  typesSeance,
 }: {
   program: string;
+  typesSeance?: Record<string, string>;
   year: string;
   semester: string;
   slots: SlotView[];
@@ -352,7 +354,7 @@ export function EmploiDuTempsView({
             </div>
           </div>
           <p className="muted edt-sub mt-0.5">
-            {program} • {year} • Semestre {semester.replace("S", "")}
+            {program}
           </p>
         </div>
       </div>
@@ -456,14 +458,14 @@ export function EmploiDuTempsView({
                     <td style={{ textAlign: "center", verticalAlign: "middle" }}>
                       {modified && s.oldKind ? (
                         <>
-                          <span className="block font-bold text-[#92400E]">{s.kind}</span>
+                          <span className="block font-bold text-[#92400E]">{typesSeance?.[s.kind] ?? s.kind}</span>
                           <span className="block text-[0.625rem] line-through text-[#6B7280]">
-                            {s.oldKind}
+                            {typesSeance?.[s.oldKind] ?? s.oldKind}
                           </span>
                         </>
                       ) : (
                         <span className={cancelled ? "text-[#6B7280]" : "text-[#26313d]"}>
-                          {s.kind}
+                          {typesSeance?.[s.kind] ?? s.kind}
                         </span>
                       )}
                     </td>

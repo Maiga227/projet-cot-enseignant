@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getBrand } from "@/lib/brand";
+import { vocabulaire } from "@/lib/vocabulaire";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,7 @@ export default async function InscriptionPage() {
         <div className="card mt-4 space-y-3 px-4 py-4 text-[0.8125rem] text-[#3b4a59] auth-simple-card">
           <p>1. Présentez-vous au service des inscriptions avec votre carte d'étudiant.</p>
           <p>2. La scolarité active votre compte et vous remet vos identifiants.</p>
-          <p>3. Connectez-vous avec votre email institutionnel ou votre code Apogée.</p>
+          <p>3. Connectez-vous avec votre {vocabulaire(brand.profilEtablissement).identifiantLabel.toLowerCase()}.</p>
         </div>
 
         <Link

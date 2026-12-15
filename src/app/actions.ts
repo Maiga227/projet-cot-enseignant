@@ -14,6 +14,8 @@ import {
   markAnnouncementRead,
 } from "@/lib/announcements";
 import type { LoginState } from "@/lib/login-state";
+import { getBrand } from "@/lib/brand";
+import { vocabulaire } from "@/lib/vocabulaire";
 import {
   DOCUMENT_TYPES,
   DOCUMENT_TYPE_LABELS,
@@ -36,7 +38,8 @@ export async function loginAction(
   const remember = formData.get("remember") === "on";
 
   if (!identifiant) {
-    return { error: "Saisissez votre email institutionnel ou votre code Apogée.", field: "identifiant" };
+    const voc = vocabulaire((await getBrand()).profilEtablissement);
+    return { error: voc.identifiantAide, field: "identifiant" };
   }
   if (!motDePasse) {
     return { error: "Saisissez votre mot de passe.", field: "motDePasse" };

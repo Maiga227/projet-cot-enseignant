@@ -1,4 +1,5 @@
 import { cached } from "./cache";
+import { parseProfil, type ProfilEtablissement } from "./vocabulaire";
 
 /**
  * Configuration de la marque : nom de l'application, nom de l'école, logo…
@@ -21,6 +22,8 @@ export type BrandLogo =
   | { kind: "svg"; svg: string; alt: string };
 
 export type Brand = {
+  /** Profil d'établissement : libellés ECOLE ingenieur ou UNIVERSITE LMD. */
+  profilEtablissement: ProfilEtablissement;
   appName: string;
   schoolName: string;
   /** Nom complet de l'établissement (pied du panneau de marque, connexion). */
@@ -40,13 +43,14 @@ export type Brand = {
 };
 
 export const DEFAULT_BRAND: Brand = {
+  profilEtablissement: "ECOLE_INGENIEUR",
   appName: "U-connect",
   schoolName: "Université Abdou Moumouni",
   schoolFullName: "Université Abdou Moumouni",
   tagline: "Accès unifié pour les étudiants, enseignants et la scolarité",
   logo: null,
   legalLine: "CNDP n° A-GS-21/2023",
-  contactScolarite: { email: "scolarite@ensam.umi.ac.ma", phone: "" },
+  contactScolarite: { email: "scolarite@ecole.example", phone: "" },
   extra: {},
 };
 
@@ -130,6 +134,9 @@ export function validateBrand(raw: unknown): Brand {
   const email = cleanString(contact.email, 120, DEFAULT_BRAND.contactScolarite.email);
 
   return {
+    profilEtablissement: parseProfil(
+      cfg.profilEtablissement ?? process.env.PROFIL_ETABLISSEMENT,
+    ),
     appName: cleanString(cfg.appName, MAX_NAME, DEFAULT_BRAND.appName),
     schoolName: cleanString(cfg.schoolName, MAX_NAME, DEFAULT_BRAND.schoolName),
     schoolFullName: cleanString(cfg.schoolFullName, MAX_NAME, DEFAULT_BRAND.schoolFullName),

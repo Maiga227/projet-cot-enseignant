@@ -1,5 +1,9 @@
 import { adapter } from "@/lib/adapter";
 import { requireStudent } from "@/lib/session";
+import { vocabulaire, enteteArgs } from "@/lib/vocabulaire";
+import { structureEtudiant } from "@/lib/structure";
+import { getBrand } from "@/lib/brand";
+
 import { db } from "@/lib/db";
 import { toDocumentRow } from "@/lib/documents";
 import { DocumentsView } from "./documents-view";
@@ -8,6 +12,9 @@ export const dynamic = "force-dynamic";
 
 export default async function DocumentsPage() {
   const student = await requireStudent();
+  const brand = await getBrand();
+  const voc = vocabulaire(brand.profilEtablissement);
+  const st = structureEtudiant({ program: student.program, level: student.level }, brand.profilEtablissement, brand.extra?.structure as never);
   const years = await adapter.getYears(student.id);
   const year = years[0] ?? "2026/2027";
 
@@ -42,7 +49,7 @@ export default async function DocumentsPage() {
 
   return (
     <DocumentsView
-      program={student.program}
+      program={voc.entetePage(enteteArgs(student, st, year, semester))}
       year={year}
       semester={semester}
       years={years}

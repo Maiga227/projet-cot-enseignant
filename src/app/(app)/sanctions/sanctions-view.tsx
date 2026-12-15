@@ -362,7 +362,7 @@ export function SanctionsView({
           Sanctions &amp; Convocations
         </h1>
         <p className="muted mt-1 whitespace-nowrap text-[0.8125rem]">
-          {program} • {year} • Semestre {semester.replace("S", "")}
+          {program}
         </p>
       </div>
 

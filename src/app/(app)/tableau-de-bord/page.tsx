@@ -3,6 +3,8 @@ import { adapter, average } from "@/lib/adapter";
 import { requireStudent } from "@/lib/session";
 import { DAYS_SHORT, formatYearLabel } from "@/lib/format";
 import { getBrand } from "@/lib/brand";
+import { vocabulaire } from "@/lib/vocabulaire";
+import { structureEtudiant } from "@/lib/structure";
 
 export const dynamic = "force-dynamic";
 
@@ -83,6 +85,12 @@ export default async function DashboardPage() {
     card.href === "/annonces" ? { ...card, subtitle: `Actualités de ${brand.schoolName}` } : card,
   );
   const student = await requireStudent();
+  const voc = vocabulaire(brand.profilEtablissement);
+  const structureDash = structureEtudiant(
+    { program: student.program, level: student.level },
+    brand.profilEtablissement,
+    brand.extra?.structure as never,
+  );
   const years = await adapter.getYears(student.id);
   const year = years[0] ?? "2026/2027";
   const schedule = await adapter.getSchedule(student.id, year);
@@ -111,7 +119,15 @@ export default async function DashboardPage() {
           Bonjour, {student.firstName} {student.lastName}
         </h1>
         <p className="dash-sub relative z-10 mt-0.5 text-[0.8125rem] leading-snug text-white/85">
-          {student.level} • {student.program} ({semester}) • Apogée {student.studentNumber}
+          {voc.accueilLigne({
+            niveau: student.level,
+            niveauLibelle: structureDash.niveau.libelle,
+            parcoursLibelle: structureDash.parcours.libelle,
+            faculteCode: structureDash.faculte.code,
+            programme: student.program,
+            semestre: semester,
+            studentNumber: student.studentNumber,
+          })}
         </p>
         <p className="dash-year relative z-10 mt-2 inline-flex rounded-full bg-white px-3 py-0.5 text-[0.6875rem] font-semibold text-[var(--brand)]">
           Année {formatYearLabel(year)} • Semestre {semester.replace("S", "")}

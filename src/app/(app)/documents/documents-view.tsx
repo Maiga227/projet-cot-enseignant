@@ -163,7 +163,7 @@ export function DocumentsView({
           </button>
         </div>
         <p className="mt-1 truncate text-[13px] text-[#4B5563]">
-          {program} • {year} • Semestre {semester.replace(/^S/, "")}
+          {program}
         </p>
       </div>
 

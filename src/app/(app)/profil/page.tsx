@@ -1,6 +1,8 @@
 import { requireStudent } from "@/lib/session";
 import { getBrand } from "@/lib/brand";
 import { Avatar } from "@/components/avatar";
+import { vocabulaire } from "@/lib/vocabulaire";
+import { structureEtudiant } from "@/lib/structure";
 
 export const dynamic = "force-dynamic";
 
@@ -11,17 +13,26 @@ export default async function ProfilePage() {
   const fullName = `${student.firstName} ${student.lastName}`;
   const statutLabel = student.enrollmentStatus === "INSCRIT" ? "Inscrit" : student.enrollmentStatus;
 
-  const rows: { label: string; value: string; highlight?: boolean }[] = [
-    { label: "Nom", value: student.lastName },
-    { label: "Prénom", value: student.firstName },
-    { label: "Matricule (Apogée)", value: student.studentNumber },
-    { label: "Courriel", value: student.email },
-    { label: "Filière", value: student.program },
-    { label: "Niveau", value: student.level },
-    { label: "Groupe", value: student.group },
-    { label: "Statut d'inscription", value: statutLabel, highlight: statutLabel === "Inscrit" },
-    { label: "Année d'entrée", value: student.startYear },
-  ];
+  const voc = vocabulaire(brand.profilEtablissement);
+  const structure = structureEtudiant(
+    { program: student.program, level: student.level },
+    brand.profilEtablissement,
+    brand.extra?.structure as never,
+  );
+  const rows = voc.profilLignes({
+    nom: student.lastName,
+    prenom: student.firstName,
+    matricule: student.studentNumber,
+    courriel: student.email,
+    faculteNom: brand.profilEtablissement === "UNIVERSITE_LMD" ? structure.faculte.nom || brand.schoolName : brand.schoolName,
+    niveauLibelle: structure.niveau.libelle,
+    parcoursLibelle: structure.parcours.libelle,
+    programme: student.program,
+    niveau: student.level,
+    groupe: student.group,
+    statutInscription: statutLabel,
+    anneeEntree: student.startYear,
+  });
 
   const subject = `Correction de données – ${student.studentNumber}`;
   const body = [

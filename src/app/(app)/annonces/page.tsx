@@ -4,6 +4,7 @@ import { adapter } from "@/lib/adapter";
 import { getStudentAnnouncements } from "@/lib/announcements";
 import { formatYearLabel } from "@/lib/format";
 import { AnnoncesView } from "./annonces-view";
+import { vocabulaire } from "@/lib/vocabulaire";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,6 @@ export default async function AnnoncesPage() {
   const initial = await getStudentAnnouncements(student);
 
   return (
-    <AnnoncesView schoolName={brand.schoolName} academicYear={academicYear} initial={initial} />
+    <AnnoncesView schoolName={brand.schoolName} academicYear={academicYear} initial={initial} noteCiblee={vocabulaire(brand.profilEtablissement).annoncesNote} />
   );
 }

@@ -2,6 +2,9 @@ import Link from "next/link";
 import { adapter, average } from "@/lib/adapter";
 import { requireStudent } from "@/lib/session";
 import { HistoriqueView } from "./historique-view";
+import { getBrand } from "@/lib/brand";
+import { vocabulaire, enteteArgs } from "@/lib/vocabulaire";
+import { structureEtudiant } from "@/lib/structure";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +24,9 @@ export default async function HistoriquePage({
   searchParams?: Promise<{ y?: string }>;
 }) {
   const student = await requireStudent();
+  const brand = await getBrand();
+  const voc = vocabulaire(brand.profilEtablissement);
+  const st = structureEtudiant({ program: student.program, level: student.level }, brand.profilEtablissement, brand.extra?.structure as never);
   const years = await adapter.getYears(student.id);
   const pastYears = years.slice(1); // toutes sauf l'année en cours
 
@@ -31,7 +37,7 @@ export default async function HistoriquePage({
         <div className="page-head px-4 pb-2 pt-3">
           <h1 className="page-title">Historique</h1>
           <p className="muted mt-0.5 whitespace-nowrap text-[0.8125rem]">
-            {student.program} • Années antérieures
+            {voc.enteteMenu({ ...enteteArgs(student, st, "", ""), semestreNum: "" }).replace(/ • Semestre S$/, "")} • Années antérieures
           </p>
         </div>
         <div className="flex flex-1 items-center justify-center px-4 text-center">
@@ -92,7 +98,9 @@ export default async function HistoriquePage({
     <HistoriqueView
       pastYears={pastYears}
       initialYear={initialYear}
-      program={student.program}
+      program={voc.enteteMenu({ ...enteteArgs(student, st, "", ""), semestreNum: "" }).replace(/ • Semestre S$/, "") + " • Années antérieures"}
+      formationLabel={voc.historiqueColonneFormation}
+      formationValeur={student.program}
       semesters={semesters}
     />
   );

@@ -68,9 +68,11 @@ export function AbsencesView({
   semester,
   absences: initialAbsences,
   convocation,
+  typesSeance,
 }: {
   studentId: string;
   program: string;
+  typesSeance?: Record<string, string>;
   year: string;
   semester: string;
   absences: AbsenceView[];
@@ -453,7 +455,7 @@ export function AbsencesView({
             </div>
           </div>
           <p className="muted edt-sub mt-0.5">
-            {program} • {year} • Semestre {semester.replace("S", "")}
+            {program}
           </p>
         </div>
       </div>
@@ -515,7 +517,7 @@ export function AbsencesView({
                       {a.courseTitle}
                     </span>
                   </td>
-                  <td style={{ textAlign: "center", verticalAlign: "middle" }}>{a.kind}</td>
+                  <td style={{ textAlign: "center", verticalAlign: "middle" }}>{typesSeance?.[a.kind] ?? a.kind}</td>
                   <td style={{ textAlign: "center", verticalAlign: "middle" }}>
                     <span
                       style={{

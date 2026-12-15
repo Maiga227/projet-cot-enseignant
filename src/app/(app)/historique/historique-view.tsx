@@ -21,10 +21,14 @@ export function HistoriqueView({
   initialYear,
   program,
   semesters,
+  formationLabel,
+  formationValeur,
 }: {
   pastYears: string[];
   initialYear: string | null;
   program: string;
+  formationLabel?: string;
+  formationValeur?: string;
   semesters: SemRow[];
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -121,7 +125,7 @@ export function HistoriqueView({
                         <span className="flex flex-col">
                           <span className="text-[0.875rem]">{c.label}</span>
                           {c.id !== "ALL" ? (
-                            <span className="text-[0.75rem] text-[#5F7083]">{program}</span>
+                            <span className="text-[0.75rem] text-[#5F7083]">{formationValeur ?? program}</span>
                           ) : null}
                         </span>
                         {active && (
@@ -145,7 +149,7 @@ export function HistoriqueView({
           </div>
         </div>
         <p className="muted mt-0.5 whitespace-nowrap text-[0.8125rem]">
-          {program} • Années antérieures
+          {program}
         </p>
       </div>
 
@@ -164,7 +168,7 @@ export function HistoriqueView({
                 Semestre
               </th>
               <th scope="col" className="hist-colfil">
-                <span className="hist-colfil-txt">Filière</span>
+                <span className="hist-colfil-txt">{formationLabel ?? "Filière"}</span>
               </th>
               <th scope="col">Moyenne</th>
               <th scope="col" className="hist-colcred">
@@ -197,7 +201,7 @@ export function HistoriqueView({
                   className="hist-colfil"
                   style={{ textAlign: "left", verticalAlign: "middle" }}
                 >
-                  <span className="block">{program}</span>
+                  <span className="block">{formationValeur ?? program}</span>
                 </td>
                 <td className="num">{s.average === null ? "—" : s.average.toFixed(2)}</td>
                 <td className="hist-colcred" style={{ verticalAlign: "middle" }}>

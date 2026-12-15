@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { logoutAction } from "@/app/actions";
 import { BrandLogo } from "@/components/brand-logo";
 import { useBrand } from "@/components/brand-provider";
+import { vocabulaire } from "@/lib/vocabulaire";
 import { ENTREES_MENU, entreeInactive } from "@/features/tiroir/config";
 import { IconeDeconnexion } from "@/features/tiroir/icones";
 
@@ -35,6 +36,9 @@ export function NavList({
   onClose,
 }: Props) {
   const brand = useBrand();
+  const vocNav = vocabulaire(brand.profilEtablissement);
+  void vocNav;
+  const progExplicite = program;
   const pathname = usePathname();
 
   const itemStyle =
@@ -89,7 +93,7 @@ export function NavList({
       </div>
 
       <p className="nav-list-program relative z-10 shrink-0 truncate px-2 pt-[14px] text-center text-[13px] text-white/85">
-        {program} • Semestre {semester}
+        {progExplicite ?? program}
       </p>
 
       <div className="relative z-10 mx-5 mt-4 h-px shrink-0 bg-white/20" />
@@ -100,7 +104,7 @@ export function NavList({
         style={{ overflowY: "auto", overscrollBehavior: "none" }}
       >
         <ul>
-          {ENTREES_MENU.map((entree) => {
+          {ENTREES_MENU.filter((e) => e.id !== "choix-filiere" || vocNav.orientationEntree !== null).map((entree) => {
             const active = pathname === entree.route || pathname.startsWith(`${entree.route}/`);
             const inactive = entreeInactive(entree, choixFiliereActif);
             const Icone = entree.Icone;
@@ -117,7 +121,7 @@ export function NavList({
                   style={inactive ? { ...itemStyle, opacity: 0.72 } : itemStyle}
                 >
                   <Icone size={22} />
-                  <span className="truncate">{entree.libelle}</span>
+                  <span className="truncate">{entree.id === "choix-filiere" ? (vocNav.orientationEntree ?? entree.libelle) : entree.libelle}</span>
                   {inactive && (
                     <span className="ml-auto shrink-0 rounded-full bg-white/20 px-[9px] py-[3px] text-[11px] font-semibold text-white">
                       Inactif

@@ -2,6 +2,32 @@ import { redirect } from "next/navigation";
 import { adapter, average } from "@/lib/adapter";
 import { requireStudent } from "@/lib/session";
 import { SemesterPicker } from "./semester-picker";
+import { getBrand } from "@/lib/brand";
+import { vocabulaire, enteteArgs } from "@/lib/vocabulaire";
+import { structureEtudiant } from "@/lib/structure";
+
+function entetePageDe(
+  brand: VBrand,
+  student: { program: string; level: string },
+  annee: string,
+  semestre: string,
+  semestreNum: string | null,
+): string {
+  const voc = vocabulaire(brand.profilEtablissement);
+  const st = structureEtudiant({ program: student.program, level: student.level }, brand.profilEtablissement, brand.extra?.structure as never);
+  return voc.entetePage({
+    faculteCode: st.faculte.code,
+    niveauLibelle: st.niveau.libelle,
+    parcoursCode: st.parcours.code,
+    parcoursLibelle: st.parcours.libelle,
+    programme: student.program,
+    niveau: student.level,
+    annee,
+    semestreNum: semestreNum ?? semestre.replace(/^S/, ""),
+  });
+}
+type VBrand = Awaited<ReturnType<typeof getBrand>>;
+
 import { NotesView } from "./notes-view";
 import Link from "next/link";
 
@@ -13,6 +39,9 @@ export default async function NotesPage({
   searchParams?: Promise<{ s?: string; y?: string }>;
 }) {
   const student = await requireStudent();
+  const brand = await getBrand();
+  const vocNotes = vocabulaire(brand.profilEtablissement);
+  const stNotes = structureEtudiant({ program: student.program, level: student.level }, brand.profilEtablissement, brand.extra?.structure as never);
   const years = await adapter.getYears(student.id);
   const params = (await searchParams) ?? {};
   const requestedYear = params.y;
@@ -56,7 +85,7 @@ export default async function NotesPage({
           <div className="min-w-0">
             <h1 className="page-title">Notes &amp; Résultats</h1>
             <p className="muted mt-0.5">
-              {student.program} • {year} • Semestre {semester.replace("S", "")}
+              {vocNotes.entetePage(enteteArgs(student, stNotes, year, semester))}
             </p>
           </div>
           <SemesterPicker value={semester} options={semesters} />
