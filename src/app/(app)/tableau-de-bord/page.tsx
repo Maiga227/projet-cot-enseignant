@@ -106,26 +106,26 @@ export default async function DashboardPage() {
   return (
     <div className="page bg-white">
       {/* Bloc d'accueil : fixe, compact, jamais replié */}
-      <section className="brand-head shrink-0 px-4 pb-3 pt-3">
-        <h1 className="relative z-10 text-[1.25rem] font-bold leading-tight">
+      <section className="dash-hero brand-head shrink-0 px-4 pb-3 pt-3">
+        <h1 className="dash-title relative z-10 text-[1.25rem] font-bold leading-tight">
           Bonjour, {student.firstName} {student.lastName}
         </h1>
-        <p className="relative z-10 mt-0.5 text-[0.8125rem] leading-snug text-white/85">
+        <p className="dash-sub relative z-10 mt-0.5 text-[0.8125rem] leading-snug text-white/85">
           {student.level} • {student.program} ({semester}) • Apogée {student.studentNumber}
         </p>
-        <p className="relative z-10 mt-2 inline-flex rounded-full bg-white px-3 py-0.5 text-[0.6875rem] font-semibold text-[var(--brand)]">
+        <p className="dash-year relative z-10 mt-2 inline-flex rounded-full bg-white px-3 py-0.5 text-[0.6875rem] font-semibold text-[var(--brand)]">
           Année {formatYearLabel(year)} • Semestre {semester.replace("S", "")}
         </p>
       </section>
 
-      <div className="flex min-h-0 flex-1 flex-col px-3 pt-2.5">
+      <div className="dash-body flex min-h-0 flex-1 flex-col px-3 pt-2.5">
         {/* 6 tuiles : hauteurs fluides, jamais de défilement */}
-        <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2">
+        <div className="dash-grid grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2">
           {cardsWithBrand.map((card) => (
             <Link
               key={card.href}
               href={card.href}
-              className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
+              className="dash-card flex min-h-0 flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
             >
               <svg
                 width="20"
@@ -141,10 +141,10 @@ export default async function DashboardPage() {
               >
                 {card.icon}
               </svg>
-              <p className="mt-1.5 text-[0.8125rem] font-bold leading-tight text-[#16202b]">
+              <p className="dash-card-title mt-1.5 text-[0.8125rem] font-bold leading-tight text-[#16202b]">
                 {card.title}
               </p>
-              <p className="mt-0.5 line-clamp-1 text-[0.6875rem] leading-snug text-[#5f7083]">
+              <p className="dash-card-sub mt-0.5 line-clamp-1 text-[0.6875rem] leading-snug text-[#5f7083]">
                 {card.subtitle}
               </p>
             </Link>
@@ -153,12 +153,12 @@ export default async function DashboardPage() {
 
         <Link
           href="/emploi-du-temps"
-          className="mt-2 flex shrink-0 items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
+          className="dash-today mt-2 flex shrink-0 items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
         >
           <span className="block w-[3px] shrink-0 self-stretch rounded-full bg-[var(--brand)]" />
           <span className="min-w-0">
-            <span className="block text-[0.8125rem] font-bold text-[#16202b]">Aujourd&apos;hui</span>
-            <span className="mt-0.5 line-clamp-2 block text-[0.75rem] leading-snug text-[#3b4a59]">
+            <span className="dash-today-title block text-[0.8125rem] font-bold text-[#16202b]">Aujourd&apos;hui</span>
+            <span className="dash-today-sub mt-0.5 line-clamp-2 block text-[0.75rem] leading-snug text-[#3b4a59]">
               {nextSlot
                 ? `Prochain cours : ${DAYS_SHORT[nextSlot.day - 1]} ${nextSlot.start} — ${nextSlot.courseCode} (${nextSlot.room})`
                 : "Aucune séance programmée."}
@@ -167,14 +167,14 @@ export default async function DashboardPage() {
         </Link>
 
         {stats.average !== null && (
-          <p className="foot-note mt-2 shrink-0">
+          <p className="dash-average foot-note mt-2 shrink-0">
             <span aria-hidden="true">ⓘ</span> Moyenne {semester} :{" "}
             {stats.average.toFixed(2).replace(".", ",")}/20 · {stats.earnedCredits} crédits validés
             sur {stats.totalCredits}
           </p>
         )}
 
-        <p className="shrink-0 pt-2 text-center text-[0.6875rem] leading-relaxed text-[#6B7280]">
+        <p className="dash-legal shrink-0 pt-2 text-center text-[0.6875rem] leading-relaxed text-[#6B7280]">
           {brand.appName} {brand.schoolName} © {new Date().getFullYear()} • {brand.legalLine}
         </p>
       </div>

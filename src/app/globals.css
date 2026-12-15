@@ -1510,3 +1510,150 @@ th.entete-v {
     font-size: 1.75rem;
   }
 }
+
+/* =====================================================================
+   RESPONSIVE — ÉTAPE 4 : ACCUEIL (TABLEAU DE BORD)
+   Mobile < 768 px : aucun changement. Tablette et ordinateur : bandeau
+   d'accueil plus ample, six tuiles sur trois colonnes, barre « Aujourd'hui »,
+   moyenne et mention légale aux tailles de lecture.
+   ===================================================================== */
+
+@media (min-width: 768px) {
+  .dash-hero {
+    padding: 22px var(--page-pad) 20px;
+  }
+  .dash-title {
+    font-size: 1.75rem;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+  }
+  .dash-sub {
+    margin-top: 6px;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+  .dash-year {
+    margin-top: 12px;
+    padding: 4px 14px;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+  }
+
+  .dash-body {
+    padding: 18px var(--page-pad) 14px;
+  }
+  .dash-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .dash-card {
+    padding: 20px 22px;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(20, 40, 70, 0.08);
+  }
+  .dash-card svg {
+    width: 26px;
+    height: 26px;
+  }
+  .dash-card-title {
+    margin-top: 14px;
+    font-size: 1.0625rem;
+    line-height: 1.25;
+  }
+  .dash-card-sub {
+    margin-top: 4px;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    /* Le sous-titre complet reste visible, sans troncature sur grand écran. */
+    display: block;
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
+    overflow: visible;
+  }
+  .dash-card {
+    transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+  }
+  .dash-card:hover,
+  .dash-today:hover {
+    border-color: #b8c6d9;
+    box-shadow: 0 4px 12px rgba(20, 40, 70, 0.1);
+  }
+
+  .dash-today {
+    margin-top: 16px;
+    gap: 14px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(20, 40, 70, 0.08);
+  }
+  .dash-today > span:first-child {
+    width: 4px;
+  }
+  .dash-today-title {
+    font-size: 0.9375rem;
+    line-height: 1.3;
+  }
+  .dash-today-sub {
+    margin-top: 3px;
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  .dash-average {
+    margin-top: 14px;
+  }
+  .dash-legal {
+    padding-top: 12px;
+    font-size: 0.75rem;
+  }
+}
+
+@media (min-width: 768px) and (pointer: fine) {
+  .dash-card:focus-visible,
+  .dash-today:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dash-hero {
+    padding: 26px var(--page-pad) 24px;
+  }
+  .dash-title {
+    font-size: 2rem;
+  }
+  .dash-sub {
+    font-size: 1rem;
+  }
+  .dash-body {
+    padding: 22px var(--page-pad) 16px;
+  }
+  .dash-today {
+    padding: 16px 22px;
+  }
+  .dash-today-title {
+    font-size: 1rem;
+  }
+  .dash-today-sub {
+    font-size: 0.9375rem;
+  }
+}
+
+/* Grands écrans : les tuiles sont assez hautes pour des tailles plus amples. */
+@media (min-width: 1280px) {
+  .dash-card {
+    padding: 24px 26px;
+  }
+  .dash-card svg {
+    width: 28px;
+    height: 28px;
+  }
+  .dash-card-title {
+    margin-top: 16px;
+    font-size: 1.125rem;
+  }
+  .dash-card-sub {
+    font-size: 0.9375rem;
+  }
+}
