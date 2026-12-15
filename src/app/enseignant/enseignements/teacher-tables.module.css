@@ -1,8 +1,15 @@
-.assignmentTable :global(.codeColumn) { }
 .assignmentTable :global(col:nth-child(2)) { width: 0 !important; }
-.assignmentTable :global(.notes-table thead th) { white-space: nowrap; }
+.assignmentTable .codeColumn {
+  visibility: hidden;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
 .studentTable :global(col:nth-child(5)) { width: 0 !important; }
-.levelColumn { display: none; }
+.studentTable .levelColumn {
+  visibility: hidden;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
 .emptyCell {
   padding: 16px 10px !important;
   text-align: left !important;
@@ -29,6 +36,15 @@
 }
 @media (min-width: 768px) {
   .assignmentTable :global(col:nth-child(2)) { width: 10% !important; }
+  .assignmentTable .codeColumn {
+    visibility: visible;
+    padding-left: 2px !important;
+    padding-right: 2px !important;
+  }
   .studentTable :global(col:nth-child(5)) { width: 15% !important; }
-  .levelColumn { display: table-cell; }
+  .studentTable .levelColumn {
+    visibility: visible;
+    padding-left: 10px !important;
+    padding-right: 4px !important;
+  }
 }
