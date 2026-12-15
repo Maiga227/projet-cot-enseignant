@@ -43,7 +43,7 @@ export async function loginTeacherAction(
 
   const teacher = await db.teacher.findFirst({
     where: {
-      OR: [{ email: key }, { teacherNumber: identifiant }],
+      OR: [{ email: key }, { teacherNumber: identifiant.toUpperCase() }],
       profileDonnees: "UNIVERSITE_LMD",
       roleCode: "ENSEIGNANT",
       accountStatus: "ACTIF",
