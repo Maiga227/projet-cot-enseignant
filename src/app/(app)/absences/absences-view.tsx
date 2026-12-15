@@ -611,7 +611,7 @@ export function AbsencesView({
         <div
           role="status"
           aria-live="polite"
-          className="fixed left-1/2 flex w-[calc(100%-24px)] max-w-[406px] -translate-x-1/2 items-center justify-between gap-2 rounded-[12px] border border-[#D6DDE6] bg-white px-3 py-2 shadow-md"
+          className="app-toast fixed left-1/2 flex w-[calc(100%-24px)] max-w-[406px] -translate-x-1/2 items-center justify-between gap-2 rounded-[12px] border border-[#D6DDE6] bg-white px-3 py-2 shadow-md"
           style={{ zIndex: "var(--z-toast)", bottom: "calc(var(--bottom-clear) + 56px)" }}
         >
           <span className="text-[13px] text-[#111827]">{toast.message}</span>
@@ -630,7 +630,7 @@ export function AbsencesView({
       {justifyTarget && (
         <>
           <div
-            className={`fixed transition-opacity duration-300 ${modalVisible ? "opacity-100" : "opacity-0"}`}
+            className={`app-popup-backdrop fixed transition-opacity duration-300 ${modalVisible ? "opacity-100" : "opacity-0"}`}
             style={{
               zIndex: "var(--z-popup-backdrop)",
               top: "calc(56px + env(safe-area-inset-top, 0px))",
@@ -648,7 +648,8 @@ export function AbsencesView({
             role="dialog"
             aria-modal="true"
             aria-labelledby="titre-justifier"
-            className="fixed left-0 right-0 mx-auto w-full max-w-[430px] transition-transform duration-[280ms] ease-out"
+            className="app-popup fixed left-0 right-0 mx-auto w-full max-w-[430px] transition-transform duration-[280ms] ease-out"
+            data-visible={modalVisible ? "true" : "false"}
             style={{
               zIndex: "var(--z-popup)",
               top: "calc(56px + env(safe-area-inset-top, 0px))",
@@ -656,7 +657,7 @@ export function AbsencesView({
             }}
           >
             <div
-              className="flex flex-col rounded-b-[20px] bg-white shadow-[0_14px_30px_rgba(27,79,143,0.28)]"
+              className="app-popup-card flex flex-col rounded-b-[20px] bg-white shadow-[0_14px_30px_rgba(27,79,143,0.28)]"
               style={{ maxHeight: "calc(100dvh - 56px - env(safe-area-inset-top, 0px) - 24px)" }}
             >
               <div className="flex shrink-0 items-center justify-between px-[16px] pt-[8px]">
@@ -748,7 +749,7 @@ export function AbsencesView({
                   >
                     {submitting ? "Envoi…" : "Envoyer"}
                   </button>
-                  <div className="mt-2 flex justify-center">
+                  <div className="app-popup-handle mt-2 flex justify-center">
                     <span className="h-[4px] w-[40px] rounded-full bg-[#C5CFDC]" />
                   </div>
                 </div>

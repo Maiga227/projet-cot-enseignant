@@ -192,7 +192,7 @@ export function FormulaireClassement({ etat }: Props) {
       {confirmation && (
         <>
           <div
-            className={`fixed transition-opacity duration-300 ${visible ? "opacity-100" : "opacity-0"}`}
+            className={`app-popup-backdrop fixed transition-opacity duration-300 ${visible ? "opacity-100" : "opacity-0"}`}
             style={{
               zIndex: "var(--z-popup-backdrop)",
               top: SOUS_BARRE,
@@ -210,14 +210,15 @@ export function FormulaireClassement({ etat }: Props) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="titre-confirmation"
-            className="fixed left-0 right-0 mx-auto w-full max-w-[430px] transition-transform duration-[280ms] ease-out"
+            className="app-popup fixed left-0 right-0 mx-auto w-full max-w-[430px] transition-transform duration-[280ms] ease-out"
+            data-visible={visible ? "true" : "false"}
             style={{
               zIndex: "var(--z-popup)",
               top: SOUS_BARRE,
               transform: visible ? "translateY(0)" : "translateY(-100%)",
             }}
           >
-            <div className="max-h-[calc(100svh-90px)] overflow-y-auto rounded-b-[20px] bg-white px-4 pb-4 pt-3 shadow-[0_14px_30px_rgba(27,79,143,0.28)]">
+            <div className="app-popup-card app-popup-card-pad max-h-[calc(100svh-90px)] overflow-y-auto rounded-b-[20px] bg-white px-4 pb-4 pt-3 shadow-[0_14px_30px_rgba(27,79,143,0.28)]">
               <h2 id="titre-confirmation" className="text-[20px] font-bold text-[#111827]">
                 Valider définitivement ?
               </h2>

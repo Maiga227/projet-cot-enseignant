@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireStudent } from "@/lib/session";
 import { getUnreadCount } from "@/lib/notifications";
 import { NavDrawer } from "./nav-drawer";
+import { NavList } from "./nav-list";
 import { BrandLogo } from "@/components/brand-logo";
 import { BrandProvider } from "@/components/brand-provider";
 import { getBrand } from "@/lib/brand";
@@ -34,10 +35,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <BrandProvider brand={brand}>
-    <div className="phone">
+    <div className="phone app-shell">
       <ShellScrollGuard />
+      <aside className="app-sidebar brand-head">
+        <NavList
+          program={student.program}
+          semester="S3"
+          choixFiliereActif={choixFiliereActif}
+          variant="sidebar"
+        />
+      </aside>
       <header className="topbar brand-head">
-        <div className="relative z-10 justify-self-start">
+        <div className="topbar-trigger relative z-10 justify-self-start">
           <NavDrawer
             program={student.program}
             semester="S3"
@@ -45,7 +54,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           />
         </div>
 
-        <div className="relative z-10 flex min-w-0 max-w-[min(44vw,240px)] items-center gap-2 justify-self-center text-center">
+        <div className="topbar-brand relative z-10 flex min-w-0 max-w-[min(44vw,240px)] items-center gap-2 justify-self-center text-center">
           <BrandLogo size={26} />
           <div className="min-w-0 leading-tight text-left">
             <p className="truncate text-[0.9375rem] font-bold">{brand.appName}</p>
@@ -68,7 +77,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </div>
 
-        <div className="relative z-10 flex items-center justify-self-end">
+        <div className="topbar-actions relative z-10 flex items-center justify-self-end">
           <Link
             href="/notifications"
             data-bell-link=""

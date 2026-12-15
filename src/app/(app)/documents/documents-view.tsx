@@ -252,7 +252,7 @@ export function DocumentsView({
       {open && (
         <>
           <div
-            className={`fixed transition-opacity duration-300 ${visible ? "opacity-100" : "opacity-0"}`}
+            className={`app-popup-backdrop fixed transition-opacity duration-300 ${visible ? "opacity-100" : "opacity-0"}`}
             style={{
               zIndex: "var(--z-popup-backdrop)",
               top: "calc(56px + env(safe-area-inset-top, 0px))",
@@ -267,14 +267,15 @@ export function DocumentsView({
             aria-hidden="true"
           />
           <div
-            className="fixed left-0 right-0 mx-auto w-full max-w-[430px] transition-transform duration-[280ms] ease-out"
+            className="app-popup fixed left-0 right-0 mx-auto w-full max-w-[430px] transition-transform duration-[280ms] ease-out"
+            data-visible={visible ? "true" : "false"}
             style={{
               zIndex: "var(--z-popup)",
               top: "calc(56px + env(safe-area-inset-top, 0px))",
               transform: visible ? "translateY(0)" : "translateY(-100%)",
             }}
           >
-            <div className="rounded-b-[20px] bg-white px-[16px] pb-[14px] pt-[8px] shadow-[0_14px_30px_rgba(27,79,143,0.28)]">
+            <div className="app-popup-card app-popup-card-pad rounded-b-[20px] bg-white px-[16px] pb-[14px] pt-[8px] shadow-[0_14px_30px_rgba(27,79,143,0.28)]">
               <div className="flex items-center justify-between">
                 <h2 className="text-[20px] font-bold text-[#111827]">Nouvelle demande</h2>
                 <button
@@ -413,7 +414,7 @@ export function DocumentsView({
                 étudiant inscrit. Les autres demandes sont traitées par la scolarité.
               </p>
 
-              <div className="mt-3 flex justify-center">
+              <div className="app-popup-handle mt-3 flex justify-center">
                 <span className="h-[4px] w-[40px] rounded-full bg-[#C5CFDC]" />
               </div>
             </div>
