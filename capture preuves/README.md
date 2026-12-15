@@ -1684,3 +1684,88 @@ correctif (`41`, `42`, `43`).
   code enseignant sur `main` n'a ete faite par le
   verificateur ; le correctif est pousse en avance rapide sur
   `feat/teacher-space-foundations` (`6ce14b54`).
+
+## 17. Onzième passe : formation centrée, nom/prénom composés, 8 étudiants, couleurs étudiant (15/12)
+
+### 17.1 Demande
+Sur « Mes enseignements » et le détail « Groupe pédagogique affecté » :
+- Formation centrée (« L2 MPI » au centre, plus aligné à gauche).
+- L'étudiant unique renommé : nom « Hamid Garba » en colonne Nom, prénom
+  « Aminata » en colonne Prénom ; retours à la ligne si les noms sont longs.
+- Augmenter le nombre d'étudiants avec tous les scénarios (noms à 2-3 mots,
+  prénoms composés longs).
+- Couleurs alternées des deux tableaux = celles de l'espace étudiant
+  (blanc / crème très clair `#faf9f6`, peu contrasté), pas le gris-bleu.
+- Le tableau du groupe pédagogique doit être du même type que celui de
+  « Mes enseignements » : plus de lignes verticales démesurées, alternance
+  visible, bien fini.
+
+### 17.2 Défaut reproduit avant correctif
+Capture du détail à 576 px avant correction (même image que `41-...` :
+toujours un seul étudiant « Diop / Aminata ») et mesures navigateur :
+- 1 ligne d'étudiant, hauteur de ligne 167 px (le texte fait 17 px) :
+  la cellule masquée « Niveau » à 0 px étire toute la table.
+- « L2 MPI » aligné à gauche.
+- Alternance en `#edf1f6` (gris-bleu), différente de l'étudiant.
+
+### 17.3 Cause trouvée au navigateur (mesures, pas devinettes)
+- En largeur définie avec `table-layout:fixed`, une cellule à 0 px contenant
+  du texte (« Licence 2 », colonne Niveau masquée sur mobile) étire chaque
+  ligne : 168 px au lieu de ~36-55 px. Retirer cette cellule du flux
+  (`display:none`) ramène les lignes à 36/55 px et garde les largeurs de
+  l'en-tête (90/116/116/108 px à 576 px).
+- Même cause sur la liste : la colonne « Code » masquée laissait la colonne
+  « Matière » à 0 px (lignes à 281/431 px). Masquer le `<col>` lui-même sous
+  768 px rend la Matière à 112 px et les lignes à 61/60 px.
+- La largeur `width:auto` seule répare la hauteur mais décale les colonnes
+  du corps par rapport à l'en-tête (81/108/106/92 px) : écartée.
+  Le `tableStyle` d'origine (`width:100%`) est donc conservé.
+
+### 17.4 Correctif (commit sur `feat/teacher-space-foundations`)
+- `teacher-tables.tsx` : cellule Formation sans `.col-module` (donc centrée,
+  comme le matricule) ; classes `mobileHidden` sur les cellules des colonnes
+  masquées sur mobile (Code dans la liste, Niveau dans le détail).
+- `teacher-tables.module.css` : `.mobileHidden{display:none}` sous 768 px,
+  `display:table-cell` à partir de 768 px ; `<col>` masqué sous 768 px pour
+  Code/Niveau ; alternance des lignes des deux tableaux en blanc / `#faf9f6`
+  (exactement `.notes-table tbody tr:nth-child(even) td` de `globals.css`,
+  l'espace étudiant).
+- `prisma/seed-uam.mjs` : l'étudiant `2403101` devient nom « Hamid Garba »,
+  prénom « Aminata » (adresse `aminata.diop@uam.edu.ne` conservée) ; sept
+  collègues ajoutés dans « Groupe MPI-2 » (2403103-2403109) avec noms à
+  deux/trois mots et prénoms composés longs. Le groupe MPI-2 compte donc
+  8 étudiants ; la liste « Mes enseignements » affiche l'effectif 8.
+  Aucun grade/notes touché : les notes de démonstration de 2403101 restent
+  rattachées au même compte.
+
+### 17.5 Vérification navigateur (après correctif)
+Détail du groupe, 576x572 : 8 lignes de 36/55/55/36/36/55/36/54 px ;
+« Hamid Garba » en Nom (116 px, retour à la ligne), « Aminata » en Prénom ;
+noms à trois mots (« Hamidou Garba Souleymane ») et prénoms composés
+(« Aminatou Ramatou ») sur deux lignes ; Formation « L2 MPI » centrée ;
+matricules centrés ; fonds alternés blanc / `rgb(250,249,246)` ;
+largeurs corps = en-tête (90/116/116/108 px) ; aucun scroll horizontal
+(`scrollWidth` 576) ; pied « 8 sur 8 étudiant(s) » ; en-tête fixe.
+Détail à 1280 px : lignes de 40 px, colonnes 159/228/228/198/179 px,
+colonne Niveau visible, aucun scroll horizontal.
+Liste « Mes enseignements » à 576 px : lignes de 61/60 px, Matière 112 px,
+effectif 8, alternance blanc / `#faf9f6`, aucun scroll horizontal.
+À 1280 px : lignes de 65/64 px, colonnes 119/89/278/159/119/228 px.
+Les 96 tests automatisés passent, `tsc` 0 erreur, build OK.
+
+### 17.6 Captures de cette passe
+- `45-detail-groupe-8-etudiants-576.png` : huit étudiants, « Hamid Garba » /
+  « Aminata », formation centrée, alternance crème, traits jusqu'en bas.
+- `46-detail-groupe-8-etudiants-1280.png` : même tableau à 1280 px.
+- `45bis-liste-enseignements-tableau-576.png` : liste à 576 px, effectif 8.
+- `47-liste-enseignements-tableau-1280.png` : liste à 1280 px.
+57 images au total, 0 doublon MD5.
+
+### 17.7 Reste à confirmer / limites
+- Le renommage de 2403101 et les sept nouveaux étudiants sont des données
+  de démonstration du seed UAM ; en production, nom/prénom viendront de la
+  plateforme centrale (le retour à la ligne suit automatiquement la longueur
+  du texte, rien à changer dans l'affichage).
+- Relecture et re-vérification à 1280 px et 375 px par l'équipe dev avant
+  validation définitive. Aucune fusion du code enseignant sur `main` n'a
+  été faite par le vérificateur.
