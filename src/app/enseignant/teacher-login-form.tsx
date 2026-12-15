@@ -23,7 +23,7 @@ export function TeacherLoginForm() {
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          placeholder="Ex. : ENS-DEMO-001"
+          placeholder="Ex. : ENS240001"
           aria-invalid={state.field === "identifiant"}
           aria-describedby={state.error ? "teacher-login-error" : undefined}
           className={`lg-input ${state.field === "identifiant" ? "is-error" : ""}`}

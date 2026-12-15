@@ -9,7 +9,7 @@ import { IconeDeconnexion } from "@/features/tiroir/icones";
 import { logoutTeacherAction } from "./actions";
 import { TeacherMobileMenu } from "./teacher-mobile-menu";
 
-type TeacherIdentity = { id: string; firstName: string; lastName: string; teacherNumber: string; email: string };
+type TeacherIdentity = { id: string; firstName: string; lastName: string; teacherNumber: string; email: string; gradeCode?: string | null };
 
 export async function TeacherAppShell({ teacher, children }: { teacher: TeacherIdentity; children: ReactNode }) {
   const brand = await getBrand();

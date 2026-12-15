@@ -53,6 +53,7 @@ export async function getCurrentTeacher() {
           lastName: true,
           email: true,
           roleCode: true,
+          gradeCode: true,
           accountStatus: true,
           profileDonnees: true,
         },

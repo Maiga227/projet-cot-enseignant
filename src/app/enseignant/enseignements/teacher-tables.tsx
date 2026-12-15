@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { TableScroller } from "@/components/table-scroller";
 import styles from "./teacher-tables.module.css";
 
@@ -9,9 +9,11 @@ type Assignment = {
   id: string;
   modality: "CM" | "TD" | "TP" | "TPE" | string;
   groupCode: string;
-  studentCount: number;
-  responsibility: string;
-  course: { code: string; title: string };
+  studentCount?: number;
+  responsibility?: string;
+  course: { code: string; title: string; semester?: string; year?: string };
+  academicYear?: string;
+  semester?: string;
 };
 
 const MODALITIES = ["ALL", "CM", "TD", "TP"] as const;
@@ -95,7 +97,6 @@ export function TeacherAssignmentsTable({ assignments }: { assignments: Assignme
       </TableScroller>
       <footer className="page-foot flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 sm:px-6">
         <p className="foot-note">Données fictives de développement · Périmètre issu des affectations.</p>
-        <p className="text-xs font-semibold tabular-nums text-[#536579]">{filtered.length} affectation(s) sur {assignments.length}</p>
       </footer>
     </>
   );
@@ -110,11 +111,7 @@ type Student = {
   level: string;
 };
 
-
-/** Formation courte affichee : « L2 MPI » pour « FAST — Licence 2 MPI ».
- *  La faculte n'est pas repete (l'enseignant sait ou il est) ; le niveau
- *  est abrege (Licence -> L, Master -> M) et le parcours garde son code.
- *  Repli : la partie apres le tiret, sans « Licence/Master + chiffre ». */
+/** Formation courte affichee : « L2 MPI » pour « FAST — Licence 2 MPI ». */
 function formationCourte(student: { program: string; level: string }): string {
   const program = (student.program ?? "").trim();
   const level = (student.level ?? "").trim();
@@ -137,8 +134,10 @@ function formationCourte(student: { program: string; level: string }): string {
   return apresTiret || program;
 }
 
-export function TeacherGroupStudentsTable({ students }: { students: Student[] }) {
+export function TeacherGroupStudentsTable({ assignment, students }: { assignment?: Assignment; students: Student[] }) {
   const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const hadTyped = useRef(false);
   const normalizedQuery = query.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr");
   const filtered = useMemo(() => {
     if (!normalizedQuery) return students;
@@ -147,21 +146,80 @@ export function TeacherGroupStudentsTable({ students }: { students: Student[] })
     ].some((value) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr").includes(normalizedQuery)));
   }, [students, normalizedQuery]);
 
+  // Fermeture automatique quand la recherche est videe apres saisie.
+  // (hadTyped.current memorise qu'une saisie a eu lieu.)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (query !== "") hadTyped.current = true;
+    if (searchOpen && query === "" && hadTyped.current) {
+      setSearchOpen(false);
+      hadTyped.current = false;
+    }
+  }, [query, searchOpen]);
+
+  function toggleSearch() {
+    if (searchOpen) {
+      setSearchOpen(false);
+      setQuery("");
+      hadTyped.current = false;
+    } else {
+      setSearchOpen(true);
+    }
+  }
+
   return (
     <>
-      <div className="page-head border-b border-[var(--border)] bg-white px-4 py-3 sm:px-6">
-        <label className="block">
-          <span className="sr-only">Rechercher un étudiant</span>
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Rechercher un étudiant"
-            aria-label="Rechercher un étudiant par matricule, nom ou prénom"
-            className="lg-input"
-          />
-        </label>
-      </div>
+      {assignment ? (
+        <header className="page-head border-b border-[var(--border)] bg-white px-4 py-3 sm:px-6">
+          <div className="flex items-center justify-between gap-3">
+            <Link href="/enseignant/enseignements" className="inline-flex min-h-11 items-center text-xs font-semibold text-[var(--brand)] underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand)]">← Mes enseignements</Link>
+            <button
+              type="button"
+              onClick={toggleSearch}
+              aria-label={searchOpen ? "Fermer la recherche" : "Rechercher un étudiant"}
+              aria-expanded={searchOpen}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--brand)] hover:bg-[var(--brand)]/10"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+            </button>
+          </div>
+          <p className="eyebrow mt-1">Groupe pédagogique affecté</p>
+          <h1 className="page-title mt-1 text-xl font-bold">{assignment.course.title}</h1>
+          <p className="muted mt-1 text-sm">{assignment.course.code} · {assignment.groupCode} · {assignment.modality} · {assignment.academicYear ?? ""} / {assignment.semester ?? assignment.course?.semester ?? ""}</p>
+          {searchOpen && (
+            <label className="mt-3 block">
+              <span className="sr-only">Rechercher un étudiant</span>
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Rechercher un étudiant"
+                aria-label="Rechercher un étudiant par matricule, nom ou prénom"
+                className="lg-input"
+                autoFocus
+              />
+            </label>
+          )}
+        </header>
+      ) : (
+        <div className="page-head border-b border-[var(--border)] bg-white px-4 py-3 sm:px-6">
+          <label className="block">
+            <span className="sr-only">Rechercher un étudiant</span>
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Rechercher un étudiant"
+              aria-label="Rechercher un étudiant par matricule, nom ou prénom"
+              className="lg-input"
+            />
+          </label>
+        </div>
+      )}
       <TableScroller
         cols={["21%", "27%", "27%", "25%", "0px"]}
         className={`flex-1 min-h-0 ${styles.studentTable}`}
@@ -194,10 +252,6 @@ export function TeacherGroupStudentsTable({ students }: { students: Student[] })
           </tr>
         ))}
       </TableScroller>
-      <footer className="page-foot flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 sm:px-6">
-        <p className="foot-note">Liste limitée à votre session, votre affectation et la permission STUDENT_LIST_READ.</p>
-        <p className="text-xs font-semibold tabular-nums text-[#536579]">{filtered.length} sur {students.length} étudiant(s)</p>
-      </footer>
     </>
   );
 }

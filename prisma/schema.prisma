@@ -378,6 +378,7 @@ model Teacher {
   email          String           @unique
   passwordHash   String
   roleCode       String           @default("ENSEIGNANT")
+  gradeCode      String?
   accountStatus  String           @default("ACTIF")
   profileDonnees String           @default("UNIVERSITE_LMD")
   createdAt      DateTime         @default(now())
