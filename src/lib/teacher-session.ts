@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 
 export const TEACHER_SESSION_COOKIE = "uconnect_teacher_session";
-const SESSION_PATH = "/enseignant";
 const DEFAULT_SESSION_SECONDS = 60 * 60 * 8;
 const REMEMBER_SESSION_SECONDS = 60 * 60 * 24 * 30;
 
@@ -31,7 +30,7 @@ export async function createTeacherSession(teacherId: string, remember: boolean)
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
-    path: SESSION_PATH,
+    path: "/",
     maxAge,
   });
 }
@@ -86,5 +85,5 @@ export async function revokeCurrentTeacherSession() {
       data: { revokedAt: new Date() },
     });
   }
-  store.delete({ name: TEACHER_SESSION_COOKIE, path: SESSION_PATH });
+  store.delete(TEACHER_SESSION_COOKIE);
 }
