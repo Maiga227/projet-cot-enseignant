@@ -178,7 +178,7 @@ Aucune de ces règles ne doit être codée en dur dans U-connect.
 7. Accusé de réception de transmission, format des erreurs par ligne et délai de disponibilité du suivi.
 8. Contrat des séances d'appel, états de présence et traitement administratif des justificatifs.
 
-Le document plateforme annoncé `docs/modules/M00-Harmonisation-web-20261215.md` n'a pas encore été retrouvé dans la branche `main` du dépôt web au moment de la rédaction. Ce document ENS-05-A consigne la synthèse transmise par le coordinateur ; il ne prétend pas remplacer le document source de l'équipe plateforme.
+Le document plateforme annoncé `docs/modules/M00-Harmonisation-web-20261215.md` est référencé par l'équipe .NET comme document de son côté. Le lien vers son dépôt n'était pas inclus dans la synthèse reçue ; le présent document consigne donc fidèlement les décisions transmises par le coordinateur, sans prétendre remplacer le document source de l'équipe plateforme. Dès que son lien direct sera disponible, nous confronterons ce compte rendu au fichier original.
 
 ## 8. Critères d'intégration
 
