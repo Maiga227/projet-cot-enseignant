@@ -2700,3 +2700,73 @@ th.entete-v {
   .mod-cols .mod-credits-m { display: none; }
 }
 .mod-def-consigne { color: #7f1d1d; font-weight: 700; }
+
+/* =====================================================================
+   LMD ÉTAPE 2 (ABSENCES, PROMPT 2/2) : ÉCRAN ABSENCES LMD
+   Même disposition que l'écran école. Mobile < 768 px : Date + Matière
+   dans une seule colonne, Conséquence à 0 px (visible sous le type).
+   Tablette et ordinateur ≥ 768 px : Date / Matière / Conséquence
+   séparées. Aucune couleur ne vient de la configuration.
+   ===================================================================== */
+
+.abs-lmd-cols .abs-lmd-colmat,
+.abs-lmd-cols .abs-lmd-colcons {
+  padding: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.abs-lmd-cols .abs-lmd-colmat > *,
+.abs-lmd-cols .abs-lmd-colcons > * {
+  display: none;
+}
+
+/* Sur mobile, la conséquence déjà déclenchée s'affiche sous le type. */
+.abs-lmd-cons-m {
+  display: block;
+}
+
+@media (min-width: 768px) {
+  .abs-lmd-cols col:nth-child(1) { width: 10% !important; }
+  .abs-lmd-cols col:nth-child(2) { width: 24% !important; }
+  .abs-lmd-cols col:nth-child(3) { width: 13% !important; }
+  .abs-lmd-cols col:nth-child(4) { width: 14% !important; }
+  .abs-lmd-cols col:nth-child(5) { width: 13% !important; }
+  .abs-lmd-cols col:nth-child(6) { width: 16% !important; }
+  .abs-lmd-cols col:nth-child(7) { width: 10% !important; }
+  .abs-lmd-cols .abs-lmd-colmat,
+  .abs-lmd-cols .abs-lmd-colcons {
+    visibility: visible;
+    overflow: visible;
+  }
+  .abs-lmd-cols .abs-lmd-colmat > *,
+  .abs-lmd-cols .abs-lmd-colcons > * {
+    display: block;
+  }
+  .abs-lmd-cols thead .abs-lmd-colmat > .abs-lmd-colmat-txt,
+  .abs-lmd-cols thead .abs-lmd-colcons > .abs-lmd-colcons-txt {
+    display: inline;
+  }
+  .abs-lmd-cols .abs-title-m {
+    display: none;
+  }
+  .abs-lmd-cons-m {
+    display: none;
+  }
+  .page .abs-lmd-cols thead th {
+    white-space: normal;
+  }
+  .abs-lmd-cols thead .abs-lmd-colmat,
+  .page .abs-lmd-cols tbody .abs-lmd-colmat {
+    text-align: left;
+    box-shadow: inset 1px 0 0 rgba(22, 45, 75, 0.16);
+  }
+  .page .abs-lmd-cols tbody .abs-lmd-colmat {
+    box-shadow: inset 1px 0 0 rgba(22, 45, 75, 0.09);
+    padding-left: 10px;
+    padding-right: 10px;
+    vertical-align: middle;
+  }
+  .page .abs-lmd-cols .col-date {
+    text-align: center;
+  }
+}

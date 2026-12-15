@@ -18,6 +18,8 @@ export async function seedUAM(db){
     await db.grade.deleteMany({where:{studentId:{in:ids}}});
     await db.notification.deleteMany({where:{studentId:{in:ids}}});
     await db.documentRequest.deleteMany({where:{studentId:{in:ids}}});
+    await db.absence.deleteMany({where:{studentId:{in:ids}}});
+    await db.compteurAbsence.deleteMany({where:{studentId:{in:ids}}});
     await db.student.deleteMany({where:{id:{in:ids}}});
   }
   await db.grade.deleteMany({where:{course:{code:{startsWith:"MAT3"}}}}).catch(()=>{});
@@ -48,6 +50,29 @@ export async function seedUAM(db){
   ]});
   await db.documentRequest.create({data:{reference:"DOC-UAM-201",studentId:stu.id,type:"RELEVE_NOTES",period:`${YEAR} • Semestre 3`,academicYear:YEAR,scope:"SEMESTRE",semesterCode:"S3",status:"DISPONIBLE",serialNumber:"SA-2026-UAM-201",createdAt:new Date("2026-12-10T09:00:00Z"),processedAt:new Date("2026-12-10T09:05:00Z"),deliveredAt:new Date("2026-12-10T09:05:00Z")}});
   await db.documentRequest.create({data:{reference:"DOC-UAM-202",studentId:stu.id,type:"ATTESTATION_INSCRIPTION",period:YEAR,academicYear:YEAR,status:"DISPONIBLE",serialNumber:"SA-2026-UAM-202",createdAt:new Date("2026-11-28T09:00:00Z"),processedAt:new Date("2026-11-28T09:05:00Z"),deliveredAt:new Date("2026-11-28T09:05:00Z")}});
+  // Absences LMD de démonstration (compteurs précalculés étape 1) :
+  // MAT3011/TD 1 sur tolérance 3 (JAUNE) ; MAT3012/TD 3 sur tolérance 3
+  // (ORANGE, dernière tolérée) ; MAT3013/TP 1 sur tolérance 0 (ROUGE, note 0
+  // séance) ; CHM3011/CC 1 en attente, délai 48 h dépassé (ROUGE présentation,
+  // délai dépassé). CM volontairement absent : non suivi, jamais affiché.
+  const absencesDemo=[
+    [mat1,"MAT3011","TD","NON_JUSTIFIEE","2026-12-12T08:00:00Z"],
+    [mat2,"MAT3012","TD","NON_JUSTIFIEE","2026-12-08T08:00:00Z"],
+    [mat2,"MAT3012","TD","NON_JUSTIFIEE","2026-12-10T08:00:00Z"],
+    [mat2,"MAT3012","TD","NON_JUSTIFIEE","2026-12-13T08:00:00Z"],
+    [mat3,"MAT3013","TP","NON_JUSTIFIEE","2026-12-11T08:00:00Z"],
+    [chm,"CHM3011","CC","EN_ATTENTE","2026-12-01T08:00:00Z"],
+  ];
+  for(const [course,ecueCode,modalite,statutLmd,enregistreeLe] of absencesDemo){
+    await db.absence.create({data:{studentId:stu.id,courseCode:course.code,ecueCode,modalite,statutLmd,enregistreeLe:new Date(enregistreeLe),date:new Date(enregistreeLe),start:"08:00",end:"10:00",kind:modalite,justified:statutLmd==="JUSTIFIEE",pending:statutLmd==="EN_ATTENTE"}});
+  }
+  const compteursDemo=[
+    {ecueCode:"MAT3011",codeModule:"MAT301",modalite:"TD",tolerance:3,nonJustifiees:1,comptees:1,enAttente:0,justifiees:0,refusees:0,consequence:null,defaillant:false,bloqueValidationMatiere:false,bloqueModule:false,bloqueCompensation:false,echeanceJustif:new Date("2026-12-15T08:00:00Z"),delaiDepasse:false,niveau:"JAUNE"},
+    {ecueCode:"MAT3012",codeModule:"MAT301",modalite:"TD",tolerance:3,nonJustifiees:3,comptees:3,enAttente:0,justifiees:0,refusees:0,consequence:null,defaillant:false,bloqueValidationMatiere:false,bloqueModule:false,bloqueCompensation:false,echeanceJustif:new Date("2026-12-11T08:00:00Z"),delaiDepasse:true,niveau:"ORANGE"},
+    {ecueCode:"MAT3013",codeModule:"MAT301",modalite:"TP",tolerance:0,nonJustifiees:1,comptees:1,enAttente:0,justifiees:0,refusees:0,consequence:"NOTE_ZERO_SEANCE",defaillant:false,bloqueValidationMatiere:false,bloqueModule:false,bloqueCompensation:false,echeanceJustif:new Date("2026-12-14T08:00:00Z"),delaiDepasse:true,niveau:"ROUGE"},
+    {ecueCode:"CHM3011",codeModule:"CHM301",modalite:"CC",tolerance:0,nonJustifiees:0,comptees:0,enAttente:1,justifiees:0,refusees:0,consequence:null,defaillant:false,bloqueValidationMatiere:false,bloqueModule:false,bloqueCompensation:false,echeanceJustif:new Date("2026-12-03T08:00:00Z"),delaiDepasse:true,niveau:"ROUGE"},
+  ];
+  for(const c of compteursDemo) await db.compteurAbsence.create({data:{studentId:stu.id,...c}});
   console.log("Seed UAM OK:", stu.studentNumber);
   return stu;
 }

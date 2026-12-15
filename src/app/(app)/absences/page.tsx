@@ -5,6 +5,20 @@ import { structureEtudiant } from "@/lib/structure";
 import { getBrand } from "@/lib/brand";
 
 import { AbsencesView } from "./absences-view";
+import { AbsencesLmdView, type AbsenceLmdView } from "./absences-lmd-view";
+import { politiqueDepuisMarque, type CompteurEcueModalite, type ModaliteAbsence, type StatutAbsenceLmd } from "@/lib/absences-rules";
+import { db } from "@/lib/db";
+
+const MODALITES_LMD: ModaliteAbsence[] = ["CM", "TD", "TP", "CC", "EXAMEN"];
+const STATUTS_LMD: StatutAbsenceLmd[] = ["NON_JUSTIFIEE", "EN_ATTENTE", "JUSTIFIEE", "REFUSEE"];
+
+function estModalite(v: string | null): v is ModaliteAbsence {
+  return !!v && (MODALITES_LMD as string[]).includes(v);
+}
+
+function estStatutLmd(v: string | null): v is StatutAbsenceLmd {
+  return !!v && (STATUTS_LMD as string[]).includes(v);
+}
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +31,66 @@ export default async function AbsencesPage() {
   const year = years[0] ?? "2026/2027";
   const absences = await adapter.getAbsences(student.id, year);
   const convocation = await adapter.getConvocation(student.id);
+
+  // Profil LMD : écran dédié, compteurs précalculés (étape 1) lus tels quels.
+  // Le profil école garde l'écran et le comptage global inchangés.
+  if (brand.profilEtablissement === "UNIVERSITE_LMD") {
+    const politique = politiqueDepuisMarque(brand);
+    void politique;
+    const [compteursBruts, absencesBrutes] = await Promise.all([
+      db.compteurAbsence.findMany({ where: { studentId: student.id } }),
+      db.absence.findMany({ where: { studentId: student.id }, orderBy: { date: "desc" } }),
+    ]);
+    const compteurs: CompteurEcueModalite[] = compteursBruts
+      .filter((c) => estModalite(c.modalite))
+      .map((c) => ({
+        ecueCode: c.ecueCode,
+        codeModule: c.codeModule,
+        modalite: c.modalite as ModaliteAbsence,
+        tolerance: c.tolerance,
+        nonJustifiees: c.nonJustifiees,
+        comptees: c.comptees,
+        enAttente: c.enAttente,
+        justifiees: c.justifiees,
+        refusees: c.refusees,
+        consequence: (c.consequence as CompteurEcueModalite["consequence"]) ?? null,
+        defaillant: c.defaillant,
+        bloqueValidationMatiere: c.bloqueValidationMatiere,
+        bloqueModule: c.bloqueModule,
+        bloqueCompensation: c.bloqueCompensation,
+        echeanceJustif: c.echeanceJustif,
+        delaiDepasse: c.delaiDepasse,
+        niveau: (c.niveau as CompteurEcueModalite["niveau"]) ?? "VERT",
+      }));
+    const parId = new Map(absences.map((a) => [a.id, a]));
+    const absencesLmd: AbsenceLmdView[] = absencesBrutes
+      .map((r) => {
+        const base = parId.get(r.id);
+        if (!base) return null;
+        const modalite = estModalite(r.modalite) ? r.modalite : null;
+        const compteur = modalite
+          ? compteurs.find((c) => c.ecueCode === (r.ecueCode ?? r.courseCode) && c.modalite === modalite)
+          : undefined;
+        const regle = modalite ? politique.modalites[modalite] : null;
+        void regle;
+        return {
+          ...base,
+          modalite,
+          statutLmd: estStatutLmd(r.statutLmd) ? r.statutLmd : null,
+          echeanceJustif: compteur?.echeanceJustif ? compteur.echeanceJustif.toISOString() : null,
+          delaiDepasse: compteur?.delaiDepasse ?? false,
+        };
+      })
+      .filter((x): x is AbsenceLmdView => x !== null);
+    return (
+      <AbsencesLmdView
+        program={voc.entetePage(enteteArgs(student, st, year, "S3"))}
+        typesSeance={voc.typesSeance}
+        absences={absencesLmd}
+        compteurs={compteurs}
+      />
+    );
+  }
 
   return (
     <AbsencesView
