@@ -49,7 +49,7 @@ export function TeacherAssignmentsTable({ assignments }: { assignments: Assignme
         </div>
       </header>
       <TableScroller
-        cols={["18%", "10%", "35%", "17%", "10%", "10%"]}
+        cols={["18%", "0px", "38%", "17%", "12%", "15%"]}
         className={`flex-1 min-h-0 ${styles.assignmentTable}`}
         ariaLabel="Liste de mes affectations pédagogiques"
         tableClassName="notes-table"
