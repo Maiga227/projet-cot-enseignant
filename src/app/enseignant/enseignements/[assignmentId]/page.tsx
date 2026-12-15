@@ -25,7 +25,7 @@ export default async function TeacherAssignmentGroupPage({ params }: PageProps) 
           <h1 className="page-title mt-1 text-xl font-bold">{assignment.course.title}</h1>
           <p className="muted mt-1 text-sm">{assignment.course.code} · {assignment.groupCode} · {assignment.modality} · {assignment.academicYear} / {assignment.semester}</p>
         </header>
-        <div className="page-scroll">
+        <div className="page-scroll flex flex-col">
           <TableScroller
             cols={["22%", "38%", "25%", "15%"]}
             className="flex-1"
