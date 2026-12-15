@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { loginAction } from "@/app/actions";
 import { useBrand } from "@/components/brand-provider";
 import type { LoginState } from "@/lib/login-state";
@@ -46,10 +46,18 @@ export function LoginForm() {
   const brand = useBrand();
   // Exemple d'email : le domaine vient du contact scolarité fourni.
   const emailExample = `prenom.nom@${brand.contactScolarite.email.split("@")[1] ?? ""}`;
+  const identifiantRef = useRef<HTMLInputElement>(null);
   const [show, setShow] = useState(false);
   const [touched, setTouched] = useState(false);
   const [identifiant, setIdentifiant] = useState("");
   const [motDePasse, setMotDePasse] = useState("");
+
+  // Focus sur le 1er champ à partir de la tablette uniquement : le mobile
+  // garde son rendu actuel (pas de clavier ouvert ni de contour au chargement).
+  useEffect(() => {
+    if (!window.matchMedia("(min-width: 768px)").matches) return;
+    identifiantRef.current?.focus({ preventScroll: true });
+  }, []);
 
   const localField = touched
     ? !identifiant.trim()
@@ -78,6 +86,7 @@ export function LoginForm() {
             <MailIcon />
           </span>
           <input
+            ref={identifiantRef}
             id="identifiant"
             name="identifiant"
             type="text"
@@ -136,7 +145,7 @@ export function LoginForm() {
         </label>
         <Link
           href="/mot-de-passe-oublie"
-          className="text-[0.8125rem] font-medium text-[var(--brand)] hover:underline"
+          className="login-forgot text-[0.8125rem] font-medium text-[var(--brand)] hover:underline"
         >
           Mot de passe oublié ?
         </Link>
@@ -157,7 +166,7 @@ export function LoginForm() {
         {pending ? "Connexion…" : "Se connecter"}
       </button>
 
-      <p className="mt-3.5 text-center text-[0.8125rem] text-[#3b4a59]">
+      <p className="login-signup mt-3.5 text-center text-[0.8125rem] text-[#3b4a59]">
         Pas encore de compte ?{" "}
         <Link href="/inscription" className="font-semibold text-[var(--brand)] hover:underline">
           Créer un compte étudiant

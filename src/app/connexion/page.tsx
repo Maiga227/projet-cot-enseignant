@@ -11,39 +11,50 @@ export default async function ConnexionPage() {
   const student = await getCurrentStudent();
   if (student) redirect("/tableau-de-bord");
   const brand = await getBrand();
+  const year = new Date().getFullYear();
 
   return (
     <BrandProvider brand={brand}>
-    <main className="phone">
-      <header className="brand-head px-5 pb-5 pt-6 text-center">
-        <div className="flex justify-center">
-          <BrandLogo size={54} />
+    <main className="phone login">
+      <header className="login-brand brand-head px-5 pb-5 pt-6 text-center">
+        <div className="login-brand-in">
+          <div className="flex justify-center login-logo-m">
+            <BrandLogo size={54} />
+          </div>
+          <div className="login-logo-d justify-center">
+            <BrandLogo size={88} />
+          </div>
+          <p className="login-app relative z-10 mt-2 text-[1.375rem] font-bold leading-tight tracking-tight">
+            {brand.appName}
+          </p>
+          <p className="login-school relative z-10 text-[1.375rem] font-bold leading-tight tracking-tight">
+            {brand.schoolName}
+          </p>
+          <p className="login-portail relative z-10 mt-1.5 text-[0.9375rem] text-white/90">Portail Académique</p>
+          <p className="login-tagline-m relative z-10 text-[0.75rem] text-white/70">
+            Accès unifié aux services universitaires
+          </p>
+          <p className="login-tagline-d relative z-10">{brand.tagline}</p>
         </div>
-        <p className="relative z-10 mt-2 text-[1.375rem] font-bold leading-tight tracking-tight">
-          {brand.appName}
-        </p>
-        <p className="relative z-10 text-[1.375rem] font-bold leading-tight tracking-tight">
-          {brand.schoolName}
-        </p>
-        <p className="relative z-10 mt-1.5 text-[0.9375rem] text-white/90">Portail Académique</p>
-        <p className="relative z-10 text-[0.75rem] text-white/70">
-          Accès unifié aux services universitaires
-        </p>
+        <p className="login-fullname">{brand.schoolFullName}</p>
       </header>
 
-      <section className="page-scroll flex-1 px-5 pb-2 pt-4">
-        <h1 className="text-[1.25rem] font-bold text-[#16202b]">Connexion</h1>
-        <p className="muted mt-0.5">Accédez à votre espace universitaire</p>
+      <div className="login-side">
+        <section className="login-card page-scroll flex-1 px-5 pb-2 pt-4">
+          <h1 className="login-title text-[1.25rem] font-bold text-[#16202b]">Connexion</h1>
+          <p className="login-sub muted mt-0.5">Accédez à votre espace universitaire</p>
 
-        <LoginForm />
-      </section>
+          <LoginForm />
+        </section>
 
-      <footer className="page-foot px-5 pb-3 pt-1 text-center">
-        <p className="text-[0.6875rem] leading-relaxed text-[#7d8b99]">
-          Traitement conforme à la loi 09-08 · {brand.legalLine}
-        </p>
-        <p className="text-[0.6875rem] text-[#7d8b99]">{brand.schoolName} © {new Date().getFullYear()}</p>
-      </footer>
+        <footer className="login-foot page-foot px-5 pb-3 pt-1 text-center">
+          <p className="text-[0.6875rem] leading-relaxed text-[#7d8b99]">
+            Traitement conforme à la loi 09-08 · {brand.legalLine}
+          </p>
+          <span className="login-foot-sep" aria-hidden="true"> | </span>
+          <p className="text-[0.6875rem] text-[#7d8b99]">{brand.schoolName} © {year}</p>
+        </footer>
+      </div>
     </main>
     </BrandProvider>
   );

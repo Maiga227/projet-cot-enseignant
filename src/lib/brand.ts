@@ -23,6 +23,10 @@ export type BrandLogo =
 export type Brand = {
   appName: string;
   schoolName: string;
+  /** Nom complet de l'établissement (pied du panneau de marque, connexion). */
+  schoolFullName: string;
+  /** Slogan de la marque (panneau de marque de la connexion). */
+  tagline: string;
   /** Logo fourni par le logiciel de gestion ; null = emblème de repli. */
   logo: BrandLogo | null;
   legalLine: string;
@@ -38,6 +42,8 @@ export type Brand = {
 export const DEFAULT_BRAND: Brand = {
   appName: "U-connect",
   schoolName: "Université Abdou Moumouni",
+  schoolFullName: "Université Abdou Moumouni",
+  tagline: "Accès unifié pour les étudiants, enseignants et la scolarité",
   logo: null,
   legalLine: "CNDP n° A-GS-21/2023",
   contactScolarite: { email: "scolarite@ensam.umi.ac.ma", phone: "" },
@@ -126,6 +132,8 @@ export function validateBrand(raw: unknown): Brand {
   return {
     appName: cleanString(cfg.appName, MAX_NAME, DEFAULT_BRAND.appName),
     schoolName: cleanString(cfg.schoolName, MAX_NAME, DEFAULT_BRAND.schoolName),
+    schoolFullName: cleanString(cfg.schoolFullName, MAX_NAME, DEFAULT_BRAND.schoolFullName),
+    tagline: cleanString(cfg.tagline, 160, DEFAULT_BRAND.tagline),
     logo: validateLogo(cfg.logo),
     legalLine: cleanString(cfg.legalLine, MAX_LEGAL, DEFAULT_BRAND.legalLine),
     contactScolarite: {
