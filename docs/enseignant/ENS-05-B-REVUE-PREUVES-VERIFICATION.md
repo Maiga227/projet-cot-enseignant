@@ -48,6 +48,7 @@ Sur `feat/teacher-space-foundations) :
 4. « Mes enseignements » a été converti en tableau sans cartes, avec `TableScroller`.
 5. Le détail de groupe a été converti en tableau `TableScroller` à quatre colonnes en pourcentage. Les règles `min-w-[520px]` et `overflow-x-auto` ont été supprimées de cette page.
 6. Les libellés de marque de la connexion utilisent désormais la configuration institutionnelle disponible.
+7. Une frontière `TeacherAdapter` est introduite pour isoler les pages de la source de données ; l'adaptateur local est explicitement interdit en production tant que l'adaptateur HTTP central n'est pas configuré.
 
 **Attention :** ces modifications sont des changements de code committés, pas des résultats de test. Il faut encore exécuter les contrôles automatisés et refaire les captures à 1280 px et 375 px, notamment pour prouver que le tableau de groupe ne défile plus horizontalement et que la formation reste entièrement lisible.
 
@@ -65,3 +66,12 @@ Après récupération de la branche mise à jour :
 - confirmer que l'espace étudiant n'a subi aucune régression.
 
 Aucune fusion sur `main` n'est demandée à ce stade.
+
+## 6. Commits de correction disponibles
+
+- Correctif de l'import de formulaire : `e90b7f038c8ea77adb6595c508db4718f89baef3`.
+- Coquille enseignant et navigation responsive : `112bf0fa38ae97721d876d8849d8452687247e2f`.
+- Refonte des pages et tableaux : commits `d4ef7c34a5eade68a8066dfa8be597a7324fa34c`, `33a5df43ca8ab0ab9b1fb100a2d1adae2ad0e032`, `847fcdf57ba1af309f342558f8be0235952019af`, `2096b21294aa3324411285fc4c0b1388b0bafc8e`, `32b551f8e934846199049ebf2c9e314314c5c6a0`.
+- Frontière `TeacherAdapter` et consommation par les pages : `4ff901c9bd234414a569c0170498bf0b55069ad5`, `24ba1c93d43d6908c1da780bb48b8e6f86d88115`, `3baf94f9e8a9976a12525f206136cf097db7adab`.
+
+Ces commits n'ont pas été exécutés localement par l'équipe web ; la vérification indépendante doit porter sur le HEAD actuel de la branche, pas sur le SHA initial `31681d32`.
