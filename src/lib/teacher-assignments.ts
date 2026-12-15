@@ -80,26 +80,56 @@ type BrandStructureLike = {
   parcoursLibelle?: string;
   niveauCode?: string;
   niveauLibelle?: string;
+  departementCode?: string;
+  departementLibelle?: string;
 };
 
 /**
- * Rattachement affiche sous « Espace enseignant » dans le menu, comme la
- * ligne « FAST • Licence 2 • Semestre S3 » cote etudiant : faculte, niveau
- * et parcours (departement) auquel l'enseignant appartient.
- *
- * Le modele enseignant ne porte aucun champ faculte/departement : le
- * rattachement est donc lu depuis les groupes de ses affectations actives
- * (programmes des etudiants inscrits de ces groupes), via la meme
- * derivation que l'etudiant (structureEtudiant). La configuration de marque
- * (extra.structure), quand elle est fournie, reste prioritaire comme cote
- * etudiant. Aucun libelle n'est ecrit en dur. Renvoie null si rien n'est
- * connu : la ligne ne s'affiche alors pas, sans casser le menu.
+ * Departements derives du prefixe du code cours (MAT, PHY, CHM...).
+ * Referentiel local temporaire : la plateforme centrale fournira le
+ * vrai rattachement de l'enseignant, qui se branchera ici sans changer
+ * l'affichage (ou via brand.extra.structure.departementLibelle).
  */
-export async function getTeacherAffiliationLabel(
+const DEPARTEMENTS_PAR_PREFIXE: Record<string, { nom: string; label: string }> = {
+  MAT: { nom: "Mathématiques", label: "Département de mathématiques" },
+  STA: { nom: "Mathématiques", label: "Département de mathématiques" },
+  PHY: { nom: "Physique", label: "Département de physique" },
+  CHM: { nom: "Chimie", label: "Département de chimie" },
+  BIO: { nom: "Biologie", label: "Département de biologie" },
+  INF: { nom: "Informatique", label: "Département d'informatique" },
+  GEO: { nom: "Géologie", label: "Département de géologie" },
+  ANG: { nom: "Anglais", label: "Département d'anglais" },
+};
+
+export type TeacherAffiliation = {
+  faculte: string | null;
+  departement: string | null;
+  departements: string[];
+  label: string | null;
+};
+
+/**
+ * Rattachement affiche sous « Espace enseignant » dans le menu et sur
+ * l'accueil : faculte puis departement(s) de l'enseignant.
+ * Ex. « FAST • Département de mathématiques ».
+ * Aucun niveau etudiant (« Licence 2 ») ni parcours (« MPI ») : un
+ * enseignant appartient a une faculte et a un departement.
+ *
+ * Le modele enseignant ne porte aucun champ faculte/departement : la
+ * faculte est lue depuis les groupes de ses affectations actives
+ * (programmes des etudiants inscrits, meme derivation que l'etudiant)
+ * et le departement depuis le code de ses cours affectes. La
+ * configuration de marque (extra.structure), quand elle est fournie,
+ * reste prioritaire. Aucun libelle d'enseignant n'est ecrit en dur.
+ * Renvoie des champs null si rien n'est connu : les lignes ne
+ * s'affichent alors pas, sans casser l'ecran.
+ */
+export async function getTeacherAffiliation(
   teacherId: string,
   profil: ProfilEtablissement,
   brandStructure?: BrandStructureLike | null,
-): Promise<string | null> {
+): Promise<TeacherAffiliation> {
+  const vide: TeacherAffiliation = { faculte: null, departement: null, departements: [], label: null };
   try {
     const now = new Date();
     const assignments = await db.teachingAssignment.findMany({
@@ -111,44 +141,65 @@ export async function getTeacherAffiliationLabel(
           { OR: [{ validTo: null }, { validTo: { gte: now } }] },
         ],
       },
-      select: { groupCode: true, permissionCodes: true },
+      include: { course: { select: { code: true } } },
+      orderBy: [{ course: { code: "asc" } }],
     });
-    const groupCodes = [
-      ...new Set(
-        assignments
-          .filter((item) => hasPermission(item.permissionCodes, "ASSIGNMENT_READ"))
-          .map((item) => item.groupCode),
-      ),
-    ];
+    const actifs = assignments.filter((item) => hasPermission(item.permissionCodes, "ASSIGNMENT_READ"));
     const cfg = brandStructure ?? undefined;
-    const versLabel = (program: string, level: string) => {
-      const st = structureEtudiant({ program, level }, profil, cfg as never);
-      const parcours = st.parcours.code ? `(${st.parcours.code})` : "";
-      return [st.faculte.code, st.niveau.libelle, parcours].filter(Boolean).join(" • ");
-    };
-    if (groupCodes.length) {
-      const students = await db.student.findMany({
-        where: {
-          profilDonnees: "UNIVERSITE_LMD",
-          enrollmentStatus: "INSCRIT",
-          group: { in: groupCodes },
-        },
-        select: { program: true, level: true },
-      });
-      const distinct = new Map<string, string>();
-      for (const stu of students) {
-        const label = versLabel(stu.program, stu.level);
-        if (label) distinct.set(`${stu.program}|${stu.level}`, label);
+
+    const departementLabels: string[] = [];
+    const departementNoms: string[] = [];
+    for (const item of actifs) {
+      const prefixe = (item.course.code.match(/^[A-Za-z]+/)?.[0] ?? "").toUpperCase();
+      const dept = DEPARTEMENTS_PAR_PREFIXE[prefixe];
+      if (dept && !departementLabels.includes(dept.label)) {
+        departementLabels.push(dept.label);
+        departementNoms.push(dept.nom);
       }
-      const labels = [...new Set(distinct.values())];
-      if (labels.length) return labels.join(" • ");
     }
-    if (cfg?.faculteCode) {
-      const label = versLabel("", "");
-      if (label) return label;
+    if (cfg?.departementLibelle) {
+      departementLabels.length = 0;
+      departementNoms.length = 0;
+      departementLabels.push(cfg.departementLibelle);
+      departementNoms.push(cfg.departementLibelle.replace(/^Département\s+(d'|de\s+)/i, ""));
     }
-    return null;
+
+    let faculte: string | null = cfg?.faculteCode ?? null;
+    if (!faculte) {
+      const groupCodes = [...new Set(actifs.map((item) => item.groupCode))];
+      if (groupCodes.length) {
+        const students = await db.student.findMany({
+          where: {
+            profilDonnees: "UNIVERSITE_LMD",
+            enrollmentStatus: "INSCRIT",
+            group: { in: groupCodes },
+          },
+          select: { program: true, level: true },
+        });
+        for (const stu of students) {
+          const code = structureEtudiant({ program: stu.program, level: stu.level }, profil, cfg as never).faculte.code;
+          if (code) { faculte = code; break; }
+        }
+      }
+    }
+
+    const label = [faculte, ...departementLabels].filter(Boolean).join(" • ") || null;
+    return {
+      faculte,
+      departement: departementNoms.length ? departementNoms.join(", ") : null,
+      departements: departementNoms,
+      label,
+    };
   } catch {
-    return null;
+    return vide;
   }
+}
+
+/** Ligne de rattachement pour le menu : delegue a getTeacherAffiliation. */
+export async function getTeacherAffiliationLabel(
+  teacherId: string,
+  profil: ProfilEtablissement,
+  brandStructure?: BrandStructureLike | null,
+): Promise<string | null> {
+  return (await getTeacherAffiliation(teacherId, profil, brandStructure)).label;
 }
