@@ -88,7 +88,7 @@ export function TeacherAssignmentsTable({ assignments }: { assignments: Assignme
                 href={`/enseignant/enseignements/${item.id}`}
                 className={styles.openLink}
               >
-                Voir le groupe
+                <span className={styles.openShort}>Voir</span><span className={styles.openLong}>Voir le groupe</span>
               </Link>
             </td>
           </tr>
