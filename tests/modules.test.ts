@@ -160,7 +160,10 @@ describe("règles école : inchangées (40 % CC + 20 % TP + 40 % examen)", () =>
     const r = REGLES_ECOLE_INGENIEUR;
     expect(decisionEcue(note({ cc: 14, tp: 14, value: 14 }), r)).toBe("VO");
     expect(decisionEcue(note({ cc: 10, tp: 12, value: 8.5, retake: 11.5 }), r)).toBe("VRAT");
-    expect(decisionEcue(note({ cc: 9, tp: 10, value: 9, jury: 12 }), r)).toBe("VC");
+    // Jury sans compensation activée : pas de sigle VC (défaut désactivé).
+    expect(decisionEcue(note({ cc: 9, tp: 10, value: 9, jury: 12 }), r)).toBe("VO");
+    const avecComp = resoudreRegles("ECOLE_INGENIEUR", { compensationSemestre: true, seuilCompensationSemestre: 8 });
+    expect(decisionEcue(note({ cc: 9, tp: 10, value: 9, jury: 12 }), avecComp)).toBe("VC");
     expect(decisionEcue(note({ cc: 8, tp: 8, value: 8 }), r)).toBe("NV");
     expect(decisionEcue(note({ value: null }), r)).toBeNull();
   });
@@ -192,8 +195,8 @@ describe("règles configurables (jamais en dur)", () => {
 
   it("compensation semestre désactivée par défaut, activable par configuration", () => {
     const modules = [
-      { code: "MAT301", finale: 12, decision: "VO" as const, credits: 6, provisoire: false, motifDefaillant: null, detailEcue: [] },
-      { code: "PHY301", finale: 8.5, decision: "NV" as const, credits: 6, provisoire: false, motifDefaillant: null, detailEcue: [] },
+      { code: "MAT301", finale: 12, decision: "VO" as const, credits: 6, provisoire: false, aDefaillant: false, motifDefaillant: null, sourceDefaillance: null, consigneDefaillant: null, detailEcue: [] },
+      { code: "PHY301", finale: 8.5, decision: "NV" as const, credits: 6, provisoire: false, aDefaillant: false, motifDefaillant: null, sourceDefaillance: null, consigneDefaillant: null, detailEcue: [] },
     ];
     expect(appliquerCompensationSemestre(modules, REGLES_UNIVERSITE_LMD)).toEqual(modules);
     const regles = resoudreRegles("UNIVERSITE_LMD", { compensationSemestre: true, seuilCompensationSemestre: 8 });
@@ -202,8 +205,8 @@ describe("règles configurables (jamais en dur)", () => {
     expect(apres[1].decision).toBe("VC");
     // Un module sous le seuil de compensation reste NV.
     const bas = [
-      { code: "MAT301", finale: 14, decision: "VO" as const, credits: 6, provisoire: false, motifDefaillant: null, detailEcue: [] },
-      { code: "PHY301", finale: 7, decision: "NV" as const, credits: 6, provisoire: false, motifDefaillant: null, detailEcue: [] },
+      { code: "MAT301", finale: 14, decision: "VO" as const, credits: 6, provisoire: false, aDefaillant: false, motifDefaillant: null, sourceDefaillance: null, consigneDefaillant: null, detailEcue: [] },
+      { code: "PHY301", finale: 7, decision: "NV" as const, credits: 6, provisoire: false, aDefaillant: false, motifDefaillant: null, sourceDefaillance: null, consigneDefaillant: null, detailEcue: [] },
     ];
     expect(appliquerCompensationSemestre(bas, regles)[1].decision).toBe("NV");
   });
@@ -291,22 +294,39 @@ describe("module défaillant (DEF)", () => {
     ecues: [{ code: "CHM3011", intitule: "Chimie organique", coefficient: 1, modalites: ["CM" as const] }],
   };
 
-  it("profil LMD : DEF, finale « — » (null), motif conservé, provisoire", () => {
+  it("profil LMD : DEF explicite, finale null, motif + consigne, provisoire", () => {
     const r = noteModule(
       mod,
-      [note({ code: "CHM3011", value: null, defaillantMotif: "Absence à l'examen" })],
+      [note({ code: "CHM3011", value: null, statutDefaillance: "DEFAILLANT", motifDefaillance: "Absence à l'examen", sourceDefaillance: "EXAMEN_ABSENT" })],
       REGLES_UNIVERSITE_LMD,
     );
     expect(r.decision).toBe("DEF");
     expect(r.finale).toBeNull();
     expect(r.motifDefaillant).toBe("Absence à l'examen");
+    expect(r.sourceDefaillance).toBe("EXAMEN_ABSENT");
+    expect(r.consigneDefaillant).toBe("Rattrapage obligatoire");
     expect(r.provisoire).toBe(true);
+    expect(r.aDefaillant).toBe(true);
+  });
+
+  it("(a) note absente + NORMAL = « ... » (jamais DEF déduit)", () => {
+    const r = noteModule(
+      mod,
+      [note({ code: "CHM3011", value: null, statutDefaillance: "NORMAL" })],
+      REGLES_UNIVERSITE_LMD,
+    );
+    expect(r.decision).toBe("...");
+    expect(r.aDefaillant).toBe(false);
+    expect(r.consigneDefaillant).toBeNull();
+    // Sans champ explicite (défaut NORMAL) : idem.
+    const r2 = noteModule(mod, [note({ code: "CHM3011", value: null })], REGLES_UNIVERSITE_LMD);
+    expect(r2.decision).toBe("...");
   });
 
   it("profil école : pas de DEF (règle inactive), décision « ... »", () => {
     const r = noteModule(
       mod,
-      [note({ code: "CHM3011", value: null, defaillantMotif: "Absence à l'examen" })],
+      [note({ code: "CHM3011", value: null, statutDefaillance: "DEFAILLANT", motifDefaillance: "Absence à l'examen" })],
       REGLES_ECOLE_INGENIEUR,
     );
     expect(r.decision).toBe("...");
@@ -353,13 +373,47 @@ describe("projection d'affichage étape 3 (modulesAffichage)", () => {
     expect(mods[2].note.finale).toBe(15);
   });
 
-  it("DEF provisoire : ligne publiee sans aucune note, profil LMD seulement", () => {
+  it("(a) ligne publiee sans note et NORMAL = « ... » (DEF jamais deduit)", () => {
     const mods = modulesAffichage(lignes, REGLES_UNIVERSITE_LMD);
+    expect(mods[1].note.decision).toBe("...");
+    expect(mods[1].note.aDefaillant).toBe(false);
+    const r = resumeModules(mods);
+    expect(r.provisoire).toBe(false);
+    expect(r.aDefaillant).toBe(false);
+  });
+
+  it("(b)+(c) DEF explicite = DEF avec motif, consigne, moyenne provisoire", () => {
+    const lignesDef = lignes.map((l) =>
+      l.courseCode === "CHM3011"
+        ? { ...l, statutDefaillance: "DEFAILLANT" as const, motifDefaillance: "Absence à l'examen", sourceDefaillance: "EXAMEN_ABSENT" as const }
+        : l,
+    );
+    const mods = modulesAffichage(lignesDef, REGLES_UNIVERSITE_LMD);
     expect(mods[1].note.decision).toBe("DEF");
-    expect(mods[1].note.finale).toBeNull();
     expect(mods[1].note.motifDefaillant).toBe("Absence à l'examen");
-    const eco = modulesAffichage(lignes, REGLES_ECOLE_INGENIEUR);
-    expect(eco[1].note.decision).toBe("...");
+    expect(mods[1].note.consigneDefaillant).toBe("Rattrapage obligatoire");
+    const r = resumeModules(mods);
+    expect(r.aDefaillant).toBe(true);
+    expect(r.provisoire).toBe(true);
+    expect(r.creditsTotal).toBeGreaterThan(0);
+    expect(r.creditsValides).toBeLessThan(r.creditsTotal);
+  });
+
+  it("ponderations : affichees ecole, masquees LMD par defaut", () => {
+    expect(REGLES_ECOLE_INGENIEUR.affichePonderations).toBe(true);
+    expect(REGLES_UNIVERSITE_LMD.affichePonderations).toBe(false);
+    expect(resoudreRegles("UNIVERSITE_LMD", { affichePonderations: true }).affichePonderations).toBe(true);
+  });
+
+  it("VC module : seulement si compensation activee", () => {
+    const modVC = {
+      code: "MAT301", intitule: "Analyse", semestre: 3, credits: 6,
+      ecues: [{ code: "MAT3011", intitule: "Analyse", coefficient: 1, modalites: ["CM" as const] }],
+    };
+    const n = [note({ cc: 9, tp: 10, value: 9, jury: 12 })];
+    expect(noteModule(modVC, n, REGLES_UNIVERSITE_LMD).decision).toBe("VO");
+    const avec = resoudreRegles("UNIVERSITE_LMD", { compensationSemestre: true, seuilCompensationSemestre: 8 });
+    expect(noteModule(modVC, n, avec).decision).toBe("VC");
   });
 
   it("resume du semestre : moyenne ponderee et modules valides", () => {
@@ -368,6 +422,8 @@ describe("projection d'affichage étape 3 (modulesAffichage)", () => {
     expect(r.valides).toBe(2);
     expect(r.total).toBe(3);
     expect(r.moyenne).toBe(13.8);
+    expect(r.creditsValides).toBe(15);
+    expect(r.creditsTotal).toBe(20);
   });
 
   it("module a une matiere : pas de chevron (une seule ECUE)", () => {

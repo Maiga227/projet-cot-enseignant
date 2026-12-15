@@ -2673,3 +2673,30 @@ th.entete-v {
     transition: none;
   }
 }
+
+/* LMD corrections : colonne Crédits masquée sur mobile (0px via colgroup),
+   visible dès 768 px avec Code et Module séparés. */
+.mod-cols .col-credits-mod {
+  padding: 0; overflow: hidden; visibility: hidden;
+}
+.mod-cols .col-credits-mod > * { display: none; }
+.mod-cols .mod-credits-m { display: block; }
+@media (min-width: 768px) {
+  .mod-cols .col-credits-mod { visibility: visible; overflow: visible; padding: 10px 6px; }
+  .mod-cols .col-credits-mod .lbl-l { display: inline; }
+  .mod-cols .col-credits-mod .lbl-s { display: none; }
+  .mod-cols thead .col-credits-mod { text-align: center; }
+  /* largeurs mod-cols (10 colonnes) */
+  .mod-cols col:nth-child(1) { width: 8% !important; }
+  .mod-cols col:nth-child(2) { width: 22% !important; }
+  .mod-cols col:nth-child(3) { width: 9% !important; }
+  .mod-cols col:nth-child(4) { width: 6% !important; }
+  .mod-cols col:nth-child(5) { width: 9% !important; }
+  .mod-cols col:nth-child(6) { width: 9% !important; }
+  .mod-cols col:nth-child(7) { width: 6% !important; }
+  .mod-cols col:nth-child(8) { width: 10% !important; }
+  .mod-cols col:nth-child(9) { width: 8% !important; }
+  .mod-cols col:nth-child(10) { width: 13% !important; }
+  .mod-cols .mod-credits-m { display: none; }
+}
+.mod-def-consigne { color: #7f1d1d; font-weight: 700; }

@@ -19,7 +19,9 @@ const METRIC_LABEL: Record<StatsMetric, string> = {
 // Mobile : Code + Matière dans une seule colonne (col-matiere masquée).
 // Tablette et ordinateur : colonnes séparées (largeurs dans globals.css,
 // clés notes-cols).
-const COLS = ["27%", "0px", "9%", "9%", "10%", "10%", "10%", "12%", "13%"];
+const COLS = ["27%", "0px", "9%", "9%", "10%", "10%", "10%", "12%", "0px", "13%"];
+const NOTE_GENERIC_LMD =
+  "Note finale selon les modalités de contrôle de chaque module (maquette de la formation). Les données officielles restent celles de la scolarité.";
 
 function note(value: number | null, digits: number, published: boolean): string {
   if (value === null) return published ? "—" : "…";
@@ -95,11 +97,31 @@ export function NotesModulesView({ grades, year, semester, regles, formule }: Pr
       credits: g.credits,
       semester: g.semester,
       published: g.published,
+      statutDefaillance: g.statutDefaillance,
+      motifDefaillance: g.motifDefaillance,
+      sourceDefaillance: g.sourceDefaillance,
     }));
     return modulesAffichage(lignes, regles);
   }, [grades, regles]);
 
   const resume = useMemo(() => resumeModules(modules), [modules]);
+
+  // Légende générée depuis les décisions réellement activées.
+  const decisionsActivees: { sigle: string; libelle: string; color: string }[] = [
+    { sigle: "VO", libelle: "validé en session ordinaire", color: "#166534" },
+    { sigle: "VRAT", libelle: "validé au rattrapage", color: "#0E7490" },
+    ...(regles.compensationSemestre
+      ? [{ sigle: "VC", libelle: "validé par compensation", color: "#166534" }]
+      : []),
+    { sigle: "NV", libelle: "non validé", color: "#B91C1C" },
+    ...(regles.statutDefaillantActif
+      ? [{ sigle: "DEF", libelle: "défaillant", color: "#7F1D1D" }]
+      : []),
+  ];
+  const legendeTexte = decisionsActivees.map((d) => `${d.sigle} : ${d.libelle}`).join(" · ");
+  const noteGriseTexte = regles.affichePonderations
+    ? `Note finale = ${formule} (session la plus favorable). La note du jury peut valider un module par compensation. Ord. = session ordinaire · Rat. = rattrapage. Les données officielles restent celles de la scolarité.`
+    : NOTE_GENERIC_LMD;
 
   useEffect(() => {
     if (!open) return;
@@ -165,9 +187,10 @@ export function NotesModulesView({ grades, year, semester, regles, formule }: Pr
     finale: number | null;
     published: boolean;
     codeStat: string;
+    credits?: number | null;
     clickable: (metric: StatsMetric) => boolean;
   }) {
-    const { cc, tp, value, retake, jury, finale, published, codeStat, clickable } = opts;
+    const { cc, tp, value, retake, jury, finale, published, codeStat, credits, clickable } = opts;
     const cls = (on: boolean) => (on ? cellClass : "");
     return (
       <>
@@ -187,6 +210,7 @@ export function NotesModulesView({ grades, year, semester, regles, formule }: Pr
         <td className={`col-final font-bold text-[#16202b] ${cls(clickable("final"))}`} onClick={() => clickable("final") && openPopover(codeStat, "final")}>
           {note(finale, 2, published)}
         </td>
+        <td className="num col-credits-mod">{credits === null || credits === undefined ? "—" : String(credits)}</td>
       </>
     );
   }
@@ -197,15 +221,15 @@ export function NotesModulesView({ grades, year, semester, regles, formule }: Pr
         cols={COLS}
         tableClassName="notes-table"
         ariaLabel="Notes par module"
-        className="border-y border-[var(--border)] notes-cols"
+        className="border-y border-[var(--border)] notes-cols mod-cols"
         head={
           <tr>
             <th className="col-module col-code" scope="col">
               <span className="block">Code</span>
-              <span className="block col-code-mat">Matière</span>
+              <span className="block col-code-mat">Module</span>
             </th>
             <th className="col-module col-matiere" scope="col">
-              <span className="col-matiere-txt">Matière</span>
+              <span className="col-matiere-txt">Module</span>
             </th>
             <th className="num col-cc" scope="col">
               <span className="lbl-s">CC</span>
@@ -228,6 +252,10 @@ export function NotesModulesView({ grades, year, semester, regles, formule }: Pr
             <th className="col-final" scope="col">
               <span className="lbl-s">Finale</span>
               <span className="lbl-l">Note finale</span>
+            </th>
+            <th className="num col-credits-mod" scope="col">
+              <span className="lbl-s">Créd.</span>
+              <span className="lbl-l">Crédits</span>
             </th>
             <th className="col-status" scope="col" aria-label="Décision" title="Décision">
               <span className="lbl-s">Déc.</span>
@@ -263,6 +291,14 @@ export function NotesModulesView({ grades, year, semester, regles, formule }: Pr
             </button>
           ) : null;
           const motifDef = n.motifDefaillant;
+          const defBloc = n.decision === "DEF" ? (
+            <span className="mod-def-bloc block text-[0.625rem] leading-tight">
+              {motifDef ? <span className="mod-def-motif block">{motifDef}</span> : null}
+              {n.consigneDefaillant ? (
+                <span className="mod-def-consigne block">{n.consigneDefaillant}</span>
+              ) : null}
+            </span>
+          ) : null;
 
           // Module à une seule matière : la ligne montre ses notes.
           if (!multi) {
@@ -314,13 +350,12 @@ export function NotesModulesView({ grades, year, semester, regles, formule }: Pr
                   finale: ligne.final ?? null,
                   published,
                   codeStat: ligne.courseCode,
+                  credits: ligne.credits,
                   clickable,
                 })}
                 <td className="col-status">
                   <Sigle d={n.decision} />
-                  {motifDef ? (
-                    <span className="mod-def-motif block text-[0.625rem] leading-tight">{motifDef}</span>
-                  ) : null}
+                  {defBloc}
                 </td>
               </tr>
             );
@@ -367,13 +402,12 @@ export function NotesModulesView({ grades, year, semester, regles, formule }: Pr
                 finale: n.finale,
                 published: publie,
                 codeStat: m.code,
+                credits: m.credits,
                 clickable: clickableModule,
               })}
               <td className="col-status">
                 <Sigle d={n.decision} />
-                {motifDef ? (
-                  <span className="mod-def-motif block text-[0.625rem] leading-tight">{motifDef}</span>
-                ) : null}
+                {defBloc}
               </td>
             </tr>,
             ...(estOuvert
@@ -389,6 +423,7 @@ export function NotesModulesView({ grades, year, semester, regles, formule }: Pr
                       <td className="col-module col-code mod-ecue-cell">
                         <span className="block text-[0.6875rem] font-bold leading-tight text-[#16202b]">{e.codeAffiche}</span>
                         <span className="course-title course-title-m mt-1 block leading-snug text-[#26313d]">{titreCoupe(l.courseTitle)}</span>
+                        <span className="mod-credits-m block text-[0.625rem] leading-tight text-[#5f7083]">Crédits : {l.credits} · coef. {l.coefficient}</span>
                       </td>
                       <td className="col-module col-matiere mod-ecue-cell">
                         <span className="course-title block leading-snug text-[#26313d]">{titreCoupe(l.courseTitle)}</span>
@@ -402,10 +437,17 @@ export function NotesModulesView({ grades, year, semester, regles, formule }: Pr
                         finale: det?.finale ?? l.final ?? null,
                         published,
                         codeStat: l.courseCode,
+                        credits: l.credits,
                         clickable: clickableE,
                       })}
                       <td className="col-status">
                         <Sigle d={det?.decision ?? "..."} />
+                        {l.statutDefaillance === "DEFAILLANT" ? (
+                          <span className="mod-def-bloc block text-[0.625rem] leading-tight">
+                            {l.motifDefaillance ? <span className="mod-def-motif block">{l.motifDefaillance}</span> : null}
+                            <span className="mod-def-consigne block">Rattrapage obligatoire</span>
+                          </span>
+                        ) : null}
                       </td>
                     </tr>
                   );
@@ -422,9 +464,11 @@ export function NotesModulesView({ grades, year, semester, regles, formule }: Pr
             {resume.moyenne === null ? "—" : resume.moyenne.toFixed(2)}
           </strong>{" "}
           / 20
+          {resume.aDefaillant ? " (provisoire)" : ""}
         </p>
         <p className="text-[0.6875rem] text-[#5f7083]">
           {resume.valides} / {resume.total} modules validés
+          {resume.creditsTotal > 0 ? ` · Crédits validés : ${resume.creditsValides} / ${resume.creditsTotal}` : ""}
         </p>
       </div>
 
@@ -432,22 +476,23 @@ export function NotesModulesView({ grades, year, semester, regles, formule }: Pr
         className="page-foot notes-legend-m px-2 py-1.5 text-center text-[0.625rem] leading-snug text-[#5f7083]"
         aria-label="Légende des statuts"
       >
-        <span style={{ color: "#166534", fontWeight: 700 }}>VO</span> = validé en session ordinaire ·{" "}
-        <span style={{ color: "#0E7490", fontWeight: 700 }}>VRAT</span> = validé au rattrapage ·{" "}
-        <span style={{ color: "#B91C1C", fontWeight: 700 }}>NV</span> = non validé ·{" "}
-        <span style={{ color: "#7F1D1D", fontWeight: 700 }}>DEF</span> = défaillant · Ord. = session
-        ordinaire · Rat. = rattrapage
+        {decisionsActivees.map((d, i) => (
+          <span key={d.sigle}>
+            {i > 0 ? " · " : ""}
+            <span style={{ color: d.color, fontWeight: 700 }}>{d.sigle}</span> = {d.libelle}
+          </span>
+        ))}{" "}
+        · Ord. = session ordinaire · Rat. = rattrapage
       </p>
 
       <p className="page-foot notes-note-m px-4 pb-2 pt-2 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
-        Note finale = {formule} (session la plus favorable). La note du jury peut valider un module
-        par compensation. Ord. = session ordinaire · Rat. = rattrapage. Les données officielles
-        restent celles de la scolarité.
+        {noteGriseTexte}
+        {regles.affichePonderations ? " Ord. = session ordinaire · Rat. = rattrapage." : ""}
       </p>
       <p className="page-foot notes-note-d text-[0.75rem] leading-relaxed text-[#8d9aa8]">
-        Note finale = {formule} (session la plus favorable). VO : validé en session ordinaire · VRAT :
-        validé au rattrapage · NV : non validé · DEF : défaillant. La note du jury peut valider un
-        module par compensation. Les données officielles restent celles de la scolarité.
+        {regles.affichePonderations
+          ? `Note finale = ${formule} (session la plus favorable). ${legendeTexte}. La note du jury peut valider un module par compensation. Les données officielles restent celles de la scolarité.`
+          : `${NOTE_GENERIC_LMD} ${legendeTexte}.`}
       </p>
 
       {open && openMetric ? (

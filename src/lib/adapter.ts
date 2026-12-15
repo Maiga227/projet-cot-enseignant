@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { codeModuleDe, modulesAffichage, REGLES_UNIVERSITE_LMD } from "./modules";
 
 /**
  * university-adapter
@@ -24,6 +25,9 @@ export type StudentView = {
 
 export type GradeStatus = "VALIDE" | "RATTRAPAGE" | "NON_VALIDE" | "ATTENTE";
 
+export type StatutDefaillanceView = "NORMAL" | "DEFAILLANT";
+export type SourceDefaillanceView = "EXAMEN_ABSENT" | "EXCLUSION_TD" | "SAISIE_SCOLARITE";
+
 export type GradeView = {
   id: string;
   courseCode: string;
@@ -41,6 +45,10 @@ export type GradeView = {
   semester: string;
   year: string;
   published: boolean;
+  /** Défaillance explicite. Défaut NORMAL : jamais déduite. */
+  statutDefaillance: StatutDefaillanceView;
+  motifDefaillance: string | null;
+  sourceDefaillance: SourceDefaillanceView | null;
 };
 
 type RawNotes = {
@@ -249,6 +257,9 @@ function gradeView(g: {
   semester: string;
   year: string;
   publishedAt: Date | null;
+  statutDefaillance?: string | null;
+  motifDefaillance?: string | null;
+  sourceDefaillance?: string | null;
   course: { code: string; title: string };
 }): GradeView {
   const published = g.publishedAt !== null;
@@ -270,6 +281,12 @@ function gradeView(g: {
     semester: g.semester,
     year: g.year,
     published,
+    statutDefaillance: g.statutDefaillance === "DEFAILLANT" ? "DEFAILLANT" : "NORMAL",
+    motifDefaillance: g.motifDefaillance ?? null,
+    sourceDefaillance:
+      g.sourceDefaillance === "EXAMEN_ABSENT" || g.sourceDefaillance === "EXCLUSION_TD" || g.sourceDefaillance === "SAISIE_SCOLARITE"
+        ? g.sourceDefaillance
+        : null,
   };
 }
 
@@ -337,6 +354,50 @@ const localAdapter: UniversityAdapter = {
       where: { code: courseCode },
     });
     if (!course) {
+      // Statistiques par module UE : agrège les ECUE du module par étudiant.
+      const coursesMod = await db.course.findMany({ where: { semester, year } });
+      const ecuesMod = coursesMod.filter((c) => codeModuleDe(c.code) === courseCode.toUpperCase());
+      if (ecuesMod.length > 1) {
+        const rowsMod = await db.grade.findMany({
+          where: { courseId: { in: ecuesMod.map((c) => c.id) }, year, semester },
+          include: { course: true },
+        });
+        const parEtudiant = new Map<string, typeof rowsMod>();
+        for (const r of rowsMod) {
+          const arr = parEtudiant.get(r.studentId) ?? [];
+          arr.push(r); parEtudiant.set(r.studentId, arr);
+        }
+        const finales: number[] = [];
+        let studentFinal: number | null = null;
+        const buckets2: Record<string, number[]> = { cc: [], tp: [], value: [], retake: [] };
+        for (const [sid, rs] of parEtudiant) {
+          const lignes = rs.filter((r) => r.publishedAt !== null).map((r) => ({
+            id: r.id, courseCode: r.course.code, courseTitle: r.course.title,
+            cc: r.cc, tp: r.tp, value: r.value, retake: r.retake, jury: r.jury,
+            final: null, coefficient: r.coefficient, credits: r.credits,
+            semester: r.semester, year: r.year, published: r.publishedAt !== null,
+            statutDefaillance: (r.statutDefaillance === "DEFAILLANT" ? "DEFAILLANT" : "NORMAL") as "NORMAL" | "DEFAILLANT",
+            motifDefaillance: r.motifDefaillance, sourceDefaillance: null,
+          }));
+          const mods = modulesAffichage(lignes, REGLES_UNIVERSITE_LMD);
+          const f = mods[0]?.note.finale ?? null;
+          if (f !== null) { finales.push(f); if (sid === studentId) studentFinal = f; }
+          for (const r of rs) {
+            if (r.publishedAt === null) continue;
+            if (r.cc !== null) buckets2.cc.push(r.cc);
+            if (r.tp !== null) buckets2.tp.push(r.tp);
+            if (r.value !== null) buckets2.value.push(r.value);
+            if (r.retake !== null) buckets2.retake.push(r.retake);
+          }
+        }
+        const metricsMod = {} as Record<StatsMetric, CourseMetricStats>;
+        metricsMod.final = computeMetricStats(finales, studentFinal);
+        metricsMod.cc = computeMetricStats(buckets2.cc, null);
+        metricsMod.tp = computeMetricStats(buckets2.tp, null);
+        metricsMod.value = computeMetricStats(buckets2.value, null);
+        metricsMod.retake = computeMetricStats(buckets2.retake, null);
+        return { courseCode, courseTitle: ecuesMod[0].title, metrics: metricsMod };
+      }
       const empty = emptyMetric();
       const metrics = Object.fromEntries(ALL_METRICS.map((m) => [m, { ...empty }])) as Record<
         StatsMetric,
@@ -375,6 +436,9 @@ const localAdapter: UniversityAdapter = {
         semester: r.semester,
         year: r.year,
         publishedAt: r.publishedAt,
+        statutDefaillance: r.statutDefaillance,
+        motifDefaillance: r.motifDefaillance,
+        sourceDefaillance: r.sourceDefaillance,
         course: { code: r.course.code, title: r.course.title },
       });
       if (!gv.published) continue;

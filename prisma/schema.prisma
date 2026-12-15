@@ -16,6 +16,8 @@ model Student {
   passwordHash     String
   program          String
   level            String
+  /** Jeu de démonstration : ECOLE_INGENIEUR | UNIVERSITE_LMD. Sépare les jeux. */
+  profilDonnees    String @default("ECOLE_INGENIEUR")
   group            String
   enrollmentStatus String
   startYear        String
@@ -73,6 +75,11 @@ model Grade {
   semester    String
   year        String
   publishedAt DateTime?
+  /** Défaillance EXPLICITE : NORMAL | DEFAILLANT. Jamais déduite d'une note absente. */
+  statutDefaillance String @default("NORMAL")
+  motifDefaillance String?
+  /** EXAMEN_ABSENT | EXCLUSION_TD | SAISIE_SCOLARITE */
+  sourceDefaillance String?
   student     Student   @relation(fields: [studentId], references: [id])
   course      Course    @relation(fields: [courseId], references: [id])
 
