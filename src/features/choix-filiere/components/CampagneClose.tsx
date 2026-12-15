@@ -16,7 +16,7 @@ export function CampagneClose({ filieres, valideLe, clotureLe }: Props) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-col">
-        <div className="flex flex-col items-center justify-center px-6 py-4 text-center">
+        <div className="flex flex-col items-center justify-center px-6 py-4 text-center cf-empty">
           <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#4B5563" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <rect x="4" y="10.5" width="16" height="10.5" rx="2" />
             <path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" />
@@ -37,7 +37,7 @@ export function CampagneClose({ filieres, valideLe, clotureLe }: Props) {
 
           <a
             href={CONTACT}
-            className="mt-5 inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-[var(--brand)] px-4 text-[14px] font-semibold text-[var(--brand)]"
+            className="cf-contact mt-5 inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-[var(--brand)] px-4 text-[14px] font-semibold text-[var(--brand)]"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect x="3" y="5.5" width="18" height="13" rx="2" />

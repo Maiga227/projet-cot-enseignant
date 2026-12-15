@@ -15,7 +15,7 @@ export function EnTete({ statut, ouvertureLe, clotureLe, maintenant }: Props) {
   const reste = resteCampagne(clotureLe, maintenant, statut === "valide");
 
   return (
-    <header className="shrink-0 px-4 pb-2 pt-3">
+    <header className="cf-head shrink-0 px-4 pb-2 pt-3">
       <div className="flex items-center justify-between gap-2">
         <h1 className="truncate text-[24px] font-bold leading-tight text-[#10233f]">Choix de filière</h1>
         {statut === "ouvert" && (

@@ -141,7 +141,7 @@ export function AnnoncesView({
   return (
     <div className="page bg-white">
       {/* En-tête fixe : titre + pastille de filtre à droite */}
-      <div className="page-head px-4 pb-2 pt-3">
+      <div className="page-head px-4 pb-2 pt-3 ann-head">
         <div className="flex items-center justify-between gap-3">
           <h1 className="page-title whitespace-nowrap">Annonces &amp; avis</h1>
           <div className="relative shrink-0">
@@ -251,7 +251,7 @@ export function AnnoncesView({
             Aucune annonce pour le moment.
           </p>
         ) : (
-          <ul>
+          <ul className="ann-list">
             {visible.map((a, idx) => {
               const open = openIds.has(a.id);
               const bg = idx % 2 === 1 ? "#FAF8F3" : "#FFFFFF";
@@ -269,7 +269,7 @@ export function AnnoncesView({
                     type="button"
                     onClick={() => toggle(a)}
                     aria-expanded={open}
-                    className="grid w-full grid-cols-[9px_1fr_auto] items-start gap-x-[10px] px-4 py-3 text-left"
+                    className="ann-row-btn grid w-full grid-cols-[9px_1fr_auto] items-start gap-x-[10px] px-4 py-3 text-left"
                   >
                     <span className="mt-[7px] flex justify-center">
                       {!a.read ? (
@@ -279,7 +279,9 @@ export function AnnoncesView({
                       )}
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-[12px] leading-[16px]">
+                      <span
+                        className="cat-line block text-[12px] leading-[16px]"
+                      >
                         <span
                           className="font-bold"
                           style={{ color: CATEGORY_COLOR[a.category] }}
@@ -289,13 +291,13 @@ export function AnnoncesView({
                         <span className="text-[#8d9aa8]"> · {shortDateTime(a.publishedAt)}</span>
                       </span>
                       <span
-                        className="mt-0.5 block text-[15px] leading-[20px] text-[#16202b]"
+                        className="ann-title mt-0.5 block text-[15px] leading-[20px] text-[#16202b]"
                         style={{ fontWeight: a.read ? 500 : 700 }}
                       >
                         {a.title}
                       </span>
                       {!open && (
-                        <span className="mt-0.5 line-clamp-2 block text-[13px] leading-[18px] text-[#5f7083]">
+                        <span className="ann-snippet mt-0.5 line-clamp-2 block text-[13px] leading-[18px] text-[#5f7083]">
                           {a.body}
                         </span>
                       )}
@@ -306,8 +308,8 @@ export function AnnoncesView({
                   </button>
 
                   {open && (
-                    <div className="px-4 pb-3 pt-1" style={{ backgroundColor: "#F1F6FB" }}>
-                      <p className="whitespace-pre-line text-[14px] leading-[20px] text-[#26313d]">
+                    <div className="ann-open px-4 pb-3 pt-1" style={{ backgroundColor: "#F1F6FB" }}>
+                      <p className="ann-body whitespace-pre-line text-[14px] leading-[20px] text-[#26313d]">
                         {a.body}
                       </p>
                       {a.attachment && (
@@ -357,7 +359,7 @@ export function AnnoncesView({
 
       {/* Bas de page fixe : barre de résumé */}
       <div
-        className="page-foot flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[#D6DDE6] px-4 py-2.5"
+        className="page-foot ann-foot flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[#D6DDE6] px-4 py-2.5"
         style={{ backgroundColor: "#EAF0F7" }}
       >
         <p className="text-[12px] text-[#26313d]">
@@ -379,7 +381,7 @@ export function AnnoncesView({
       {firstUrgent && (
         <div
           role="status"
-          className="page-foot grid px-4 py-3"
+          className="page-foot ann-alert grid px-4 py-3"
           style={{
             backgroundColor: "#FDE8E8",
             color: "#991B1B",
@@ -407,7 +409,7 @@ export function AnnoncesView({
         </div>
       )}
 
-      <p className="page-foot px-4 pb-2 pt-2 text-[11px] leading-relaxed text-[#8d9aa8]">
+      <p className="page-foot ann-note px-4 pb-2 pt-2 text-[11px] leading-relaxed text-[#8d9aa8]">
         Les annonces officielles sont publiées par la scolarité. Elles sont ciblées selon votre
         filière et votre niveau.
       </p>

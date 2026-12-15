@@ -283,7 +283,7 @@ export function NotificationsView({
   return (
     <div className="page bg-white">
       {/* En-tête fixe : titre + pastille de filtre à droite */}
-      <div className="page-head px-4 pb-2 pt-3">
+      <div className="page-head notif-head px-4 pb-2 pt-3">
         <div className="flex items-center justify-between gap-3">
           <h1 className="page-title whitespace-nowrap">Notifications</h1>
           <div className="relative shrink-0">
@@ -399,7 +399,7 @@ export function NotificationsView({
             Aucune notification pour ce filtre.
           </p>
         ) : (
-          <ul>
+          <ul className="notif-list">
             {visible.map((n, idx) => {
               const style = iconFor(n);
               const isCancelledSession = n.type === "EMPLOI_DU_TEMPS";
@@ -418,7 +418,7 @@ export function NotificationsView({
                     type="button"
                     onClick={() => openItem(n)}
                     aria-label={n.read ? undefined : `${n.title}, non lue`}
-                    className="grid w-full grid-cols-[26px_34px_1fr_28px] items-start px-4 py-3 text-left"
+                    className="notif-row-btn grid w-full grid-cols-[26px_34px_1fr_28px] items-start px-4 py-3 text-left"
                   >
                     <span className="mt-[7px] flex justify-center">
                       {!n.read ? (
@@ -436,12 +436,12 @@ export function NotificationsView({
                     </span>
                     <span className="min-w-0 pr-1">
                       <span
-                        className="block text-[15px] leading-[20px] text-[#16202b]"
+                        className="notif-title block text-[15px] leading-[20px] text-[#16202b]"
                         style={{ fontWeight: n.read ? 500 : 700 }}
                       >
                         {n.title}
                       </span>
-                      <span className="mt-0.5 line-clamp-2 block text-[13px] leading-[18px] text-[#4B5563]">
+                      <span className="notif-snippet mt-0.5 line-clamp-2 block text-[13px] leading-[18px] text-[#4B5563]">
                         {n.body}
                       </span>
                       <span className="mt-1 block text-[12px] leading-[16px] text-[#6B7280] tabular-nums">
@@ -467,7 +467,7 @@ export function NotificationsView({
 
       {/* Bas de page fixe : barre de résumé */}
       <div
-        className="page-foot flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[#D6DDE6] px-4 py-2.5"
+        className="page-foot notif-foot flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[#D6DDE6] px-4 py-2.5"
         style={{ backgroundColor: "#EAF0F7" }}
       >
         <p className="text-[12px] text-[#26313d]">
@@ -490,7 +490,7 @@ export function NotificationsView({
       {firstImportantUnread && (
         <div
           role="status"
-          className="page-foot grid px-4 py-3"
+          className="page-foot notif-alert grid px-4 py-3"
           style={{
             backgroundColor: "#FDE8E8",
             color: "#991B1B",
@@ -516,7 +516,7 @@ export function NotificationsView({
         </div>
       )}
 
-      <p className="page-foot px-4 pb-2 pt-2 text-[11px] leading-relaxed text-[#8d9aa8]">
+      <p className="page-foot notif-note px-4 pb-2 pt-2 text-[11px] leading-relaxed text-[#8d9aa8]">
         Les notifications sont conservées 90 jours. Un tap ouvre l’écran concerné.
       </p>
 

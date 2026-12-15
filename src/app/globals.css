@@ -2151,3 +2151,269 @@ th.entete-v {
     font-size: 0.8125rem;
   }
 }
+
+/* =====================================================================
+   RESPONSIVE — ÉTAPE 6b : CHOIX DE FILIÈRE, ANNONCES, NOTIFICATIONS,
+   MON PROFIL
+   Mobile < 768 px : aucun changement (classes ajoutées sans effet, media
+   queries min-width uniquement). Tablette et ordinateur : marges
+   --page-pad, titres 24 px à 768 puis 28 px à 1024, lignes et textes
+   agrandis, extraits non tronqués (line-clamp levé), tableau de
+   classement plus haut, bouton « Valider » 52 px, avatar du profil
+   agrandi. Aucune colonne nouvelle : ces écrans sont des listes.
+   ===================================================================== */
+
+@media (min-width: 768px) {
+  /* ---- Annonces & Notifications : listes ---- */
+  .ann-row-btn,
+  .notif-row-btn {
+    padding-left: var(--page-pad);
+    padding-right: var(--page-pad);
+    padding-top: 16px;
+    padding-bottom: 16px;
+    column-gap: 14px;
+  }
+  .cat-line {
+    font-size: 0.8125rem;
+    line-height: 1.3;
+  }
+  .ann-title,
+  .notif-title {
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+  /* Extrait complet sur grand écran, sans troncature (comme l'accueil). */
+  .ann-snippet,
+  .notif-snippet {
+    display: block;
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
+    overflow: visible;
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  .ann-open {
+    padding-left: var(--page-pad);
+    padding-right: var(--page-pad);
+    padding-bottom: 18px;
+    padding-top: 10px;
+  }
+  .ann-body {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+  .ann-foot p,
+  .notif-foot p {
+    font-size: 0.875rem;
+  }
+  .ann-foot button,
+  .notif-foot button {
+    font-size: 0.875rem;
+    min-height: var(--tap-min);
+  }
+  .ann-alert p,
+  .notif-alert p {
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+  .ann-alert button,
+  .notif-alert button {
+    font-size: 0.875rem;
+    min-height: var(--tap-min);
+  }
+  .ann-note,
+  .notif-note {
+    font-size: 0.75rem;
+    line-height: 1.55;
+    padding-top: 10px;
+    padding-bottom: 12px;
+  }
+
+  /* ---- Mon profil ---- */
+  .prof-head h1 {
+    font-size: 1.5rem !important;
+    line-height: 1.2 !important;
+  }
+  .prof-head p {
+    font-size: 0.875rem;
+  }
+  .prof-avatar {
+    width: 72px !important;
+    height: 72px !important;
+    font-size: 24px !important;
+  }
+  .prof-row {
+    padding-left: var(--page-pad);
+    padding-right: var(--page-pad);
+    min-height: 52px;
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+  }
+  .prof-row > span:first-child {
+    font-size: 0.875rem;
+  }
+  .prof-row > span:last-child {
+    font-size: 0.9375rem;
+  }
+  .prof-cta-block {
+    padding-left: var(--page-pad);
+    padding-right: var(--page-pad);
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+  .prof-cta-block > p:first-child {
+    font-size: 0.9375rem;
+  }
+  .prof-cta-block > p:nth-child(2) {
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  .prof-mail {
+    height: auto;
+    min-height: 50px;
+    font-size: 0.9375rem;
+  }
+  .prof-note {
+    font-size: 0.75rem;
+    line-height: 1.55;
+    padding-top: 10px;
+    padding-bottom: 12px;
+  }
+
+  /* ---- Choix de filière ---- */
+  .cf-head {
+    padding-left: var(--page-pad);
+    padding-right: var(--page-pad);
+    padding-top: 18px;
+    padding-bottom: 12px;
+  }
+  .cf-head h1 {
+    font-size: 1.5rem !important;
+    line-height: 1.2;
+  }
+  .cf-head p:first-of-type {
+    font-size: 0.9375rem;
+  }
+  .cf-head p:last-of-type {
+    font-size: 0.875rem;
+    margin-top: 6px;
+  }
+  .cf-table thead th {
+    height: 46px;
+    font-size: 0.875rem;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  .cf-table tbody tr {
+    height: 72px;
+  }
+  .cf-table tbody td {
+    height: 72px;
+    font-size: 0.9375rem;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  .cf-table td:first-child {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .cf-table td:nth-child(2) {
+    padding-left: 16px;
+    padding-right: 12px;
+  }
+  .cf-table button[data-sens] {
+    width: 54px;
+    height: 34px;
+  }
+  .cf-table button[data-sens] svg {
+    width: 22px;
+    height: 22px;
+  }
+  .cf-actions {
+    padding-left: var(--page-pad);
+    padding-right: var(--page-pad);
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  .cf-validate {
+    height: auto;
+    min-height: 52px;
+    font-size: 1rem;
+    border-radius: 12px;
+  }
+  .cf-note {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    margin-top: 10px;
+  }
+  .cf-bande {
+    padding-left: var(--page-pad);
+    padding-right: var(--page-pad);
+    padding-top: 12px;
+    padding-bottom: 12px;
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  .cf-empty {
+    padding-left: var(--page-pad);
+    padding-right: var(--page-pad);
+    padding-top: 28px;
+    padding-bottom: 24px;
+  }
+  .cf-empty > svg {
+    width: 56px;
+    height: 56px;
+  }
+  .cf-empty h1 {
+    font-size: 1.625rem !important;
+    margin-top: 20px;
+  }
+  .cf-empty p {
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+  .cf-contact {
+    height: auto;
+    min-height: 50px;
+    font-size: 0.9375rem;
+    padding-left: 22px;
+    padding-right: 22px;
+  }
+}
+
+@media (min-width: 768px) and (pointer: fine) {
+  .ann-row-btn:hover,
+  .notif-row-btn:hover {
+    background-color: #f3f6fa;
+  }
+  .ann-row-btn:focus-visible,
+  .notif-row-btn:focus-visible,
+  .cf-validate:focus-visible,
+  .prof-mail:focus-visible,
+  .cf-contact:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .prof-head h1,
+  .cf-head h1 {
+    font-size: 1.75rem !important;
+  }
+  .ann-title,
+  .notif-title {
+    font-size: 1.0625rem;
+  }
+  .cf-table thead th {
+    height: 50px;
+    font-size: 0.9375rem;
+  }
+  .cf-table tbody tr,
+  .cf-table tbody td {
+    height: 76px;
+  }
+  .cf-table tbody td {
+    font-size: 1rem;
+  }
+}

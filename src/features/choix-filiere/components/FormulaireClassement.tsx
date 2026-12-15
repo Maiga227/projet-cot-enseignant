@@ -131,7 +131,7 @@ export function FormulaireClassement({ etat }: Props) {
         {annonce}
       </p>
 
-      <div className="shrink-0 px-4 pb-2 pt-2">
+      <div className="cf-actions shrink-0 px-4 pb-2 pt-2">
         {!valide && modifie && (
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="text-[0.75rem] font-bold text-[#92400E]">● Modifications non enregistrées</span>
@@ -153,7 +153,7 @@ export function FormulaireClassement({ etat }: Props) {
               setConfirmation(true);
             }}
             disabled={enCours}
-            className="h-12 w-full cursor-pointer rounded-[10px] text-[16px] font-semibold text-white disabled:opacity-65"
+            className="cf-validate h-12 w-full cursor-pointer rounded-[10px] text-[16px] font-semibold text-white disabled:opacity-65"
             style={{ backgroundColor: BLEU }}
           >
             Valider mon classement
@@ -183,7 +183,7 @@ export function FormulaireClassement({ etat }: Props) {
           </p>
         )}
 
-        <p className="mt-2 text-[0.6875rem] leading-snug text-[#5F6B7A]">
+        <p className="cf-note mt-2 text-[0.6875rem] leading-snug text-[#5F6B7A]">
           Une confirmation est envoyée par email institutionnel. Les décisions d’affectation restent
           celles de la scolarité.
         </p>

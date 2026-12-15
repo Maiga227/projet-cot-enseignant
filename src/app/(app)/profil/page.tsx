@@ -39,7 +39,7 @@ export default async function ProfilePage() {
     <div className="page bg-white">
       {/* En-tête fixe, une seule rangée : titre à gauche, photo à droite */}
       <div
-        className="page-head flex items-center justify-between px-4 pt-[14px]"
+        className="page-head prof-head flex items-center justify-between px-4 pt-[14px]"
         style={{ gap: 12, paddingBottom: 12 }}
       >
         <div className="min-w-0">
@@ -56,7 +56,7 @@ export default async function ProfilePage() {
           initials={initials}
           name={fullName}
           size={56}
-          className="bg-[#1B4F8F] text-white"
+          className="prof-avatar bg-[#1B4F8F] text-white"
           style={{ fontSize: 20 }}
         />
       </div>
@@ -70,7 +70,7 @@ export default async function ProfilePage() {
           {rows.map((row, idx) => (
             <li
               key={row.label}
-              className="flex min-h-[44px] items-center justify-between gap-4 px-4"
+              className="prof-row flex min-h-[44px] items-center justify-between gap-4 px-4"
               style={{
                 backgroundColor: idx % 2 === 1 ? "#FAF8F3" : "#FFFFFF",
                 paddingTop: 6,
@@ -94,7 +94,7 @@ export default async function ProfilePage() {
       </div>
 
       {/* Bloc du bas fixe */}
-      <div className="page-foot border-b border-[#D6DDE6] px-4 py-3" style={{ backgroundColor: "#EAF0F7" }}>
+            <div className="page-foot prof-cta-block border-b border-[#D6DDE6] px-4 py-3" style={{ backgroundColor: "#EAF0F7" }}> 
         <p className="text-[14px] font-bold leading-[20px] text-[#16202b]">Une donnée est incorrecte ?</p>
         <p className="mt-0.5 text-[13px] leading-[18px] text-[#3b4a59]">
           La correction se fait par la scolarité. Le message est pré-rempli avec votre numéro
@@ -102,7 +102,7 @@ export default async function ProfilePage() {
         </p>
         <a
           href={mailto}
-          className="mt-3 flex h-[44px] w-full items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-[#1B4F8F] bg-white text-[14px] font-semibold text-[#1B4F8F]"
+          className="prof-mail mt-3 flex h-[44px] w-full items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-[#1B4F8F] bg-white text-[14px] font-semibold text-[#1B4F8F]"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <rect x="3" y="5.5" width="18" height="13" rx="2" />
@@ -112,7 +112,7 @@ export default async function ProfilePage() {
         </a>
       </div>
 
-      <p className="page-foot px-4 pb-2 pt-2 text-[11px] leading-relaxed text-[#8d9aa8]">
+      <p className="page-foot prof-note px-4 pb-2 pt-2 text-[11px] leading-relaxed text-[#8d9aa8]">
         La source officielle reste la scolarité. {/* Date de synchronisation affichée si la
         plateforme la fournit (champ à brancher côté logiciel de gestion). */}
       </p>
