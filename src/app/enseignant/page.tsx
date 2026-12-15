@@ -24,7 +24,7 @@ export default async function TeacherHomePage() {
       <section className="page">
         <header className="page-head dash-hero brand-head shrink-0 px-4 pb-3 pt-3">
           <h1 className="dash-title relative z-10 text-[1.25rem] font-bold leading-tight text-white">Bonjour, {titre} {teacher.firstName} {teacher.lastName}</h1>
-          <p className="dash-sub relative z-10 mt-0.5 text-[0.8125rem] leading-snug text-white/85">Votre espace professionnel U-connect.</p>
+          <p className="dash-sub relative z-10 mt-0.5 text-[0.8125rem] leading-snug text-white/85">Votre espace professionnel.</p>
           <p className="dash-year relative z-10 mt-2 inline-flex rounded-full bg-white px-3 py-0.5 text-[0.6875rem] font-semibold text-[var(--brand)]">{teacher.teacherNumber}</p>
         </header>
         <div className="page-scroll px-4 py-5 sm:px-6">
@@ -39,7 +39,7 @@ export default async function TeacherHomePage() {
             </div>
           </section>
         </div>
-        <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 sm:px-6"><p className="foot-note text-xs text-[#6b7b8c]">U-connect · Espace professionnel enseignant</p></footer>
+        <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6"><p className="foot-note text-xs text-[#6b7b8c]">U-Connect · Espace professionnel enseignant</p></footer>
       </section>
     </TeacherAppShell>
   );

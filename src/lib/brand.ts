@@ -44,7 +44,7 @@ export type Brand = {
 
 export const DEFAULT_BRAND: Brand = {
   profilEtablissement: "ECOLE_INGENIEUR",
-  appName: "U-connect",
+  appName: "U-Connect",
   schoolName: "Université Abdou Moumouni",
   schoolFullName: "Université Abdou Moumouni",
   tagline: "Accès unifié pour les étudiants, enseignants et la scolarité",
