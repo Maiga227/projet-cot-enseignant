@@ -13,7 +13,7 @@
  * pondérée des ECUE (coefficients). La décision se prend au niveau du module.
  * Les règles (pondérations, seuil, compensation, rattrapage, DEF) viennent
  * de la configuration du profil, jamais codées en dur dans les écrans.
- * Le schéma ECOLE_INGENIEUR reproduit exactement les règles ENSAM actuelles.
+ * Le schéma par défaut du profil école reproduit les règles actuelles.
  */
 
 import type { ProfilEtablissement } from "./vocabulaire";
@@ -195,6 +195,9 @@ export type ModuleUe = {
 };
 
 /** Une ligne de notes saisie au niveau ECUE (mêmes champs que la base). */
+export type StatutDefaillance = "NORMAL" | "DEFAILLANT";
+export type SourceDefaillance = "EXAMEN_ABSENT" | "EXCLUSION_TD" | "SAISIE_SCOLARITE";
+
 export type NoteEcue = {
   code: string;
   cc: number | null;
@@ -207,8 +210,14 @@ export type NoteEcue = {
   coefficient: number;
   credits: number;
   published?: boolean;
-  /** Motif DEF si défaillant (« Absence à l'examen », « Exclusion de l'épreuve »…). */
-  defaillantMotif?: string | null;
+  /**
+   * Défaillance EXPLICITE saisie par la scolarité. Défaut NORMAL.
+   * « DEF » n'apparaît que si statutDefaillance === "DEFAILLANT".
+   * Une note absente avec NORMAL reste « … » (en cours), jamais DEF.
+   */
+  statutDefaillance?: StatutDefaillance;
+  motifDefaillance?: string | null;
+  sourceDefaillance?: SourceDefaillance | null;
 };
 
 /* ------------------------------------------------------------------ */
@@ -231,9 +240,15 @@ export type ReglesNotation = {
   seuilCompensationSemestre: number | null;
   /** Statut DEF (défaillant) actif pour ce profil. */
   statutDefaillantActif: boolean;
+  /**
+   * Affiche les pondérations (40 % CC…) dans la note grise.
+   * true pour le profil école, false par défaut en LMD.
+   * Les pondérations LMD restent dans la configuration, « à confirmer ».
+   */
+  affichePonderations: boolean;
 };
 
-/** Règles actuelles de l'école d'ingénieurs : 40 % CC + 20 % TP + 40 % examen. */
+/** Règles actuelles du profil école : 40 % CC + 20 % TP + 40 % examen. */
 export const REGLES_ECOLE_INGENIEUR: ReglesNotation = {
   schema: { poidsCc: 40, poidsTp: 20, poidsExamen: 40 },
   seuilValidation: 10,
@@ -243,6 +258,7 @@ export const REGLES_ECOLE_INGENIEUR: ReglesNotation = {
   compensationSemestre: false,
   seuilCompensationSemestre: null,
   statutDefaillantActif: false,
+  affichePonderations: true,
 };
 
 /**
@@ -252,6 +268,9 @@ export const REGLES_ECOLE_INGENIEUR: ReglesNotation = {
 export const REGLES_UNIVERSITE_LMD: ReglesNotation = {
   ...REGLES_ECOLE_INGENIEUR,
   statutDefaillantActif: true,
+  // Pondérations provisoires (« à confirmer ») : mêmes valeurs en attendant
+  // la maquette officielle, mais non affichées par défaut (voir la note grise).
+  affichePonderations: false,
 };
 
 export function reglesParProfil(profil: ProfilEtablissement): ReglesNotation {
@@ -301,6 +320,8 @@ export function resoudreRegles(
       s.seuilCompensationSemestre === null ? null : (seuilComp ?? base.seuilCompensationSemestre),
     statutDefaillantActif:
       typeof s.statutDefaillantActif === "boolean" ? s.statutDefaillantActif : base.statutDefaillantActif,
+    affichePonderations:
+      typeof s.affichePonderations === "boolean" ? s.affichePonderations : base.affichePonderations,
   };
 }
 
@@ -371,15 +392,20 @@ export function computeFinalEcue(
 export type DecisionEcue = "VO" | "VRAT" | "VC" | "NV" | "DEF" | null;
 
 /** Décision au niveau ECUE (utile pour le détail déplié, étape 3). */
+/** Vrai seulement si la défaillance est explicite (jamais déduite). */
+export function estDefaillant(n: NoteEcue, regles: ReglesNotation): boolean {
+  return regles.statutDefaillantActif && n.statutDefaillance === "DEFAILLANT";
+}
+
 export function decisionEcue(
   n: NoteEcue,
   regles: ReglesNotation = REGLES_ECOLE_INGENIEUR,
 ): DecisionEcue {
-  if (regles.statutDefaillantActif && n.defaillantMotif) return "DEF";
+  if (estDefaillant(n, regles)) return "DEF";
   const finale = computeFinalEcue(n, regles);
   if (finale === null) return null;
   if (finale < regles.seuilValidation) return "NV";
-  if (regles.juryPeutRelever && n.jury !== null) {
+  if (regles.compensationSemestre && regles.juryPeutRelever && n.jury !== null) {
     const base = finaleSansJury(n, regles);
     if (base !== null && n.jury > base) return "VC";
   }
@@ -389,6 +415,9 @@ export function decisionEcue(
 
 export type DecisionModule = "VO" | "VRAT" | "VC" | "NV" | "DEF" | "...";
 
+/** Consigne affichée pour un module défaillant explicite. */
+export const CONSIGNE_DEFAILLANT = "Rattrapage obligatoire";
+
 export type NoteModule = {
   code: string;
   finale: number | null;
@@ -396,7 +425,11 @@ export type NoteModule = {
   credits: number;
   /** Vrai tant qu'un module est défaillant ou une note manque. */
   provisoire: boolean;
+  /** Vrai seulement si un module est explicitement DEFAILLANT. */
+  aDefaillant: boolean;
   motifDefaillant: string | null;
+  sourceDefaillance: SourceDefaillance | null;
+  consigneDefaillant: string | null;
   detailEcue: { code: string; finale: number | null; decision: DecisionEcue }[];
 };
 
@@ -419,7 +452,7 @@ export function noteModule(
   regles: ReglesNotation = REGLES_ECOLE_INGENIEUR,
 ): NoteModule {
   const parCode = new Map(notes.map((n) => [normaliserCode(n.code), n] as const));
-  const defaillante = regles.statutDefaillantActif ? notes.find((n) => n.defaillantMotif) : undefined;
+  const defaillante = notes.find((n) => estDefaillant(n, regles));
   if (defaillante) {
     return {
       code: moduleUe.code,
@@ -427,12 +460,18 @@ export function noteModule(
       decision: "DEF",
       credits: moduleUe.credits,
       provisoire: true,
-      motifDefaillant: defaillante.defaillantMotif ?? null,
-      detailEcue: moduleUe.ecues.map((e) => ({
-        code: e.code,
-        finale: null,
-        decision: "DEF" as DecisionEcue,
-      })),
+      aDefaillant: true,
+      motifDefaillant: defaillante.motifDefaillance ?? null,
+      sourceDefaillance: defaillante.sourceDefaillance ?? null,
+      consigneDefaillant: CONSIGNE_DEFAILLANT,
+      detailEcue: moduleUe.ecues.map((e) => {
+        const n = parCode.get(normaliserCode(e.code));
+        return {
+          code: e.code,
+          finale: null,
+          decision: (n && estDefaillant(n, regles) ? "DEF" : null) as DecisionEcue,
+        };
+      }),
     };
   }
   const detailEcue: NoteModule["detailEcue"] = [];
@@ -471,7 +510,10 @@ export function noteModule(
       decision: "...",
       credits: moduleUe.credits,
       provisoire: true,
+      aDefaillant: false,
       motifDefaillant: null,
+      sourceDefaillance: null,
+      consigneDefaillant: null,
       detailEcue,
     };
   }
@@ -479,7 +521,9 @@ export function noteModule(
   const valide = finale >= regles.seuilValidation && (toutesValidees || regles.compensationModule);
   let decision: DecisionModule;
   if (!valide) decision = "NV";
-  else if (releveParJury) decision = "VC";
+  // « VC » seulement si la compensation est activée dans la configuration
+  // (défaut : désactivée). Sinon le jury relève la note sans changer le sigle.
+  else if (releveParJury && regles.compensationSemestre) decision = "VC";
   else if (rattrapageUtile) decision = "VRAT";
   else decision = "VO";
   return {
@@ -488,7 +532,10 @@ export function noteModule(
     decision,
     credits: moduleUe.credits,
     provisoire: false,
+    aDefaillant: false,
     motifDefaillant: null,
+    sourceDefaillance: null,
+    consigneDefaillant: null,
     detailEcue,
   };
 }
@@ -577,8 +624,10 @@ export type LigneAffichageModule = LigneNoteBrute & {
   id: string;
   /** Note finale déjà calculée côté serveur (40/20/40 école ; pour le détail ECUE). */
   final?: number | null;
-  /** Motif DEF explicite quand la donnée le fournit (étape 4). */
-  defaillantMotif?: string | null;
+  /** Défaillance explicite (donnée). Défaut NORMAL : jamais déduite. */
+  statutDefaillance?: StatutDefaillance;
+  motifDefaillance?: string | null;
+  sourceDefaillance?: SourceDefaillance | null;
 };
 
 export type EcueAffichage = {
@@ -603,10 +652,8 @@ export type ModuleAffichage = {
  * Regroupe les lignes (ECUE) en modules affichés, dans l'ordre
  * d'apparition. Le titre du module est celui de la ligne de type
  * module si elle existe, sinon celui de la première ECUE.
- * Sans motif DEF explicite, une ligne publiée sans aucune note
- * (ni CC, ni TP, ni examen) compte comme défaillante quand le
- * statut DEF est actif : provisoire en attendant le champ dédié
- * qui arrivera avec les données (étape 4).
+ * DEF ne vient QUE du champ explicite statutDefaillance = "DEFAILLANT".
+ * Une ligne publiée sans note et NORMAL affiche « … » (en cours).
  */
 export function modulesAffichage(
   lignes: LigneAffichageModule[],
@@ -646,17 +693,9 @@ export function modulesAffichage(
       coefficient: l.coefficient,
       credits: l.credits,
       published: l.published,
-      defaillantMotif:
-        l.defaillantMotif ??
-        (regles.statutDefaillantActif &&
-        l.published &&
-        l.cc === null &&
-        l.tp === null &&
-        l.value === null &&
-        l.retake === null &&
-        l.jury === null
-          ? "Absence à l'examen"
-          : null),
+      statutDefaillance: l.statutDefaillance ?? "NORMAL",
+      motifDefaillance: l.motifDefaillance ?? null,
+      sourceDefaillance: l.sourceDefaillance ?? null,
     }));
     return {
       code,
@@ -686,6 +725,11 @@ export function resumeModules(modules: ModuleAffichage[]): {
   moyenne: number | null;
   valides: number;
   total: number;
+  creditsValides: number;
+  creditsTotal: number;
+  /** Vrai seulement s'il y a au moins un DEF explicite. */
+  aDefaillant: boolean;
+  provisoire: boolean;
 } {
   const publies = modules.filter((m) => m.note.finale !== null);
   const poids = (m: ModuleAffichage) => Math.max(m.credits, 1);
@@ -696,8 +740,17 @@ export function resumeModules(modules: ModuleAffichage[]): {
           100,
       ) / 100
     : null;
-  const valides = modules.filter((m) =>
+  const validesMods = modules.filter((m) =>
     ["VO", "VRAT", "VC"].includes(m.note.decision),
-  ).length;
-  return { moyenne, valides, total: modules.length };
+  );
+  const aDefaillant = modules.some((m) => m.note.decision === "DEF" || m.note.aDefaillant);
+  return {
+    moyenne,
+    valides: validesMods.length,
+    total: modules.length,
+    creditsValides: validesMods.reduce((s, m) => s + (m.credits ?? 0), 0),
+    creditsTotal: modules.reduce((s, m) => s + (m.credits ?? 0), 0),
+    aDefaillant,
+    provisoire: aDefaillant,
+  };
 }

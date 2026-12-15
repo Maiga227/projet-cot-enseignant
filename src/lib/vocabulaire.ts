@@ -2,7 +2,7 @@
  * Vocabulaire d'établissement : tous les libellés changent selon le profil.
  * ECOLE_INGENIEUR = libellés actuels, inchangés.
  * UNIVERSITE_LMD = libellés LMD (module = UE, matière = ECUE…).
- * Aucun libellé « Génie », « Ingénieur », « Apogée » ou « ENSAM » en dur :
+ * Aucun libellé propre à une école en dur hors du dictionnaire école :
  * les noms propres viennent des données ou de la marque.
  */
 

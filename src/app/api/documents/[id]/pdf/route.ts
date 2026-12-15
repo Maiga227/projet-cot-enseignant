@@ -5,6 +5,8 @@ import { getStudentId } from "@/lib/session";
 import { adapter } from "@/lib/adapter";
 import { getBrand } from "@/lib/brand";
 import { documentDetail, pdfFilename } from "@/lib/documents";
+import { structureEtudiant } from "@/lib/structure";
+import { reglesDepuisMarque, modulesAffichage, resumeModules } from "@/lib/modules";
 
 export const dynamic = "force-dynamic";
 
@@ -82,21 +84,59 @@ export async function GET(
   );
   y -= 16;
 
+  const isLMD = brand.profilEtablissement === "UNIVERSITE_LMD";
+  const st = structureEtudiant({ program: student.program, level: student.level }, brand.profilEtablissement, brand.extra?.structure as never);
   line(`Etudiant : ${student.firstName} ${student.lastName}`, 11, true);
   line(`Numero etudiant : ${student.studentNumber}`, 11);
-  line(`Filiere : ${student.program}`, 11);
-  line(`Niveau : ${student.level} — ${student.group}`, 11);
+  if (isLMD) {
+    line(`Faculte : ${st.faculte.nom || st.faculte.code} (${st.faculte.code})`, 11);
+    line(`Niveau : ${st.niveau.libelle}`, 11);
+    line(`Parcours : ${st.parcours.libelle} (${st.parcours.code})`, 11);
+  } else {
+    line(`Filiere : ${student.program}`, 11);
+    line(`Niveau : ${student.level} — ${student.group}`, 11);
+  }
   line(`Periode : ${documentDetail(request, request.createdAt)}`, 11);
   y -= 16;
 
   if (request.type === "RELEVE_NOTES") {
     const year = request.academicYear ?? request.period.slice(0, 9);
     const grades = await adapter.getGrades(studentId, year);
-    line("Matiere", 10, true, 16);
-    for (const g of grades) {
-      const value = g.final !== null ? g.final.toFixed(2).replace(".", ",") : "—";
-      line(`${g.courseCode}  ${g.courseTitle}  —  ${value}/20  (coef. ${g.coefficient})`, 10, false, 16);
-      if (y < 120) break;
+    if (isLMD) {
+      const regles = reglesDepuisMarque(brand);
+      const sem = request.semesterCode ?? undefined;
+      const lignes = grades.filter((g) => !sem || g.semester === sem).map((g) => ({
+        id: g.id, courseCode: g.courseCode, courseTitle: g.courseTitle,
+        cc: g.cc, tp: g.tp, value: g.value, retake: g.retake, jury: g.jury,
+        final: g.final, coefficient: g.coefficient, credits: g.credits,
+        semester: g.semester, year: g.year, published: g.published,
+        statutDefaillance: g.statutDefaillance, motifDefaillance: g.motifDefaillance, sourceDefaillance: g.sourceDefaillance,
+      }));
+      const mods = modulesAffichage(lignes, regles);
+      const resume = resumeModules(mods);
+      line("Module — Matiere (ECUE) — Note — Decision — Credits", 10, true, 16);
+      for (const m of mods) {
+        const dec = m.note.decision;
+        const val = m.note.finale !== null ? m.note.finale.toFixed(2).replace(".", ",") : dec === "DEF" ? "DEF" : "...";
+        line(`${m.codeAffiche}  ${m.titre}  —  ${val}/20  —  ${dec}  (credits ${m.credits})`, 9.5, false, 15);
+        for (const e of m.ecues) {
+          const v = e.ligne.final !== null && e.ligne.final !== undefined ? Number(e.ligne.final).toFixed(2).replace(".", ",") : "...";
+          line(`      ${e.codeAffiche}  ${e.ligne.courseTitle}  —  ${v}/20`, 9, false, 14);
+          if (y < 140) break;
+        }
+        if (y < 140) break;
+      }
+      if (y > 140) {
+        line(`Moyenne du semestre : ${resume.moyenne === null ? "..." : resume.moyenne.toFixed(2).replace(".", ",")}/20${resume.aDefaillant ? " (provisoire)" : ""}`, 10, true, 16);
+        line(`Modules valides : ${resume.valides} / ${resume.total} — Credits valides : ${resume.creditsValides} / ${resume.creditsTotal}`, 10, false, 16);
+      }
+    } else {
+      line("Matiere", 10, true, 16);
+      for (const g of grades) {
+        const value = g.final !== null ? g.final.toFixed(2).replace(".", ",") : "—";
+        line(`${g.courseCode}  ${g.courseTitle}  —  ${value}/20  (coef. ${g.coefficient})`, 10, false, 16);
+        if (y < 120) break;
+      }
     }
   } else {
     line(

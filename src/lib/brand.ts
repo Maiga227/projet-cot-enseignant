@@ -170,6 +170,11 @@ function loadBrandFromEnv(): Brand {
 }
 
 /**
+ * Ordre de priorité du profil : configuration de marque JSON
+ * (`profilEtablissement` de BRAND_CONFIG_JSON) > variable
+ * PROFIL_ETABLISSEMENT > défaut ECOLE_INGENIEUR. Sans variable,
+ * la production reste donc sur le profil école.
+ *
  * Configuration de la marque, mise en cache serveur (3 minutes).
  * Aucun appel réseau : la source actuelle est l'environnement du serveur.
  */

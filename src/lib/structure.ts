@@ -27,10 +27,21 @@ export function structureEtudiant(
   const cfg = brandLike ?? {};
   const program = student.program ?? "";
   const level = student.level ?? "";
-  const faculteCode = cfg.faculteCode ?? "";
+  // LMD : « FAST — Licence 2 MPI » -> faculté FAST, parcours MPI.
+  let lmdFaculte = "";
+  let lmdParcoursCode = "";
+  if (profil === "UNIVERSITE_LMD" && /[—–]/.test(program)) {
+    const parts = program.split(/[—–]/).map((x) => x.trim()).filter(Boolean);
+    if (parts.length >= 2) {
+      lmdFaculte = parts[0].split(/\s+/)[0].toUpperCase();
+      const tokens = parts[parts.length - 1].split(/\s+/).filter(Boolean);
+      lmdParcoursCode = (tokens[tokens.length - 1] ?? "").toUpperCase();
+    }
+  }
+  const faculteCode = cfg.faculteCode ?? lmdFaculte;
   const faculteNom = cfg.faculteNom ?? faculteCode;
-  const parcoursCode = cfg.parcoursCode ?? firstWord(program);
-  const parcoursLibelle = cfg.parcoursLibelle ?? program;
+  const parcoursCode = cfg.parcoursCode ?? (lmdParcoursCode || firstWord(program));
+  const parcoursLibelle = cfg.parcoursLibelle ?? (lmdParcoursCode ? lmdParcoursCode : program);
   const niveauLibelle = cfg.niveauLibelle ?? level;
   const niveauCode = cfg.niveauCode ?? "";
   return {

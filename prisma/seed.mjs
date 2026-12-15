@@ -16,6 +16,13 @@ const YEAR = "2026/2027";
 const OLD_YEAR = "2025/2026";
 
 async function main() {
+  // Sélection par profil sans rechargement de code : le jeu UAM est séparé.
+  if (process.env.PROFIL_ETABLISSEMENT === "UNIVERSITE_LMD") {
+    const { seedUAM } = await import("./seed-uam.mjs");
+    await seedUAM(db);
+    console.log("Mot de passe de démonstration : SchoolApp2026");
+    process.exit(0);
+  }
   await db.absence.deleteMany();
   await db.convocation.deleteMany();
   await db.classementValide.deleteMany();
