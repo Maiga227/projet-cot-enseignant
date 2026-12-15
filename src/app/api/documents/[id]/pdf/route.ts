@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { getStudentId } from "@/lib/session";
 import { adapter } from "@/lib/adapter";
 import { getBrand } from "@/lib/brand";
+import { documentDetail, pdfFilename } from "@/lib/documents";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,19 @@ export async function GET(
   if (request.status !== "DISPONIBLE") {
     return NextResponse.json({ error: "NOT_READY" }, { status: 409 });
   }
+
+  // Date de délivrance d'origine : figée à la première émission, jamais modifiée.
+  if (!request.deliveredAt) {
+    const origin = request.processedAt ?? request.createdAt;
+    await db.documentRequest.update({
+      where: { id: request.id },
+      data: { deliveredAt: origin, processedAt: request.processedAt ?? origin },
+    });
+    request.deliveredAt = origin;
+  }
+
+  // Journal du téléchargement : étudiant, document, date.
+  await db.documentDownload.create({ data: { requestId: request.id, studentId } });
 
   const student = await db.student.findUnique({ where: { id: studentId } });
   if (!student) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
@@ -72,11 +86,11 @@ export async function GET(
   line(`Numero etudiant : ${student.studentNumber}`, 11);
   line(`Filiere : ${student.program}`, 11);
   line(`Niveau : ${student.level} — ${student.group}`, 11);
-  line(`Periode : ${request.period}`, 11);
+  line(`Periode : ${documentDetail(request, request.createdAt)}`, 11);
   y -= 16;
 
   if (request.type === "RELEVE_NOTES") {
-    const year = request.period.slice(0, 9);
+    const year = request.academicYear ?? request.period.slice(0, 9);
     const grades = await adapter.getGrades(studentId, year);
     line("Matiere", 10, true, 16);
     for (const g of grades) {
@@ -104,7 +118,8 @@ export async function GET(
   return new NextResponse(Buffer.from(bytes), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="school-app-${request.type.toLowerCase()}.pdf"`,
+      "Content-Disposition": `attachment; filename="${pdfFilename(request)}"`,
+      "Cache-Control": "private, no-store",
     },
   });
 }

@@ -108,16 +108,39 @@ model DocumentRequest {
   reference    String?   @unique
   studentId    String
   type         String
+  /** Texte de détail stocké (« 2026/2027 • Semestre 3 »). */
   period       String
+  /** Année académique du document (« 2026/2027 »). */
+  academicYear String?
+  /** Portée d'un relevé de notes : SEMESTRE | ANNEE. */
+  scope        String?
+  /** Semestre demandé (« S3 »). */
+  semesterCode String?
+  /** Convention de stage : dates du stage. */
+  stageStart   DateTime?
+  stageEnd     DateTime?
   status       String
   reason       String?
   serialNumber String?
   createdAt    DateTime  @default(now())
   processedAt  DateTime?
+  /** Date de délivrance d'origine : renseignée UNE fois, jamais modifiée. */
   deliveredAt  DateTime?
   student      Student   @relation(fields: [studentId], references: [id])
+  downloads    DocumentDownload[]
 
-  @@index([studentId, createdAt])
+  @@index([studentId, createdAt(sort: Desc)])
+}
+
+/** Journal des téléchargements (étudiant, document, date). */
+model DocumentDownload {
+  id        String   @id @default(cuid())
+  requestId String
+  studentId String
+  at        DateTime @default(now())
+  request   DocumentRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId, at])
 }
 
 model Notification {

@@ -25,6 +25,7 @@ async function main() {
   await db.grade.deleteMany();
   await db.resource.deleteMany();
   await db.scheduleSlot.deleteMany();
+  await db.documentDownload.deleteMany();
   await db.documentRequest.deleteMany();
   await db.notification.deleteMany();
   await db.announcementRead.deleteMany();
@@ -452,12 +453,42 @@ async function main() {
     },
   });
 
+  // Maquette Documents : 6 demandes, 2 en attente, 4 délivrées (dates d'origine figées).
+  await db.documentRequest.create({
+    data: {
+      reference: "DOC-904",
+      studentId: ahmed.id,
+      type: "CONVENTION_STAGE",
+      period: "Stage du 01/07 au 31/08/2026",
+      academicYear: YEAR,
+      stageStart: new Date("2026-07-01T00:00:00Z"),
+      stageEnd: new Date("2026-08-31T00:00:00Z"),
+      status: "EN_ATTENTE",
+      createdAt: new Date("2026-12-14T10:00:00Z"),
+    },
+  });
+
+  await db.documentRequest.create({
+    data: {
+      reference: "DOC-112",
+      studentId: ahmed.id,
+      type: "RELEVE_NOTES",
+      period: `${YEAR} • Semestre 3`,
+      academicYear: YEAR,
+      scope: "SEMESTRE",
+      semesterCode: "S3",
+      status: "EN_ATTENTE",
+      createdAt: new Date("2026-12-10T15:10:00Z"),
+    },
+  });
+
   await db.documentRequest.create({
     data: {
       reference: "DOC-108",
       studentId: ahmed.id,
       type: "ATTESTATION_INSCRIPTION",
       period: YEAR,
+      academicYear: YEAR,
       status: "DISPONIBLE",
       serialNumber: "SA-2026-000418",
       createdAt: new Date("2026-11-28T09:30:00Z"),
@@ -468,12 +499,16 @@ async function main() {
 
   await db.documentRequest.create({
     data: {
-      reference: "DOC-112",
+      reference: "DOC-101",
       studentId: ahmed.id,
-      type: "RELEVE_NOTES",
-      period: `${YEAR} — S3`,
-      status: "EN_ATTENTE",
-      createdAt: new Date("2026-12-10T15:10:00Z"),
+      type: "ATTESTATION_REUSSITE",
+      period: OLD_YEAR,
+      academicYear: OLD_YEAR,
+      status: "DISPONIBLE",
+      serialNumber: "SA-2025-000377",
+      createdAt: new Date("2026-07-20T09:00:00Z"),
+      processedAt: new Date("2026-07-20T09:04:00Z"),
+      deliveredAt: new Date("2026-07-20T09:04:00Z"),
     },
   });
 
@@ -482,12 +517,31 @@ async function main() {
       reference: "DOC-097",
       studentId: ahmed.id,
       type: "RELEVE_NOTES",
-      period: `${OLD_YEAR} — S2`,
+      period: `${OLD_YEAR} • Semestre 2`,
+      academicYear: OLD_YEAR,
+      scope: "SEMESTRE",
+      semesterCode: "S2",
       status: "DISPONIBLE",
       serialNumber: "SA-2025-000211",
       createdAt: new Date("2026-07-15T09:00:00Z"),
       processedAt: new Date("2026-07-15T09:05:00Z"),
       deliveredAt: new Date("2026-07-15T09:05:00Z"),
+    },
+  });
+
+  await db.documentRequest.create({
+    data: {
+      reference: "DOC-071",
+      studentId: ahmed.id,
+      type: "RELEVE_NOTES",
+      period: "Année entière 2024/2025",
+      academicYear: "2024/2025",
+      scope: "ANNEE",
+      status: "DISPONIBLE",
+      serialNumber: "SA-2024-000902",
+      createdAt: new Date("2025-07-11T09:00:00Z"),
+      processedAt: new Date("2025-07-11T09:06:00Z"),
+      deliveredAt: new Date("2025-07-11T09:06:00Z"),
     },
   });
 

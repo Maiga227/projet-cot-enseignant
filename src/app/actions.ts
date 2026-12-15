@@ -14,6 +14,13 @@ import {
   markAnnouncementRead,
 } from "@/lib/announcements";
 import type { LoginState } from "@/lib/login-state";
+import {
+  DOCUMENT_TYPES,
+  DOCUMENT_TYPE_LABELS,
+  documentDetail,
+  toDocumentRow,
+  type DocumentRow,
+} from "@/lib/documents";
 
 /** Limitation simple des tentatives : 5 essais, puis 60 s d'attente. */
 const attempts = new Map<string, { count: number; until: number }>();
@@ -88,56 +95,93 @@ export async function logoutAction() {
   redirect("/connexion");
 }
 
+/**
+ * Demande de document (prompt Documents & Historique, étapes 1 et 2).
+ * - type, année et période validés côté serveur ;
+ * - convention de stage : dates obligatoires, fin >= début ;
+ * - attestation d'inscription : délivrée tout de suite, date figée ;
+ * - demande identique déjà en attente : refusée (409) ;
+ * - double tap : la deuxième demande est refusée par le test des doublons.
+ */
 export async function requestDocumentAction(
-  formData: FormData
-): Promise<{
-  success: boolean;
-  request?: {
-    id: string;
-    reference: string | null;
-    type: string;
-    period: string;
-    status: string;
-    serialNumber: string | null;
-    createdAt: string;
-  };
-  error?: string;
-}> {
-  const studentId = String(formData.get("studentId") ?? "");
-  const type = String(formData.get("type") ?? "");
-  const period = String(formData.get("period") ?? "");
+  formData: FormData,
+): Promise<{ success: boolean; status?: number; request?: DocumentRow; error?: string }> {
+  const session = await getCurrentStudent();
+  if (!session) return { success: false, status: 401, error: "Session expirée. Reconnectez-vous." };
+  const student = await db.student.findUnique({ where: { id: session.id } });
+  if (!student) return { success: false, status: 401, error: "Session expirée. Reconnectez-vous." };
 
-  const allowed = [
-    "RELEVE_NOTES",
-    "ATTESTATION_INSCRIPTION",
-    "ATTESTATION_SCOLARITE",
-    "CONVENTION_STAGE",
-  ];
-  if (!studentId || !allowed.includes(type) || !period) {
-    return { success: false, error: "La demande est incomplète. Vérifiez le type et la période." };
+  const type = String(formData.get("type") ?? "").trim();
+  const academicYear = String(formData.get("academicYear") ?? "").trim();
+  const scopeRaw = String(formData.get("scope") ?? "").trim();
+  const semesterRaw = String(formData.get("semesterCode") ?? "").trim();
+  const stageStartRaw = String(formData.get("stageStart") ?? "").trim();
+  const stageEndRaw = String(formData.get("stageEnd") ?? "").trim();
+
+  if (!(DOCUMENT_TYPES as readonly string[]).includes(type)) {
+    return { success: false, status: 400, error: "Type de document inconnu." };
   }
 
-  const student = await db.student.findUnique({ where: { id: studentId } });
-  if (!student) return { success: false, error: "Session expirée. Reconnectez-vous." };
+  const years = await adapter.getYears(student.id);
+  if (!/^\d{4}\/\d{4}$/.test(academicYear) || !years.includes(academicYear)) {
+    return { success: false, status: 400, error: "Choisissez une année où vous étiez inscrit(e)." };
+  }
 
-  // Eviter les doublons : si une demande identique est deja en attente,
-  // on n'en cree pas une nouvelle.
-  const existing = await db.documentRequest.findFirst({
-    where: { studentId, type, period, status: "EN_ATTENTE" },
+  // Portée : seulement pour un relevé de notes.
+  const scope: string | null =
+    type === "RELEVE_NOTES" ? (scopeRaw === "ANNEE" ? "ANNEE" : "SEMESTRE") : null;
+  let semesterCode: string | null = null;
+  if (type === "RELEVE_NOTES" && scope === "SEMESTRE") {
+    const grades = await adapter.getGrades(student.id, academicYear);
+    const semesters = [...new Set(grades.map((g) => g.semester))];
+    if (!semesters.includes(semesterRaw)) {
+      return { success: false, status: 400, error: "Choisissez un semestre de cette année." };
+    }
+    semesterCode = semesterRaw;
+  }
+
+  // Convention de stage : les deux dates sont obligatoires.
+  let stageStart: Date | null = null;
+  let stageEnd: Date | null = null;
+  if (type === "CONVENTION_STAGE") {
+    stageStart = isoDay(stageStartRaw);
+    stageEnd = isoDay(stageEndRaw);
+    if (!stageStart || !stageEnd) {
+      return { success: false, status: 400, error: "Indiquez le début et la fin du stage." };
+    }
+    if (stageEnd.getTime() < stageStart.getTime()) {
+      return { success: false, status: 400, error: "La fin du stage doit suivre le début." };
+    }
+  }
+
+  const signature = docSignature({ academicYear, scope, semesterCode, stageStart, stageEnd });
+  const pending = await db.documentRequest.findMany({
+    where: { studentId: student.id, type, status: "EN_ATTENTE" },
+    select: {
+      academicYear: true,
+      scope: true,
+      semesterCode: true,
+      stageStart: true,
+      stageEnd: true,
+    },
   });
-  if (existing) {
-    return {
-      success: false,
-      error: "Une demande est déjà en attente pour ce document et cette période.",
-    };
+  if (pending.some((p) => docSignature(p) === signature)) {
+    return { success: false, status: 409, error: "Une demande identique est déjà en attente." };
   }
 
-  // Une attestation d'inscription est generee automatiquement
-  // pour un etudiant inscrit. Les autres demandes passent par la scolarite.
-  const auto = type === "ATTESTATION_INSCRIPTION" && student.enrollmentStatus === "INSCRIT";
-  const serial = `SA-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
+  const detail = documentDetail(
+    { type, academicYear, scope, semesterCode, stageStart, stageEnd },
+    new Date(),
+  );
 
-  // Reference unique de type DOC-xxx.
+  // Attestation d'inscription : délivrée immédiatement pour un étudiant inscrit.
+  const auto = type === "ATTESTATION_INSCRIPTION" && student.enrollmentStatus === "INSCRIT";
+  const now = new Date();
+  const serial = auto
+    ? `SA-${now.getUTCFullYear()}-${String(100000 + Math.floor(Math.random() * 900000))}`
+    : null;
+
+  // Référence unique de type DOC-xxx.
   let reference = `DOC-${100 + Math.floor(Math.random() * 900)}`;
   for (let i = 0; i < 5; i++) {
     const clash = await db.documentRequest.findUnique({ where: { reference } });
@@ -148,40 +192,60 @@ export async function requestDocumentAction(
   const created = await db.documentRequest.create({
     data: {
       reference,
-      studentId,
+      studentId: student.id,
       type,
-      period,
+      period: detail,
+      academicYear,
+      scope,
+      semesterCode,
+      stageStart,
+      stageEnd,
       status: auto ? "DISPONIBLE" : "EN_ATTENTE",
-      serialNumber: auto ? serial : null,
-      processedAt: auto ? new Date() : null,
+      serialNumber: serial,
+      processedAt: auto ? now : null,
+      deliveredAt: auto ? now : null,
     },
   });
 
   await createNotification({
-    studentId,
+    studentId: student.id,
     type: "DOCUMENT",
     title: auto ? "Document prêt" : "Demande enregistrée",
     body: auto
-      ? "Votre document est disponible au téléchargement."
-      : "Votre demande a été transmise à la scolarité.",
+      ? `${DOCUMENT_TYPE_LABELS[type] ?? "Document"} : votre document est disponible au téléchargement.`
+      : `${DOCUMENT_TYPE_LABELS[type] ?? "Document"} : votre demande a été transmise à la scolarité.`,
     link: "/documents",
   });
 
   revalidatePath("/documents");
+  revalidatePath("/historique");
   revalidatePath("/notifications");
 
-  return {
-    success: true,
-    request: {
-      id: created.id,
-      reference: created.reference,
-      type: created.type,
-      period: created.period,
-      status: created.status,
-      serialNumber: created.serialNumber,
-      createdAt: created.createdAt.toISOString(),
-    },
+  return { success: true, request: toDocumentRow(created) };
+}
+
+/** Signature d'une demande : deux demandes de même signature sont identiques. */
+function docSignature(d: {
+  academicYear: string | null;
+  scope: string | null;
+  semesterCode: string | null;
+  stageStart: Date | string | null;
+  stageEnd: Date | string | null;
+}): string {
+  const day = (v: Date | string | null | undefined) => {
+    if (!v) return "";
+    const date = v instanceof Date ? v : new Date(v);
+    return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
   };
+  return [d.academicYear ?? "", d.scope ?? "", d.semesterCode ?? "", day(d.stageStart), day(d.stageEnd)].join("|");
+}
+
+/** « 2026-07-01 » → Date UTC, sinon null. */
+function isoDay(value: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return null;
+  const date = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return Number.isNaN(date.getTime()) ? null : date;
 }
 
 /**

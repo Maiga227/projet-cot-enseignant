@@ -829,3 +829,91 @@ th.entete-v {
     animation: none;
   }
 }
+
+/* Écran Documents (étape 1) : trois lignes par document, texte jamais coupé. */
+.docs-table td {
+  padding: 4px 2px;
+  white-space: normal;
+  overflow-wrap: normal;
+  hyphens: none;
+  line-height: 1.15;
+}
+
+.docs-table td:first-child {
+  padding-left: 4px;
+  overflow-wrap: break-word;
+}
+
+.docs-table thead th {
+  font-size: 11px;
+}
+
+.docs-table .doc-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #16202b;
+}
+
+.docs-table .doc-detail {
+  font-size: 12px;
+  color: #4b5563;
+}
+
+.docs-table .doc-ref {
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.docs-table .doc-motif {
+  font-size: 11px;
+  color: #b91c1c;
+}
+
+.docs-table .doc-status {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.docs-table .doc-date {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #16202b;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.docs-table .doc-legend {
+  font-size: 11px;
+  color: #6b7280;
+  white-space: nowrap;
+}
+
+/* 320 px : mêmes lignes, tailles réduites pour ne rien couper. */
+@media (max-width: 340px) {
+  .docs-table .doc-name {
+    font-size: 12px;
+  }
+  .docs-table .doc-detail {
+    font-size: 11px;
+  }
+  .docs-table .doc-ref,
+  .docs-table .doc-motif {
+    font-size: 10px;
+  }
+  .docs-table .doc-status {
+    font-size: 10.5px;
+  }
+  .docs-table .doc-date {
+    font-size: 11px;
+  }
+  .docs-table .doc-legend {
+    font-size: 9.5px;
+  }
+}
+
+/* Zone tactile de 44 px autour du bouton PDF de 32 px. */
+.doc-pdf::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
