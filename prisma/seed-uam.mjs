@@ -43,12 +43,30 @@ export async function seedUAM(db){
   ]});
   const teacher1=await db.teacher.findUnique({where:{teacherNumber:"ENS-DEMO-001"}});
   const teacher2=await db.teacher.findUnique({where:{teacherNumber:"ENS-DEMO-002"}});
-  const stu=await db.student.create({data:{
-    studentNumber:"2403101", firstName:"Aminata", lastName:"Diop",
-    email:"aminata.diop@uam.edu.ne", passwordHash:hashPassword("SchoolApp2026"),
-    program:"FAST — Licence 2 MPI", level:"Licence 2", group:"Groupe MPI-2",
-    enrollmentStatus:"INSCRIT", startYear:"2024", profilDonnees:"UNIVERSITE_LMD",
-  }});
+  // Groupe MPI-2 : huit etudiants de demonstration (__NOUVEAU__) — noms composes
+  // sur deux ou trois mots (retour a la ligne dans Nom/Prenom), prenoms longs
+  // composes, pour eprouver les tableaux enseignants. 2403101 : le nom est
+  // « Hamid Garba », le prenom « Aminata ».
+  const groupeMPI2=[
+    {studentNumber:"2403101",firstName:"Aminata",lastName:"Hamid Garba"},
+    {studentNumber:"2403103",firstName:"Mariamou",lastName:"Bâchir Souleymane"},
+    {studentNumber:"2403104",firstName:"Abdou Razack",lastName:"Maïga"},
+    {studentNumber:"2403105",firstName:"Fatimata Zahra",lastName:"Alzouma Garba"},
+    {studentNumber:"2403106",firstName:"Issoufou",lastName:"Hamidou Garba Souleymane"},
+    {studentNumber:"2403107",firstName:"Aminatou Ramatou",lastName:"Diop"},
+    {studentNumber:"2403108",firstName:"Segga",lastName:"Ousseini Abdoulaye"},
+    {studentNumber:"2403109",firstName:"Rahila",lastName:"Garba Chatta"},
+  ];
+  let stu=null;
+  for(const demo of groupeMPI2){
+    const cree=await db.student.create({data:{
+      studentNumber:demo.studentNumber, firstName:demo.firstName, lastName:demo.lastName,
+      email:demo.studentNumber==="2403101"?"aminata.diop@uam.edu.ne":`${demo.studentNumber.toLowerCase()}@uam.test`, passwordHash:hashPassword("SchoolApp2026"),
+      program:"FAST — Licence 2 MPI", level:"Licence 2", group:"Groupe MPI-2",
+      enrollmentStatus:"INSCRIT", startYear:"2024", profilDonnees:"UNIVERSITE_LMD",
+    }});
+    if(!stu) stu=cree;
+  }
   const stu2=await db.student.create({data:{
     studentNumber:"2403102", firstName:"Ibrahim", lastName:"Issoufou",
     email:"ibrahim.issoufou@uam.test", passwordHash:hashPassword("SchoolApp2026"),

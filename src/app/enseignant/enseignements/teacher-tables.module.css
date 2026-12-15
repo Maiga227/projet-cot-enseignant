@@ -146,3 +146,45 @@
       transparent calc(82% - 1px), rgba(22, 45, 75, 0.16) calc(82% - 1px), rgba(22, 45, 75, 0.16) 82%, transparent 82%);
   }
 }
+
+/* Meme modele que le tableau des notes de l'etudiant (globals.css :
+   .notes-table tbody tr:nth-child(even) td { background:#faf9f6 }). Les deux
+   tableaux enseignants reprennent donc exactement ces couleurs alternees :
+   blanc puis creme tres clair #faf9f6, peu contraste. */
+.assignmentTable :global(.notes-table tbody tr:nth-child(even) td),
+.studentTable :global(.notes-table tbody tr:nth-child(even) td) {
+  background-color: #faf9f6;
+}
+
+/* Hauteur des lignes : le tableau du corps suit son contenu (comme chez
+   l'etudiant). On ne force que l'alternance des couleurs ci-dessus. */
+
+/* Colonnes masquees sur mobile : en display:none (pas visibility:hidden ni
+   colonne a 0 px). Mesure navigateur : une cellule a 0 px avec du texte
+   (« Licence 2 ») dans une table a largeur definie etire chaque ligne a
+   ~168 px ; retiree du flux, les lignes retombent a ~36-55 px et les
+   colonnes visibles gardent les largeurs de l'en-tete. Reapparaissent
+   a partir de 768 px, comme les autres colonnes masquees. */
+.mobileHidden {
+  display: none !important;
+}
+@media (min-width: 768px) {
+  .mobileHidden {
+    display: table-cell !important;
+  }
+}
+
+/* Liste des enseignements, mobile : la colonne Code masquee prend 0 px dans
+   le colgroup mais sa cellule, retiree du flux, laisse la colonne Matiere a
+   0 px aussi (mesure navigateur : Matiere 0 px, lignes a 281/431 px). On
+   masque le <col> lui-meme sous 768 px : la Matiere retrouve ses 26 % et les
+   lignes leur hauteur normale. La cellule Code reste masquee (mobileHidden). */
+@media (max-width: 767px) {
+  .assignmentTable :global(col:nth-child(2)) {
+    display: none !important;
+  }
+  .studentTable :global(col:nth-child(5)) {
+    display: none !important;
+  }
+}
+

@@ -57,7 +57,7 @@ export function TeacherAssignmentsTable({ assignments }: { assignments: Assignme
         head={
           <tr>
             <th scope="col">Modalité</th>
-            <th scope="col" className={styles.codeColumn}>Code</th>
+            <th scope="col" className={`${styles.codeColumn} ${styles.mobileHidden}`}>Code</th>
             <th scope="col">Matière</th>
             <th scope="col">Groupe</th>
             <th scope="col"><span className="lbl-s">Effectif</span><span className="lbl-l">Effectif</span></th>
@@ -76,7 +76,7 @@ export function TeacherAssignmentsTable({ assignments }: { assignments: Assignme
         ) : filtered.map((item) => (
           <tr key={item.id}>
             <td className="font-bold">{item.modality}</td>
-            <td className={`num ${styles.codeColumn}`}>{item.course.code}</td>
+            <td className={`num ${styles.codeColumn} ${styles.mobileHidden}`}>{item.course.code}</td>
             <td className="col-module">
               <span className="block font-semibold">{item.course.title}</span>
             </td>
@@ -174,7 +174,7 @@ export function TeacherGroupStudentsTable({ students }: { students: Student[] })
             <th scope="col" className="col-module">Nom</th>
             <th scope="col" className="col-module">Prénom</th>
             <th scope="col" className="col-module">Formation</th>
-            <th scope="col" className={styles.levelColumn}><span className="lbl-s">Niv.</span><span className="lbl-l">Niveau</span></th>
+            <th scope="col" className={`${styles.levelColumn} ${styles.mobileHidden}`}><span className="lbl-s">Niv.</span><span className="lbl-l">Niveau</span></th>
           </tr>
         }
       >
@@ -189,8 +189,8 @@ export function TeacherGroupStudentsTable({ students }: { students: Student[] })
             <td className={styles.matriculeCell}>{student.studentNumber}</td>
             <td className="col-module">{student.lastName}</td>
             <td className="col-module">{student.firstName}</td>
-            <td className="col-module">{formationCourte(student)}</td>
-            <td className={`col-module ${styles.levelColumn}`}>{student.level}</td>
+            <td>{formationCourte(student)}</td>
+            <td className={`col-module ${styles.levelColumn} ${styles.mobileHidden}`}>{student.level}</td>
           </tr>
         ))}
       </TableScroller>
