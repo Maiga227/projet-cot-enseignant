@@ -18,7 +18,7 @@ export default async function TeacherAssignmentsPage() {
           <h1 className="page-title mt-1 text-xl font-bold">Mes enseignements</h1>
           <p className="muted mt-1 text-sm">Affectations actives attribuées à votre compte.</p>
         </header>
-        <div className="page-scroll">
+        <div className="page-scroll flex flex-col">
           <TableScroller
             cols={["14%", "34%", "20%", "12%", "20%"]}
             className="flex-1"
