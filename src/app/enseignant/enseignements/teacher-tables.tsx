@@ -252,6 +252,9 @@ export function TeacherGroupStudentsTable({ assignment, students }: { assignment
           </tr>
         ))}
       </TableScroller>
+      <footer className="page-foot flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 sm:px-6">
+        <p className="foot-note">{assignment?.groupCode ?? "Groupe"} · {students.length} étudiant{students.length > 1 ? "s" : ""} · Données fictives de développement.</p>
+      </footer>
     </>
   );
 }

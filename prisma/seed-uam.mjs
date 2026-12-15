@@ -48,27 +48,27 @@ export async function seedUAM(db){
   // composes, pour eprouver les tableaux enseignants. 2403101 : le nom est
   // « Hamid Garba », le prenom « Aminata ».
   const groupeMPI2=[
-    {studentNumber:"ETU24000001",firstName:"Aminata",lastName:"Hamid Garba"},
-    {studentNumber:"ETU24000002",firstName:"Mariamou",lastName:"Bâchir Souleymane"},
-    {studentNumber:"ETU24000003",firstName:"Abdou Razack",lastName:"Maïga"},
-    {studentNumber:"ETU24000004",firstName:"Fatimata Zahra",lastName:"Alzouma Garba"},
-    {studentNumber:"ETU24000005",firstName:"Issoufou",lastName:"Hamidou Garba Souleymane"},
-    {studentNumber:"ETU24000006",firstName:"Aminatou Ramatou",lastName:"Diop"},
-    {studentNumber:"ETU24000007",firstName:"Segga",lastName:"Ousseini Abdoulaye"},
-    {studentNumber:"ETU24000008",firstName:"Rahila",lastName:"Garba Chatta"},
+    {studentNumber:"ETU2400001",firstName:"Aminata",lastName:"Hamid Garba"},
+    {studentNumber:"ETU2400002",firstName:"Mariamou",lastName:"Bâchir Souleymane"},
+    {studentNumber:"ETU2400003",firstName:"Abdou Razack",lastName:"Maïga"},
+    {studentNumber:"ETU2400004",firstName:"Fatimata Zahra",lastName:"Alzouma Garba"},
+    {studentNumber:"ETU2400005",firstName:"Issoufou",lastName:"Hamidou Garba Souleymane"},
+    {studentNumber:"ETU2400006",firstName:"Aminatou Ramatou",lastName:"Diop"},
+    {studentNumber:"ETU2400007",firstName:"Segga",lastName:"Ousseini Abdoulaye"},
+    {studentNumber:"ETU2400008",firstName:"Rahila",lastName:"Garba Chatta"},
   ];
   let stu=null;
   for(const demo of groupeMPI2){
     const cree=await db.student.create({data:{
       studentNumber:demo.studentNumber, firstName:demo.firstName, lastName:demo.lastName,
-      email:demo.studentNumber==="ETU24000001"?"aminata.diop@uam.edu.ne":`${demo.studentNumber.toLowerCase()}@uam.test`, passwordHash:hashPassword("SchoolApp2026"),
+      email:demo.studentNumber==="ETU2400001"?"aminata.diop@uam.edu.ne":`${demo.studentNumber.toLowerCase()}@uam.test`, passwordHash:hashPassword("SchoolApp2026"),
       program:"FAST — Licence 2 MPI", level:"Licence 2", group:"Groupe MPI-2",
       enrollmentStatus:"INSCRIT", startYear:"2024", profilDonnees:"UNIVERSITE_LMD",
     }});
     if(!stu) stu=cree;
   }
   const stu2=await db.student.create({data:{
-    studentNumber:"ETU24000009", firstName:"Ibrahim", lastName:"Issoufou",
+    studentNumber:"ETU2400009", firstName:"Ibrahim", lastName:"Issoufou",
     email:"ibrahim.issoufou@uam.test", passwordHash:hashPassword("SchoolApp2026"),
     program:"FAST — Licence 2 MPI", level:"Licence 2", group:"Groupe MPI-2B",
     enrollmentStatus:"INSCRIT", startYear:"2024", profilDonnees:"UNIVERSITE_LMD",
