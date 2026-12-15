@@ -52,6 +52,7 @@ model Course {
   resources   Resource[]
   grades      Grade[]
   slots       ScheduleSlot[]
+  assignments TeachingAssignment[]
 }
 
 model Resource {
@@ -382,6 +383,7 @@ model Teacher {
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
   sessions       TeacherSession[]
+  assignments    TeachingAssignment[]
 
   @@index([profileDonnees, accountStatus])
 }
@@ -396,4 +398,31 @@ model TeacherSession {
   teacher   Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
 
   @@index([teacherId, expiresAt])
+}
+
+
+// Affectations pédagogiques locales de démonstration. En production, le périmètre
+// officiel sera lu depuis la plateforme centrale via TeacherAdapter.
+model TeachingAssignment {
+  id               String   @id @default(cuid())
+  teacherId        String
+  courseId         String
+  groupCode        String
+  modality         String
+  responsibility  String
+  academicYear     String
+  semester         String
+  status           String   @default("ACTIVE")
+  permissionCodes  String   @default("[]")
+  evaluationScopes String   @default("[]")
+  validFrom        DateTime?
+  validTo          DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  teacher          Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  course           Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([teacherId, courseId, groupCode, modality, academicYear, semester])
+  @@index([teacherId, status, academicYear, semester])
+  @@index([courseId, groupCode, academicYear, semester])
 }
