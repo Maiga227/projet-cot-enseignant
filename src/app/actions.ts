@@ -154,7 +154,22 @@ export async function requestDocumentAction(
     }
   }
 
+  // Limitation de débit : 10 demandes par heure et par étudiant.
+  if (!allowDocRequest(student.id)) {
+    return {
+      success: false,
+      status: 429,
+      error: "Trop de demandes. Réessayez dans une heure.",
+    };
+  }
+
   const signature = docSignature({ academicYear, scope, semesterCode, stageStart, stageEnd });
+  const lockKey = `${student.id}:${type}:${signature}`;
+  if (inflightDocRequests.has(lockKey)) {
+    return { success: false, status: 409, error: "Une demande identique est déjà en attente." };
+  }
+  inflightDocRequests.add(lockKey);
+
   const pending = await db.documentRequest.findMany({
     where: { studentId: student.id, type, status: "EN_ATTENTE" },
     select: {
@@ -166,6 +181,7 @@ export async function requestDocumentAction(
     },
   });
   if (pending.some((p) => docSignature(p) === signature)) {
+    inflightDocRequests.delete(lockKey);
     return { success: false, status: 409, error: "Une demande identique est déjà en attente." };
   }
 
@@ -207,6 +223,8 @@ export async function requestDocumentAction(
     },
   });
 
+  inflightDocRequests.delete(lockKey);
+
   await createNotification({
     studentId: student.id,
     type: "DOCUMENT",
@@ -222,6 +240,24 @@ export async function requestDocumentAction(
   revalidatePath("/notifications");
 
   return { success: true, request: toDocumentRow(created) };
+}
+
+/** Demandes en cours : bloque le double tap le temps de la création. */
+const inflightDocRequests = new Set<string>();
+
+/** Compteur de demandes par étudiant sur une heure glissante. */
+const docRequestTimes = new Map<string, number[]>();
+
+function allowDocRequest(studentId: string): boolean {
+  const now = Date.now();
+  const recent = (docRequestTimes.get(studentId) ?? []).filter((t) => now - t < 3_600_000);
+  if (recent.length >= 10) {
+    docRequestTimes.set(studentId, recent);
+    return false;
+  }
+  recent.push(now);
+  docRequestTimes.set(studentId, recent);
+  return true;
 }
 
 /** Signature d'une demande : deux demandes de même signature sont identiques. */

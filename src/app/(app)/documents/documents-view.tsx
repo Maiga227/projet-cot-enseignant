@@ -9,7 +9,6 @@ import {
   type DocumentRow,
 } from "@/lib/documents";
 
-// Statuts en lettres colorées, sans fond.
 // Couleurs des statuts : lettres colorées, sans fond.
 const STATUS_COLOR: Record<DocumentRow["status"], string> = {
   EN_ATTENTE: "#92400E",
@@ -17,40 +16,51 @@ const STATUS_COLOR: Record<DocumentRow["status"], string> = {
   REFUSE: "#B91C1C",
 };
 
+export type YearPeriods = { year: string; semesters: string[]; finished: boolean };
+
+const SELECT_CLASS =
+  "h-[48px] w-full rounded-[10px] border-[1.5px] border-[#C5CFDC] bg-white px-3 text-[14px] text-[#111827]";
+const LABEL_CLASS = "mb-1 block text-[13px] font-semibold text-[#26313d]";
+
 export function DocumentsView({
   program,
   year,
   semester,
   years,
-  semesters,
+  periods,
   initialRows,
 }: {
   program: string;
   year: string;
   semester: string;
   years: string[];
-  semesters: string[];
+  periods: YearPeriods[];
   initialRows: DocumentRow[];
 }) {
   const [rows, setRows] = useState<DocumentRow[]>(initialRows);
   const [open, setOpen] = useState(false);
   const [visible, setVisible] = useState(false);
   const [type, setType] = useState("ATTESTATION_INSCRIPTION");
-  const [period, setPeriod] = useState(semester);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Périodes proposées pour un relevé de notes (année en cours).
-  const periods = [
-    ...semesters.map((sem) => ({
-      value: sem,
-      label: `Année ${year} — semestre ${sem.replace(/^S/, "")}`,
+  // Relevé de notes : semestres de chaque année, puis années entières terminées.
+  const semesterOptions = periods.flatMap((p) =>
+    p.semesters.map((sem) => ({
+      value: `${p.year}|${sem}`,
+      label: `Année ${p.year} — semestre ${sem.replace(/^S/, "")}`,
     })),
-    ...years
-      .filter((y) => y !== year)
-      .slice(0, 1)
-      .map((y) => ({ value: `ANNEE:${y}`, label: `Année entière ${y}` })),
-  ];
+  );
+  const fullYearOptions = periods
+    .filter((p) => p.finished)
+    .map((p) => ({ value: p.year, label: `Année entière ${p.year}` }));
+
+  // Choix de période : vide = première période proposée.
+  const [periodChoice, setPeriodChoice] = useState("");
+  const periodValue = periodChoice || (semesterOptions[0]?.value ?? "");
+  const [attestYear, setAttestYear] = useState(years[0] ?? year);
+  const [stageStart, setStageStart] = useState("");
+  const [stageEnd, setStageEnd] = useState("");
 
   useEffect(() => {
     if (open) {
@@ -74,15 +84,51 @@ export function DocumentsView({
 
   const pending = rows.filter((r) => r.status === "EN_ATTENTE").length;
 
-  const onSubmit = async (e: React.FormEvent) => {
+  const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setSubmitting(true);
     setError(null);
+
+    // Les valeurs sont lues dans le formulaire lui-même : aucune désynchronisation.
+    const data = new FormData(e.currentTarget);
+    const formType = String(data.get("type") ?? type);
+    const period = String(data.get("period") ?? "");
+
     const fd = new FormData();
-    fd.set("type", type);
-    fd.set("academicYear", period.startsWith("ANNEE:") ? period.slice(6) : year);
-    fd.set("scope", period.startsWith("ANNEE:") ? "ANNEE" : "SEMESTRE");
-    fd.set("semesterCode", period.startsWith("ANNEE:") ? "" : period);
+    fd.set("type", formType);
+
+    if (formType === "RELEVE_NOTES") {
+      // « 2026/2027|S3 » : un semestre · « 2025/2026 » : l'année entière.
+      if (period.includes("|")) {
+        const [y, sem] = period.split("|");
+        fd.set("academicYear", y);
+        fd.set("scope", "SEMESTRE");
+        fd.set("semesterCode", sem);
+      } else if (period) {
+        fd.set("academicYear", period);
+        fd.set("scope", "ANNEE");
+      } else {
+        setError("Choisissez une période.");
+        return;
+      }
+    } else if (formType === "CONVENTION_STAGE") {
+      const start = String(data.get("stageStart") ?? "");
+      const end = String(data.get("stageEnd") ?? "");
+      if (!start || !end) {
+        setError("Indiquez le début et la fin du stage.");
+        return;
+      }
+      if (end < start) {
+        setError("La fin du stage doit suivre le début.");
+        return;
+      }
+      fd.set("academicYear", year);
+      fd.set("stageStart", start);
+      fd.set("stageEnd", end);
+    } else {
+      fd.set("academicYear", String(data.get("attestYear") ?? attestYear));
+    }
+
+    setSubmitting(true);
     const res = await requestDocumentAction(fd);
     setSubmitting(false);
     if (!res.success || !res.request) {
@@ -243,13 +289,18 @@ export function DocumentsView({
 
               <form onSubmit={onSubmit} className="mt-2 space-y-3">
                 <div>
-                  <label className="mb-1 block text-[13px] font-semibold text-[#26313d]">
+                  <label htmlFor="doc-type" className={LABEL_CLASS}>
                     Type de document
                   </label>
                   <select
+                    id="doc-type"
+                    name="type"
                     value={type}
-                    onChange={(e) => setType(e.target.value)}
-                    className="h-[48px] w-full rounded-[10px] border-[1.5px] border-[#C5CFDC] bg-white px-3 text-[14px] text-[#111827]"
+                    onChange={(e) => {
+                      setType(e.target.value);
+                      setError(null);
+                    }}
+                    className={SELECT_CLASS}
                   >
                     {DOCUMENT_TYPES.map((t) => (
                       <option key={t} value={t}>
@@ -261,20 +312,84 @@ export function DocumentsView({
 
                 {type === "RELEVE_NOTES" && (
                   <div>
-                    <label className="mb-1 block text-[13px] font-semibold text-[#26313d]">
+                    <label htmlFor="doc-period" className={LABEL_CLASS}>
                       Période
                     </label>
                     <select
-                      value={period}
-                      onChange={(e) => setPeriod(e.target.value)}
-                      className="h-[48px] w-full rounded-[10px] border-[1.5px] border-[#C5CFDC] bg-white px-3 text-[14px] text-[#111827]"
+                      id="doc-period"
+                      name="period"
+                      value={periodValue}
+                      onChange={(e) => setPeriodChoice(e.target.value)}
+                      className={SELECT_CLASS}
                     >
-                      {periods.map((p) => (
-                        <option key={p.value} value={p.value}>
-                          {p.label}
+                      {semesterOptions.map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
+                        </option>
+                      ))}
+                      {fullYearOptions.map((o) => (
+                        <option key={`ANN|${o.value}`} value={o.value}>
+                          {o.label}
                         </option>
                       ))}
                     </select>
+                  </div>
+                )}
+
+                {(type === "ATTESTATION_INSCRIPTION" ||
+                  type === "ATTESTATION_SCOLARITE" ||
+                  type === "ATTESTATION_REUSSITE") && (
+                  <div>
+                    <label htmlFor="doc-year" className={LABEL_CLASS}>
+                      Année
+                    </label>
+                    <select
+                      id="doc-year"
+                      name="attestYear"
+                      value={attestYear}
+                      onChange={(e) => setAttestYear(e.target.value)}
+                      className={SELECT_CLASS}
+                    >
+                      {years.map((y) => (
+                        <option key={y} value={y}>
+                          {y}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {type === "CONVENTION_STAGE" && (
+                  <div className="flex gap-2">
+                    <div className="min-w-0 flex-1">
+                      <label htmlFor="doc-stage-start" className={LABEL_CLASS}>
+                        Début du stage
+                      </label>
+                      <input
+                        id="doc-stage-start"
+                        name="stageStart"
+                        type="date"
+                        value={stageStart}
+                        onChange={(e) => setStageStart(e.target.value)}
+                        required
+                        className={SELECT_CLASS}
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <label htmlFor="doc-stage-end" className={LABEL_CLASS}>
+                        Fin du stage
+                      </label>
+                      <input
+                        id="doc-stage-end"
+                        name="stageEnd"
+                        type="date"
+                        value={stageEnd}
+                        min={stageStart || undefined}
+                        onChange={(e) => setStageEnd(e.target.value)}
+                        required
+                        className={SELECT_CLASS}
+                      />
+                    </div>
                   </div>
                 )}
 
