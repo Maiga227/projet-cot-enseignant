@@ -6,7 +6,7 @@ import { getBrand } from "@/lib/brand";
 
 import { db } from "@/lib/db";
 import { createNotification } from "@/lib/notifications";
-import { ABSENCES_RULES } from "@/lib/absences-rules";
+import { ABSENCES_RULES, politiqueDepuisMarque } from "@/lib/absences-rules";
 import { SanctionsView } from "./sanctions-view";
 
 export const dynamic = "force-dynamic";
@@ -18,11 +18,17 @@ export default async function SanctionsPage() {
   const st = structureEtudiant({ program: student.program, level: student.level }, brand.profilEtablissement, brand.extra?.structure as never);
   const years = await adapter.getYears(student.id);
   const year = years[0] ?? "2026/2027";
-  const absences = await adapter.getAbsences(student.id, year);
-  const nonJustified = absences.filter((a) => a.status === "NON_JUSTIFIEE").length;
+  // Étape 4 LMD : pas de convocation automatique (politique.autoConvocation
+  // vaut false pour UNIVERSITE_LMD). Le profil école garde son comportement.
+  const politique = politiqueDepuisMarque(brand);
+  let nonJustified = 0;
+  if (politique.autoConvocation) {
+    const absences = await adapter.getAbsences(student.id, year);
+    nonJustified = absences.filter((a) => a.status === "NON_JUSTIFIEE").length;
+  }
   const threshold = ABSENCES_RULES.disciplineThreshold;
 
-  if (nonJustified >= threshold) {
+  if (politique.autoConvocation && nonJustified >= threshold) {
     const existing = await db.convocation.findFirst({
       where: { studentId: student.id, autoFromAbsences: true },
     });

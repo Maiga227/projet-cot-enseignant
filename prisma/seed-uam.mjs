@@ -18,11 +18,17 @@ export async function seedUAM(db){
     await db.grade.deleteMany({where:{studentId:{in:ids}}});
     await db.notification.deleteMany({where:{studentId:{in:ids}}});
     await db.documentRequest.deleteMany({where:{studentId:{in:ids}}});
+    await db.convocation.deleteMany({where:{studentId:{in:ids}}});
+    await db.sanction.deleteMany({where:{studentId:{in:ids}}});
     await db.absence.deleteMany({where:{studentId:{in:ids}}});
     await db.compteurAbsence.deleteMany({where:{studentId:{in:ids}}});
     await db.student.deleteMany({where:{id:{in:ids}}});
   }
   await db.grade.deleteMany({where:{course:{code:{startsWith:"MAT3"}}}}).catch(()=>{});
+  // Cours de démo déjà présents : on les purge avant recréation (idempotent).
+  const codesDemo=["MAT3011","MAT3012","MAT3013","CHM3011","PHY3011","INF302","ANG301","STA3011"];
+  await db.grade.deleteMany({where:{course:{code:{in:codesDemo}}}}).catch(()=>{});
+  await db.course.deleteMany({where:{code:{in:codesDemo}}}).catch(()=>{});
   const stu=await db.student.create({data:{
     studentNumber:"2403101", firstName:"Aminata", lastName:"Diop",
     email:"aminata.diop@uam.edu.ne", passwordHash:hashPassword("SchoolApp2026"),
@@ -50,6 +56,11 @@ export async function seedUAM(db){
   ]});
   await db.documentRequest.create({data:{reference:"DOC-UAM-201",studentId:stu.id,type:"RELEVE_NOTES",period:`${YEAR} • Semestre 3`,academicYear:YEAR,scope:"SEMESTRE",semesterCode:"S3",status:"DISPONIBLE",serialNumber:"SA-2026-UAM-201",createdAt:new Date("2026-12-10T09:00:00Z"),processedAt:new Date("2026-12-10T09:05:00Z"),deliveredAt:new Date("2026-12-10T09:05:00Z")}});
   await db.documentRequest.create({data:{reference:"DOC-UAM-202",studentId:stu.id,type:"ATTESTATION_INSCRIPTION",period:YEAR,academicYear:YEAR,status:"DISPONIBLE",serialNumber:"SA-2026-UAM-202",createdAt:new Date("2026-11-28T09:00:00Z"),processedAt:new Date("2026-11-28T09:05:00Z"),deliveredAt:new Date("2026-11-28T09:05:00Z")}});
+  // Convocations & sanctions LMD d'exemple (étape 4) : références SAN-xxx /
+  // CONV-xxx « officielles » de la scolarité (jamais autoFromAbsences: en LMD
+  // la convocation ne part pas automatiquement au seuil d'absences).
+  await db.sanction.create({data:{studentId:stu.id,date:new Date("2026-12-11T10:00:00Z"),motif:"Absences non justifiées — TP Séries de fonctions (MAT3013)",reference:"SAN-001",decision:"Note 0/20 à la séance de TP",status:"Active",detailedMotif:"Absence non justifiée en TP (tolérance 0). Conséquence appliquée par la politique d'absences LMD.",startDate:new Date("2026-12-11T00:00:00Z"),appealDelay:"Recours auprès de la scolarité sous 15 jours"}});
+  await db.convocation.create({data:{studentId:stu.id,date:new Date("2026-12-18T10:00:00Z"),location:"Scolarité, FAST",object:"Convocation de la scolarité — justification",reference:"CONV-123",status:"Programmée",origin:"Décision de la scolarité",convenedBy:"Scolarité",notifiedAt:new Date("2026-12-13T09:00:00Z"),deadline:new Date("2026-12-16T10:00:00Z"),autoFromAbsences:false}});
   // Absences LMD de démonstration (compteurs précalculés étape 1) :
   // MAT3011/TD 1 sur tolérance 3 (JAUNE) ; MAT3012/TD 3 sur tolérance 3
   // (ORANGE, dernière tolérée) ; MAT3013/TP 1 sur tolérance 0 (ROUGE, note 0
