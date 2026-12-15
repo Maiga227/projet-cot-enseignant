@@ -2592,3 +2592,20 @@ th.entete-v {
     margin-top: 0 !important;
   }
 }
+
+/* Mon profil : à l'ordinateur, les données se lisent sur deux colonnes
+   (Nom / Prénom, Matricule / Courriel, etc.). Mobile et tablette :
+   inchangés (une donnée par ligne, libellé à gauche, valeur à droite). */
+@media (min-width: 1024px) {
+  .page .page-scroll:has(> ul > li.prof-row) > ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .page .page-scroll:has(> ul > li.prof-row) li.prof-row {
+    background-color: #fff !important;
+    border-bottom: 1px solid #e9eef4;
+  }
+  .page .page-scroll:has(> ul > li.prof-row) li.prof-row:last-child {
+    grid-column: 1 / -1;
+  }
+}
