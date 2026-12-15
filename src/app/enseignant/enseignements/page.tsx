@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireTeacher } from "@/lib/teacher-session";
-import { getTeacherAssignments } from "@/lib/teacher-assignments";
+import { getTeacherAdapter } from "@/lib/teacher-adapter";
 import { TableScroller } from "@/components/table-scroller";
 import { TeacherAppShell } from "../teacher-app-shell";
 
@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 
 export default async function TeacherAssignmentsPage() {
   const teacher = await requireTeacher();
-  const assignments = await getTeacherAssignments(teacher.id);
+  const adapter = getTeacherAdapter();
+  const assignments = await adapter.getMyAssignments(teacher.id);
 
   return (
     <TeacherAppShell teacher={teacher}>
