@@ -1579,3 +1579,108 @@ Trois fichiers enseignants : `src/app/enseignant/page.tsx`,
   enseignant sur `main` n'a ete faite par le verificateur ; le
   correctif est pousse en avance rapide sur
   `feat/teacher-space-foundations` (`0ade6fa4`).
+
+---
+
+## 16. Dixieme passe — detail de groupe : matricule centre, formation courte, traits jusqu'en bas
+
+Correctif `6ce14b54` sur `feat/teacher-space-foundations`
+(2 fichiers : `teacher-tables.tsx`,
+`teacher-tables.module.css`). Demande : en-tete « Mat. » en
+toutes lettres et contenu centre ; formation sans precision
+inutile (« FAST — Licence 2 MPI » devient « L2 MPI ») ;
+colonne Formation resserree pour laisser la place aux noms
+longs (jusqu'a trois mots) ; couleurs alternees dans les
+tableaux ; traits verticaux tires jusqu'en bas au lieu de
+s'arreter apres les lignes. Le defaut est montre en capture
+avant le correctif (`40bis`), puis les captures apres
+correctif (`41`, `42`, `43`).
+
+### 16.1 Defauts constates (avant correctif, 576 px)
+
+- **En-tete abrege** : « Mat. », matricule aligne a gauche.
+  Capture : `40bis-defaut-detail-groupe-576.png`.
+- **Formation verbeuse** : « FAST — Licence 2 MPI » affiche en
+  entier alors que l'enseignant sait deja qu'il est a la FAST.
+- **Traits coupes** : les separateurs verticaux s'arretaient
+  apres la seale ligne, l'espace vide dessous etait sans trait.
+- **Lignes alternees peu visibles** : le fond alterne
+  etudiant (`#faf9f6`) etait repris sans contraste sur les
+  cellules texte.
+
+### 16.2 Correctifs
+
+- **Matricule en toutes lettres et centre** : l'en-tete « Mat. »
+  mobile et « Matricule » bureau devient « Matricule »
+  partout ; le contenu du matricule est centre
+  (`text-align: center`), le nom et le prenom restent a
+  gauche.
+- **Formation courte** : fonction `formationCourte` dans
+  `teacher-tables.tsx`. La faculte (partie avant le tiret)
+  n'est plus repetee ; le niveau est abrege (`Licence 2` ->
+  `L2`, `Master 1` -> `M1`) ; le parcours garde son code.
+  « FAST — Licence 2 MPI » donne « L2 MPI ». Sans tiret ni
+  niveau connu, repli sur le programme apres le tiret.
+- **Colonnes resserrees** : mobile 21/27/27/25 % (Nom et
+  Prenom elargis, Formation reduite) ; bureau (>= 768 px)
+  16/23/23/20/18 % (matricule, nom, prenom, formation,
+  niveau). Les noms a trois mots (« Aminatou Diop Hamidou »)
+  passent sur plusieurs lignes dans leur colonne sans
+  deborder sur la colonne voisine.
+- **Couleurs alternees** : lignes impaires blanches, lignes
+  paires `#edf1f6` (gris-bleu clair) sur les deux tableaux
+  enseignants. Les cellules texte gardent le meme fond que
+  la ligne.
+- **Traits jusqu'en bas** : le fond de la zone de defilement
+  porte les separateurs verticaux aux memes frontieres de
+  colonnes que le tableau (`linear-gradient` en repetant les
+  pourcentages des colonnes, mobile et bureau). Les traits
+  continuent donc dans l'espace vide sous les lignes au lieu
+  de s'arreter : le tableau parait prolonge jusqu'en bas.
+  Alignement verifie au pixel : x des cellules de l'en-tete
+  = x des cellules du corps (73, 163, 279, 395 px a 576 px,
+  mobile et bureau separes).
+
+### 16.3 Mesures (navigateur, base de test UAM)
+
+- **576x572 px** : en-tetes [Matricule, Nom, Prenom,
+  Formation, Niveau] ; ligne matricule « 2403101 » centre
+  (largeur 90 px), nom « Diop » 116 px, prenom « Aminata »
+  116 px, formation « L2 MPI » 108 px ; toutes les cellules
+  en haut (`vertical-align: top`) ; fond alterne blanc /
+  `#edf1f6`.
+- **1280x900 px** : meme ligne, colonnes 159/228/228/198/179 px ;
+  corps 544 px, tableau 39 px, traits prolonges sous la ligne ;
+  aucun defilement horizontal (`scrollWidth` 1280 = largeur).
+- **Noms longs injectes** (verification seulement, rien n'est
+  ecrit en base) : 7 lignes montrent l'alternance blanc /
+  `#edf1f6` et les retours a la ligne des noms a trois mots
+  dans la colonne Nom elargie, sans chevauchement sur Prenom.
+  Capture : `43-detail-groupe-noms-longs-lignes-576.png`.
+- **Tests** : `npm test` 96/96, `npx tsc --noEmit` exit 0,
+  `npm run build` exit 0.
+
+### 16.4 Captures
+
+- `40bis-defaut-detail-groupe-576.png` : avant correctif
+  (Mat., formation longue, trait coupe).
+- `41-detail-groupe-matricule-centre-576.png` : apres
+  correctif a 576 px (Matricule centre, L2 MPI, traits
+  jusqu'en bas).
+- `42-detail-groupe-matricule-centre-1280.png` : apres
+  correctif a 1280 px, colonne Niveau visible.
+- `43-detail-groupe-noms-longs-lignes-576.png` : lignes
+  alternees et noms longs (lignes injectees pour la preuve,
+  aucune donnee ecrite en base).
+
+### 16.5 Reste a confirmer / limites
+
+- Les noms longs et l'alternance ont ete vus avec des lignes
+  injectees le temps de la capture : la base de demo ne
+  contient qu'un etudiant par groupe. A confirmer sur une
+  vraie liste longue par l'equipe dev.
+- Relecture et re-verification a 1280 px et 375 px par
+  l'equipe dev avant validation definitive. Aucune fusion du
+  code enseignant sur `main` n'a ete faite par le
+  verificateur ; le correctif est pousse en avance rapide sur
+  `feat/teacher-space-foundations` (`6ce14b54`).
