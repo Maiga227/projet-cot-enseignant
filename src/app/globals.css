@@ -2436,3 +2436,17 @@ th.entete-v {
     font-size: 1rem;
   }
 }
+
+/* =====================================================================
+   RESPONSIVE — RECONFRONTATION ÉTAPES 5 & 6a : PASTILLE DE FILTRE
+   Mobile < 768 px : aucun changement. Tablette et ordinateur : la
+   pastille « Toutes » de l'Historique passe à 44 px de hauteur, comme
+   les pastilles des autres écrans (Absences, Sanctions, Emploi du
+   temps), pendant que le mobile conserve ses 32 px.
+   ===================================================================== */
+
+@media (min-width: 768px) {
+  .hist-filter-btn {
+    min-height: var(--tap-min) !important;
+  }
+}

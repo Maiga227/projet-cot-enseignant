@@ -79,7 +79,7 @@ export function HistoriqueView({
               aria-haspopup="listbox"
               aria-expanded={menuOpen}
               aria-label="Filtrer par année"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border)] bg-white px-3 py-1 text-[0.75rem] font-semibold text-[#26313d]"
+              className="hist-filter-btn inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border)] bg-white px-3 py-1 text-[0.75rem] font-semibold text-[#26313d]"
               style={{ minHeight: 32 }}
             >
               {activeLabel}
