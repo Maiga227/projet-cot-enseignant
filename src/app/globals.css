@@ -1842,3 +1842,312 @@ th.entete-v {
     font-size: 0.75rem;
   }
 }
+
+/* =====================================================================
+   RESPONSIVE — ÉTAPE 6a : ABSENCES, SANCTIONS & CONVOCATIONS,
+   DOCUMENTS, HISTORIQUE
+   Mobile < 768 px : aucun changement (colonnes ajoutées à 0 px via le
+   colgroup, cellules en visibility: hidden, contenus display: none).
+   Tablette et ordinateur : colonnes séparées selon les maquettes —
+   Absences (Date / Matière), Sanctions (Référence, Nature), Documents
+   (Référence), Historique (Filière, Crédits). Le sous-élément mobile
+   (titre d'absence, type sous l'objet, ligne de référence sous le nom)
+   est masqué dès 768 px, la colonne dédiée le remplace.
+   ===================================================================== */
+
+/* Colonnes ajoutées : invisibles sur mobile, sans décaler les colonnes. */
+.abs-cols .abs-colmat,
+.san-cols .san-colref,
+.san-cols .san-colnat,
+.docs-cols .docs-colref,
+.hist-cols .hist-colfil,
+.hist-cols .hist-colcred {
+  padding: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.abs-cols .abs-colmat > *,
+.san-cols .san-colref > *,
+.san-cols .san-colnat > *,
+.docs-cols .docs-colref > *,
+.hist-cols .hist-colfil > *,
+.hist-cols .hist-colcred > * {
+  display: none;
+}
+
+/* Pied « ordinateur » de l'Historique : masqué sur mobile. */
+.hist-foot-d {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  /* ---- Absences : Date et Matière séparées ---- */
+  .abs-cols col:nth-child(1) {
+    width: 13% !important;
+  }
+  .abs-cols col:nth-child(2) {
+    width: 29% !important;
+  }
+  .abs-cols col:nth-child(3) {
+    width: 10% !important;
+  }
+  .abs-cols col:nth-child(4) {
+    width: 19% !important;
+  }
+  .abs-cols col:nth-child(5) {
+    width: 9% !important;
+  }
+  .abs-cols col:nth-child(6) {
+    width: 20% !important;
+  }
+  .abs-cols .abs-colmat {
+    visibility: visible;
+    overflow: visible;
+  }
+  .abs-cols .abs-colmat > * {
+    display: block;
+  }
+  .abs-cols thead .abs-colmat > .abs-colmat-txt {
+    display: inline;
+  }
+  .page .abs-cols thead th {
+    white-space: normal;
+  }
+  .abs-cols thead .abs-colmat,
+  .page .abs-cols tbody .abs-colmat {
+    text-align: left;
+    box-shadow: inset 1px 0 0 rgba(22, 45, 75, 0.16);
+  }
+  .page .abs-cols tbody .abs-colmat {
+    box-shadow: inset 1px 0 0 rgba(22, 45, 75, 0.09);
+    padding-left: 10px;
+    padding-right: 10px;
+    vertical-align: middle;
+  }
+  .abs-cols .abs-title-m {
+    display: none;
+  }
+  .page .abs-cols .col-date {
+    text-align: center;
+  }
+  .page .abs-cols thead .col-date {
+    text-align: center;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .page .abs-cols tbody .col-date {
+    vertical-align: middle;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  /* ---- Sanctions & Convocations : Date, Référence, Nature, Objet,
+         Lieu / Décision, Statut ---- */
+  .san-sec {
+    padding-left: var(--page-pad);
+    padding-right: var(--page-pad);
+  }
+  .san-title {
+    font-size: 1.5rem !important;
+  }
+  .san-cols col:nth-child(1) {
+    width: 10% !important;
+  }
+  .san-cols col:nth-child(2) {
+    width: 13% !important;
+  }
+  .san-cols col:nth-child(3) {
+    width: 13% !important;
+  }
+  .san-cols col:nth-child(4) {
+    width: 20% !important;
+  }
+  .san-cols col:nth-child(5) {
+    width: 24% !important;
+  }
+  .san-cols col:nth-child(6) {
+    width: 15% !important;
+  }
+  .san-cols col:nth-child(7) {
+    width: 5% !important;
+  }
+  .san-cols .san-colref,
+  .san-cols .san-colnat {
+    visibility: visible;
+    overflow: visible;
+  }
+  .san-cols .san-colref > *,
+  .san-cols .san-colnat > * {
+    display: block;
+  }
+  .san-cols thead .san-colref > .san-colref-txt,
+  .san-cols thead .san-colnat > .san-colnat-txt {
+    display: inline;
+  }
+  .page .san-cols thead th {
+    white-space: normal;
+  }
+  .san-cols .san-type-m {
+    display: none;
+  }
+  .page .san-panel {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  /* ---- Documents : Document, Référence, Statut, Date, Action ---- */
+  .docs-sec {
+    padding-left: var(--page-pad);
+    padding-right: var(--page-pad);
+  }
+  .docs-title {
+    font-size: 1.5rem !important;
+  }
+  .docs-cols col:nth-child(1) {
+    width: 33% !important;
+  }
+  .docs-cols col:nth-child(2) {
+    width: 25% !important;
+  }
+  .docs-cols col:nth-child(3) {
+    width: 13% !important;
+  }
+  .docs-cols col:nth-child(4) {
+    width: 17% !important;
+  }
+  .docs-cols col:nth-child(5) {
+    width: 12% !important;
+  }
+  .docs-cols .docs-colref {
+    visibility: visible;
+    overflow: visible;
+  }
+  .docs-cols .docs-colref > * {
+    display: block;
+  }
+  .docs-cols thead .docs-colref > .docs-colref-txt {
+    display: inline;
+  }
+  .docs-cols .doc-refline-m {
+    display: none;
+  }
+  .page .docs-cols tbody .docs-colref {
+    vertical-align: middle;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .docs-cols .doc-ref-d {
+    font-size: 0.75rem;
+    color: #6b7280;
+  }
+
+  /* ---- Historique : Semestre, Filière, Moyenne, Crédits, Statut ---- */
+  .hist-sec {
+    padding-left: var(--page-pad);
+    padding-right: var(--page-pad);
+  }
+  .hist-cols col:nth-child(1) {
+    width: 24% !important;
+  }
+  .hist-cols col:nth-child(2) {
+    width: 28% !important;
+  }
+  .hist-cols col:nth-child(3) {
+    width: 11% !important;
+  }
+  .hist-cols col:nth-child(4) {
+    width: 11% !important;
+  }
+  .hist-cols col:nth-child(5) {
+    width: 12% !important;
+  }
+  .hist-cols col:nth-child(6) {
+    width: 14% !important;
+  }
+  .hist-cols .hist-colfil,
+  .hist-cols .hist-colcred {
+    visibility: visible;
+    overflow: visible;
+  }
+  .hist-cols .hist-colfil > *,
+  .hist-cols .hist-colcred > * {
+    display: block;
+  }
+  .hist-cols thead .hist-colfil > .hist-colfil-txt,
+  .hist-cols thead .hist-colcred > .hist-colcred-txt {
+    display: inline;
+  }
+  .hist-cols thead .hist-colfil {
+    text-align: left;
+    padding-left: 14px;
+    padding-right: 10px;
+  }
+  .page .hist-cols tbody .hist-colfil {
+    text-align: left;
+    padding-left: 14px;
+    padding-right: 10px;
+    vertical-align: middle;
+    box-shadow: inset 1px 0 0 rgba(22, 45, 75, 0.09);
+  }
+  .page .hist-cols thead th {
+    white-space: normal;
+  }
+  .hist-docsbar {
+    display: none;
+  }
+  .hist-foot-d {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 16px;
+    border-top: 1px solid var(--border);
+    background: #eaf0f7;
+    padding: 10px 12px;
+  }
+  .hist-total {
+    font-size: 0.875rem;
+    color: #26313d;
+  }
+  .hist-foot-txt {
+    font-size: 0.75rem;
+    color: #5f6b7a;
+  }
+
+  /* ---- Pieds lisibles sur tablette et ordinateur ---- */
+  .alertd {
+    padding-left: var(--page-pad);
+    padding-right: var(--page-pad);
+  }
+  .footd p {
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+  .footd strong {
+    font-size: 0.9375rem;
+  }
+  .page .noted {
+    display: block;
+    padding-left: var(--page-pad);
+    padding-right: var(--page-pad);
+    padding-top: 8px;
+    padding-bottom: 10px;
+    font-size: 0.75rem;
+    line-height: 1.55;
+  }
+}
+
+@media (min-width: 1024px) {
+  .san-title,
+  .docs-title {
+    font-size: 1.75rem !important;
+  }
+  .page .abs-cols thead th,
+  .page .san-cols thead th,
+  .docs-cols thead th,
+  .page .hist-cols thead th {
+    padding-top: 12px;
+    padding-bottom: 12px;
+    font-size: 0.8125rem;
+  }
+}

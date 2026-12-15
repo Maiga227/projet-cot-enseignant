@@ -12,6 +12,8 @@ type SemRow = {
   average: number | null;
   status: "Validé" | "Non validé" | null;
   hasNotes: boolean;
+  creditsEarned: number;
+  creditsTotal: number;
 };
 
 export function HistoriqueView({
@@ -60,6 +62,7 @@ export function HistoriqueView({
   );
   const activeLabel = choices.find((c) => c.id === filter)?.label ?? "Toutes";
   const rows = filter === "ALL" ? semesters : semesters.filter((s) => s.year === filter);
+  const validatedCount = semesters.filter((s) => s.status === "Validé").length;
 
   return (
     <div className="page bg-white">
@@ -147,12 +150,12 @@ export function HistoriqueView({
       </div>
 
       {/* Un seul tableau des semestres antérieurs : l'intérieur seul défile. */}
-      <section className="mt-1 flex min-h-0 flex-1 flex-col overflow-hidden px-4">
+      <section className="hist-sec mt-1 flex min-h-0 flex-1 flex-col overflow-hidden px-4">
         <TableScroller
-          cols={["36%", "20%", "20%", "24%"]}
+          cols={["36%", "0px", "20%", "0px", "20%", "24%"]}
           tableClassName="notes-table"
           ariaLabel="Semestres antérieurs"
-          className="border-y border-[var(--border)]"
+          className="border-y border-[var(--border)] hist-cols"
           style={{ flex: "1 1 auto" }}
           minHeight={112}
           head={
@@ -160,7 +163,13 @@ export function HistoriqueView({
               <th scope="col" className="text-left">
                 Semestre
               </th>
+              <th scope="col" className="hist-colfil">
+                <span className="hist-colfil-txt">Filière</span>
+              </th>
               <th scope="col">Moyenne</th>
+              <th scope="col" className="hist-colcred">
+                <span className="hist-colcred-txt">Crédits</span>
+              </th>
               <th scope="col">Statut</th>
               <th scope="col">Action</th>
             </tr>
@@ -168,7 +177,7 @@ export function HistoriqueView({
         >
           {rows.length === 0 && (
             <tr>
-              <td colSpan={4} className="py-4 text-center text-[#5f7083]">
+              <td colSpan={6} className="py-4 text-center text-[#5f7083]">
                 Aucun semestre.
               </td>
             </tr>
@@ -184,7 +193,18 @@ export function HistoriqueView({
                 >
                   {s.semester}&nbsp;•&nbsp;{s.year}
                 </td>
+                <td
+                  className="hist-colfil"
+                  style={{ textAlign: "left", verticalAlign: "middle" }}
+                >
+                  <span className="block">{program}</span>
+                </td>
                 <td className="num">{s.average === null ? "—" : s.average.toFixed(2)}</td>
+                <td className="hist-colcred" style={{ verticalAlign: "middle" }}>
+                  <span className="block tabular-nums">
+                    {s.creditsTotal > 0 ? `${s.creditsEarned} / ${s.creditsTotal}` : "—"}
+                  </span>
+                </td>
                 <td>
                   {s.status ? (
                     <span
@@ -232,7 +252,19 @@ export function HistoriqueView({
 
       {/* Bas de page : accès aux documents */}
       <div className="page-foot px-4 pt-2">
-        <div className="flex min-h-[44px] items-center justify-end border-y border-[var(--border)] bg-[#EAF0F7] px-3">
+        <div className="hist-foot-d">
+          <div className="hist-total">
+            Total : <strong>{semesters.length} semestres</strong> • {validatedCount} validés
+          </div>
+          <p className="hist-foot-txt">
+            Besoin d&apos;un relevé de notes ou d&apos;une attestation d&apos;une année passée ? Ouvrez
+            l&apos;écran{" "}
+            <Link href="/documents" className="font-semibold text-[#1B4F8F]">
+              Documents ›
+            </Link>
+          </p>
+        </div>
+        <div className="hist-docsbar flex min-h-[44px] items-center justify-end border-y border-[var(--border)] bg-[#EAF0F7] px-3">
           <Link
             href="/documents"
             className="text-[0.8125rem] font-semibold text-[#1B4F8F]"

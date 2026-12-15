@@ -37,7 +37,9 @@ const MOTIFS: { label: string; pieceRequise: boolean }[] = [
   { label: "Autre", pieceRequise: false },
 ];
 
-const COLS = ["34%", "11%", "20%", "10%", "25%"];
+// Mobile : Date + Matière dans une seule colonne (abs-colmat à 0 px).
+// Tablette et ordinateur : Date et Matière séparées (largeurs dans globals.css).
+const COLS = ["34%", "0px", "11%", "20%", "10%", "25%"];
 
 function shortDate(iso: string): string {
   const d = new Date(iso);
@@ -469,11 +471,15 @@ export function AbsencesView({
           tableClassName="notes-table abs-sched"
           tableStyle={{ fontSize: "clamp(0.6875rem, 3vw, 0.8125rem)" }}
           ariaLabel="Absences"
-          className="border-y border-[var(--border)]"
+          className="border-y border-[var(--border)] abs-cols"
           head={
             <tr>
-              <th className="col-module" scope="col" style={{ textAlign: "left" }}>
-                Date &amp; Matière
+              <th className="col-module col-date" scope="col" style={{ textAlign: "left" }}>
+                <span className="lbl-s">Date &amp; Matière</span>
+                <span className="lbl-l">Date</span>
+              </th>
+              <th className="col-module abs-colmat" scope="col">
+                <span className="abs-colmat-txt">Matière</span>
               </th>
               <th scope="col">Type</th>
               <th scope="col">Statut</th>
@@ -486,7 +492,7 @@ export function AbsencesView({
         >
           {filtered.length === 0 ? (
             <tr>
-              <td colSpan={5} className="py-10 text-center text-[14px] text-[#4B5563]">
+              <td colSpan={6} className="py-10 text-center text-[14px] text-[#4B5563]">
                 Aucune absence pour ce filtre.
               </td>
             </tr>
@@ -496,11 +502,16 @@ export function AbsencesView({
               const cumulRed = a.cumul >= moduleThreshold;
               return (
                 <tr key={a.id}>
-                  <td className="col-module" style={{ textAlign: "left", verticalAlign: "middle" }}>
+                  <td className="col-module col-date" style={{ textAlign: "left", verticalAlign: "middle" }}>
                     <span className="block font-bold text-[#16202b] tabular-nums">
                       {shortDate(a.date)}
                     </span>
-                    <span className="course-title mt-1 block leading-snug text-[#26313d]">
+                    <span className="course-title abs-title-m mt-1 block leading-snug text-[#26313d]">
+                      {a.courseTitle}
+                    </span>
+                  </td>
+                  <td className="col-module abs-colmat" style={{ textAlign: "left", verticalAlign: "middle" }}>
+                    <span className="course-title block leading-snug text-[#26313d]">
                       {a.courseTitle}
                     </span>
                   </td>
@@ -554,7 +565,7 @@ export function AbsencesView({
       )}
 
       {/* Barre de résumé */}
-      <div className="page-foot notes-foot flex flex-wrap items-baseline justify-between gap-3">
+      <div className="page-foot notes-foot footd flex flex-wrap items-baseline justify-between gap-3">
         <p className="text-[0.75rem]">
           Total :{" "}
           <strong className="text-[0.8125rem] text-[#16202b]">
@@ -573,7 +584,7 @@ export function AbsencesView({
       <div
         role="status"
         aria-live="polite"
-        className="page-foot grid px-4 py-3"
+        className="page-foot alertd grid px-4 py-3"
         style={{
           backgroundColor: levelStyle[level].bg,
           color: levelStyle[level].text,
@@ -600,7 +611,7 @@ export function AbsencesView({
         </span>
       </div>
 
-      <p className="page-foot px-4 pb-2 pt-2 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
+      <p className="page-foot noted px-4 pb-2 pt-2 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
         Le cumul compte les absences par matière depuis le début du semestre. Les absences justifiées
         ne comptent pas pour le conseil de discipline (à confirmer avec le règlement). Les données
         officielles restent celles de la scolarité.

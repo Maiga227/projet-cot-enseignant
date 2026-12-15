@@ -11,6 +11,8 @@ type SemRow = {
   average: number | null;
   status: "Validé" | "Non validé" | null;
   hasNotes: boolean;
+  creditsEarned: number;
+  creditsTotal: number;
 };
 
 export default async function HistoriquePage({
@@ -67,13 +69,22 @@ export default async function HistoriquePage({
     for (const sem of semesterSet) {
       const g = allGrades.filter((x) => x.semester === sem);
       const published = g.filter((x) => x.final !== null);
-      const avg = published.length > 0 ? average(g).average : null;
+      const stats = average(g);
+      const avg = published.length > 0 ? stats.average : null;
       const hasNotes = g.some((x) => x.published);
       let status: "Validé" | "Non validé" | null = null;
       if (published.length > 0 && avg !== null) {
         status = avg >= 10 ? "Validé" : "Non validé";
       }
-      semesters.push({ semester: sem, year, average: avg, status, hasNotes });
+      semesters.push({
+        semester: sem,
+        year,
+        average: avg,
+        status,
+        hasNotes,
+        creditsEarned: stats.earnedCredits,
+        creditsTotal: stats.totalCredits,
+      });
     }
   });
 

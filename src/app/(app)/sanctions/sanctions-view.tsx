@@ -356,7 +356,7 @@ export function SanctionsView({
       {/* En-tête */}
       <div className="page-head notes-toolbar px-4 pb-1 pt-3">
         <h1
-          className="whitespace-nowrap font-bold text-[#16202b]"
+          className="san-title whitespace-nowrap font-bold text-[#16202b]"
           style={{ fontSize: "clamp(1.25rem, 5.8vw, 1.5rem)" }}
         >
           Sanctions &amp; Convocations
@@ -367,7 +367,7 @@ export function SanctionsView({
       </div>
 
       {/* Tableau unique */}
-      <section className="mt-2 flex min-h-0 flex-1 flex-col overflow-hidden px-4">
+      <section className="san-sec mt-2 flex min-h-0 flex-1 flex-col overflow-hidden px-4">
         <div className="flex shrink-0 items-center justify-between gap-1 flex-wrap" style={{ marginBottom: 4 }}>
           <h2 className="mb-0 text-[1rem] font-semibold text-[#16202b]">
             Convocations &amp; sanctions
@@ -375,16 +375,22 @@ export function SanctionsView({
           {filterButton}
         </div>
         <TableScroller
-          cols={["14%", "24%", "29%", "27%", "6%"]}
+          cols={["14%", "0px", "0px", "24%", "29%", "27%", "6%"]}
           tableClassName="notes-table abs-sched sanctions-table"
           tableStyle={{ fontSize: "clamp(0.6875rem, 3vw, 0.8125rem)" }}
           ariaLabel="Convocations et sanctions"
-          className="border-y border-[var(--border)]"
+          className="border-y border-[var(--border)] san-cols"
           minHeight={112}
           style={{ flex: "1 1 auto", minHeight: 112 }}
           head={
             <tr>
               <th scope="col">Date</th>
+              <th scope="col" className="san-colref">
+                <span className="san-colref-txt">Référence</span>
+              </th>
+              <th scope="col" className="san-colnat">
+                <span className="san-colnat-txt">Nature</span>
+              </th>
               <th scope="col" className="text-left">Objet</th>
               <th scope="col">Lieu / Décision</th>
               <th scope="col">Statut</th>
@@ -394,7 +400,7 @@ export function SanctionsView({
         >
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={5} className="py-4 text-center text-[#5f7083]">
+                <td colSpan={7} className="py-4 text-center text-[#5f7083]">
                   Aucun élément.
                 </td>
               </tr>
@@ -424,6 +430,21 @@ export function SanctionsView({
                         </span>
                       )}
                     </td>
+                    <td className="san-colref" style={{ textAlign: "center", verticalAlign: "middle" }}>
+                      <span className="block tabular-nums">{e.ref ?? "—"}</span>
+                    </td>
+                    <td className="san-colnat" style={{ textAlign: "center", verticalAlign: "middle" }}>
+                      <span
+                        className="block leading-snug"
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          color: isConvocation ? "#4B5563" : "#B91C1C",
+                        }}
+                      >
+                        {isConvocation ? "Convocation" : "Sanction"}
+                      </span>
+                    </td>
                     <td className="col-module" style={{ textAlign: "left", verticalAlign: "middle" }}>
                       <span
                         className="block leading-snug"
@@ -432,7 +453,7 @@ export function SanctionsView({
                         {e.titre}
                       </span>
                       <span
-                        className="block leading-snug"
+                        className="san-type-m block leading-snug"
                         style={{
                           fontSize: 11,
                           fontWeight: 700,
@@ -475,10 +496,10 @@ export function SanctionsView({
                   </tr>
                   {open && (
                     <tr key={`${key}-panel`}>
-                      <td colSpan={5} style={{ padding: 0, border: "none" }}>
+                      <td colSpan={7} style={{ padding: 0, border: "none" }}>
                         <div
                           data-panel={key}
-                          className="border-t border-[#D6DDE6] px-4 py-3 text-[0.8125rem] leading-relaxed text-[#26313d]"
+                          className="san-panel border-t border-[#D6DDE6] px-4 py-3 text-[0.8125rem] leading-relaxed text-[#26313d]"
                           style={{ backgroundColor: "#F1F6FB", scrollMarginTop: "calc(var(--topbar-h) + 30px)" }}
                         >
                           {e.ref && (
@@ -593,7 +614,7 @@ export function SanctionsView({
       </section>
 
       {/* Barre de résumé */}
-      <div className="page-foot notes-foot flex items-baseline justify-between gap-3 flex-wrap">
+      <div className="page-foot notes-foot footd flex items-baseline justify-between gap-3 flex-wrap">
         <p className="text-[0.75rem]">
           Total :{" "}
           <strong className="text-[0.8125rem] text-[#16202b]">
@@ -612,7 +633,7 @@ export function SanctionsView({
       <div
         role="status"
         aria-live="polite"
-        className="page-foot flex items-start gap-2 px-4 py-2.5"
+        className="page-foot alertd flex items-start gap-2 px-4 py-2.5"
         style={{
           backgroundColor: alert.bg,
           color: alert.text,
@@ -655,7 +676,7 @@ export function SanctionsView({
         )}
       </div>
 
-      <p className="page-foot px-4 pb-2 pt-2 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
+      <p className="page-foot noted px-4 pb-2 pt-2 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
         Toute convocation officielle est notifiée par email institutionnel. Les décisions officielles
         restent celles de la scolarité.
       </p>

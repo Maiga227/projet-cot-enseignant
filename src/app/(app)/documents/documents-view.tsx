@@ -144,7 +144,7 @@ export function DocumentsView({
       <div className="page-head px-4 pb-2 pt-3">
         <div className="flex items-center justify-between gap-3">
           <h1
-            className="whitespace-nowrap font-bold text-[#16202b]"
+            className="docs-title whitespace-nowrap font-bold text-[#16202b]"
             style={{ fontSize: 24 }}
           >
             Documents
@@ -167,17 +167,20 @@ export function DocumentsView({
         </p>
       </div>
 
-      <section className="mt-1 flex min-h-0 flex-1 flex-col overflow-hidden px-4">
+      <section className="docs-sec mt-1 flex min-h-0 flex-1 flex-col overflow-hidden px-4">
         <TableScroller
-          cols={["42%", "16%", "18%", "24%"]}
+          cols={["42%", "0px", "16%", "18%", "24%"]}
           tableClassName="notes-table docs-table"
           ariaLabel="Demandes de documents"
-          className="border-y border-[var(--border)]"
+          className="border-y border-[var(--border)] docs-cols"
           style={{ flex: "1 1 auto" }}
           minHeight={112}
           head={
             <tr>
               <th scope="col">Document</th>
+              <th scope="col" className="docs-colref">
+                <span className="docs-colref-txt">Référence</span>
+              </th>
               <th scope="col">Statut</th>
               <th scope="col">Date</th>
               <th scope="col">Action</th>
@@ -186,7 +189,7 @@ export function DocumentsView({
         >
           {rows.length === 0 && (
             <tr>
-              <td colSpan={4} className="py-6 text-center text-[#5f7083]" style={{ whiteSpace: "normal" }}>
+              <td colSpan={5} className="py-6 text-center text-[#5f7083]" style={{ whiteSpace: "normal" }}>
                 Aucune demande.
               </td>
             </tr>
@@ -196,9 +199,13 @@ export function DocumentsView({
               <td style={{ textAlign: "left", verticalAlign: "middle" }}>
                 <span className="doc-name block">{r.name}</span>
                 {r.detail ? <span className="doc-detail block">{r.detail}</span> : null}
-                <span className={r.motif ? "doc-motif block" : "doc-ref block"}>
+                <span className={r.motif ? "doc-motif doc-refline-m block" : "doc-ref doc-refline-m block"}>
                   {r.motif ?? r.referenceLine}
                 </span>
+              </td>
+              <td className="docs-colref" style={{ verticalAlign: "middle" }}>
+                <span className="doc-ref-d block">{r.referenceLine}</span>
+                {r.motif ? <span className="doc-motif block">{r.motif}</span> : null}
               </td>
               <td style={{ verticalAlign: "middle" }}>
                 <span className="doc-status" style={{ color: STATUS_COLOR[r.status] }}>
@@ -236,13 +243,13 @@ export function DocumentsView({
       </section>
 
       <div className="page-foot px-4 pt-2">
-        <div className="flex min-h-[44px] items-center border-y border-[var(--border)] bg-[#EAF0F7] px-3 py-2">
+        <div className="docs-footd flex min-h-[44px] items-center border-y border-[var(--border)] bg-[#EAF0F7] px-3 py-2">
           <p className="text-[12px] text-[#26313d]">
             Total : <strong>{rows.length} demande{rows.length > 1 ? "s" : ""}</strong>
             {pending > 0 ? ` • ${pending} en attente` : ""}
           </p>
         </div>
-        <p className="mt-1 pb-1 text-[11px] leading-relaxed text-[#5F6B7A]">
+        <p className="noted mt-1 pb-1 text-[11px] leading-relaxed text-[#5F6B7A]">
           Les documents délivrés restent téléchargeables à tout moment. La date de
           délivrance est celle de l&apos;émission d&apos;origine et ne change jamais. Les
           données officielles restent celles de la scolarité.
