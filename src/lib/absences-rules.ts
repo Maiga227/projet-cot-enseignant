@@ -1,6 +1,26 @@
 // Configuration unique des regles d'absences et du conseil de discipline.
 // Les nombres sont des EXEMPLES : a remplacer par les valeurs du reglement
 // interieur apres verification avec la scolarite.
+//
+// PROFIL ECOLE_INGENIEUR (inchangé) : comptage GLOBAL sur le semestre,
+// seuils jaune/orange/rouge et convocation automatique au conseil de
+// discipline à 5 absences. `ABSENCES_RULES` et `absenceLevel` ci-dessous
+// restent la source de vérité de ce profil, sans aucune régression.
+//
+// PROFIL UNIVERSITE_LMD (prompt 2/2, étape 1) : politique d'absences
+// configurable, comptée PAR MATIÈRE (ECUE) et par modalité, jamais
+// globalement. Les valeurs par défaut sont la matrice FAST/UAM, À CONFIRMER
+// avec le règlement officiel de la faculté. Aucune valeur n'est codée en
+// dur dans les écrans : la politique vient de la configuration du profil
+// (marque `extra.politiqueAbsences`), avec surcharge possible par ECUE.
+// L'évaluation se fait côté serveur, à l'écriture (absence ajoutée,
+// justifiée ou refusée), et les compteurs sont stockés par
+// (étudiant, ECUE, modalité) — voir le modèle Prisma `CompteurAbsence`.
+// Elle n'est jamais recalculée à chaque affichage.
+
+import type { ProfilEtablissement } from "./vocabulaire";
+import { codeModuleDe } from "./modules";
+
 export const ABSENCES_RULES = {
   countsTowardDiscipline: ["NON_JUSTIFIEE"] as const,
   pendingCounts: false,
@@ -17,4 +37,479 @@ export function absenceLevel(n: number): AbsenceLevel {
   if (n >= orange) return "orange";
   if (n >= yellow) return "yellow";
   return "green";
+}
+
+/* ------------------------------------------------------------------ */
+/* Politique d'absences LMD (prompt 2/2, étape 1)                      */
+/* ------------------------------------------------------------------ */
+
+/** Modalités de séance comptabilisées par la politique. */
+export type ModaliteAbsence = "CM" | "TD" | "TP" | "CC" | "EXAMEN";
+
+/** Statuts d'une absence côté LMD (affichés en lettres colorées). */
+export type StatutAbsenceLmd = "NON_JUSTIFIEE" | "EN_ATTENTE" | "JUSTIFIEE" | "REFUSEE";
+
+/** Conséquence d'un seuil dépassé ou d'une absence à tolérance zéro. */
+export type SanctionAbsence =
+  | "AUCUNE"
+  | "EXCLUSION_EPREUVE"
+  | "NOTE_ZERO_SEANCE"
+  | "ZERO_DEVOIR"
+  | "DEF";
+
+/** Niveau d'alerte d'un compteur (étape 2 : couleur de la bande). */
+export type NiveauAlerte = "VERT" | "JAUNE" | "ORANGE" | "ROUGE";
+
+export type RegleModalite = {
+  /** La modalité est suivie (comptabilisée). CM : false par défaut. */
+  suivi: boolean;
+  obligatoire: boolean;
+  /** Tolérance fixe ; null = règle dynamique (TD : min/max selon le volume). */
+  tolerance: number | null;
+  toleranceMin?: number;
+  toleranceMax?: number;
+  /** "VOLUME_HORAIRE" : 2 si l'ECUE fait ≤ 20 h, 3 sinon (valeurs de la règle). */
+  regleTolerance?: "VOLUME_HORAIRE";
+  sanction: SanctionAbsence;
+  /** La sanction pose le statut Défaillant (DEF) sur l'ECUE. */
+  resultatDefaillant: boolean;
+  /** Délai de justification en heures ; null si `delaiJustif` n'est pas HEURES. */
+  delaiJustifH: number | null;
+  /** EXAMEN : justificatif AVANT la délibération du jury (pas d'heures). */
+  delaiJustif: "HEURES" | "AVANT_DELIBERATION";
+  /** CC justifié : neutralisation ou épreuve de remplacement possible. */
+  neutralisable?: boolean;
+  /** EXAMEN : passage obligatoire en rattrapage. */
+  rattrapageObligatoire?: boolean;
+  /** EXAMEN : bloque toute compensation dans le module et le semestre. */
+  bloqueCompensation?: boolean;
+};
+
+export type PolitiqueAbsences = {
+  comptage: "PAR_ECUE" | "GLOBAL";
+  modalites: Record<ModaliteAbsence, RegleModalite>;
+  /** Justificatifs recevables (codes ; libellés dans JUSTIFICATIFS_RECEVABLES). */
+  justificatifsRecevables: string[];
+  /** DEF non justifié chez un boursier : risque de suspension (ANAB). */
+  boursierSuspension: boolean;
+  /** Convocation automatique au conseil de discipline (école : oui ; LMD : non). */
+  autoConvocation: boolean;
+  /** Seuils globaux du profil école uniquement (comptage GLOBAL). */
+  seuilsGlobaux?: { jaune: number; orange: number; rouge: number; conseil: number };
+};
+
+/**
+ * Justificatifs recevables en LMD (libellés affichés, étape 3).
+ * Certificat médical délivré ou visé par le service médical de l'université
+ * (ou un centre de santé public) ; acte de décès d'un parent proche ;
+ * convocation officielle.
+ */
+export const JUSTIFICATIFS_RECEVABLES: Record<string, string> = {
+  CERTIFICAT_MEDICAL:
+    "Certificat médical délivré ou visé par le service médical de l'université ou un centre de santé public",
+  ACTE_DECES_PARENT_PROCHE: "Acte de décès d'un parent proche",
+  CONVOCATION_OFFICIELLE: "Convocation officielle",
+};
+
+const REGLE_CM: RegleModalite = {
+  suivi: false, // suivi facultatif : non comptabilisé par défaut
+  obligatoire: false,
+  tolerance: null,
+  sanction: "AUCUNE",
+  resultatDefaillant: false,
+  delaiJustifH: null,
+  delaiJustif: "HEURES",
+};
+
+const REGLE_TD: RegleModalite = {
+  suivi: true,
+  obligatoire: true,
+  tolerance: null, // règle dynamique selon le volume horaire de l'ECUE
+  toleranceMin: 2,
+  toleranceMax: 3,
+  regleTolerance: "VOLUME_HORAIRE",
+  sanction: "EXCLUSION_EPREUVE",
+  resultatDefaillant: true,
+  delaiJustifH: 72,
+  delaiJustif: "HEURES",
+};
+
+const REGLE_TP: RegleModalite = {
+  suivi: true,
+  obligatoire: true,
+  tolerance: 0,
+  sanction: "NOTE_ZERO_SEANCE",
+  resultatDefaillant: false,
+  delaiJustifH: 72,
+  delaiJustif: "HEURES",
+};
+
+const REGLE_CC: RegleModalite = {
+  suivi: true,
+  obligatoire: true,
+  tolerance: 0,
+  sanction: "ZERO_DEVOIR",
+  resultatDefaillant: false,
+  delaiJustifH: 48,
+  delaiJustif: "HEURES",
+  neutralisable: true,
+};
+
+const REGLE_EXAMEN: RegleModalite = {
+  suivi: true,
+  obligatoire: true,
+  tolerance: 0,
+  sanction: "DEF",
+  resultatDefaillant: true,
+  delaiJustifH: null,
+  delaiJustif: "AVANT_DELIBERATION",
+  rattrapageObligatoire: true,
+  bloqueCompensation: true,
+};
+
+/**
+ * Politique par défaut du profil école : comportement actuel inchangé
+ * (comptage global, seuils 2/3/5, conseil de discipline à 5).
+ */
+export const POLITIQUE_ECOLE_INGENIEUR: PolitiqueAbsences = {
+  comptage: "GLOBAL",
+  modalites: { CM: REGLE_CM, TD: REGLE_TD, TP: REGLE_TP, CC: REGLE_CC, EXAMEN: REGLE_EXAMEN },
+  justificatifsRecevables: [],
+  boursierSuspension: false,
+  autoConvocation: true,
+  seuilsGlobaux: { jaune: 2, orange: 3, rouge: 5, conseil: 5 },
+};
+
+/**
+ * Politique par défaut du profil LMD : matrice FAST / UAM, À CONFIRMER
+ * avec le règlement officiel de la faculté.
+ * CM non suivi · TD tolérance 2 (≤ 20 h) ou 3 (> 20 h), exclusion de
+ * l'épreuve au-delà (DEF) · TP tolérance 0, note 0/20 à la séance ·
+ * CC tolérance 0, note 0/20 au devoir (justificatif 48 h, neutralisable) ·
+ * EXAMEN tolérance 0, DEF immédiat, blocage des compensations,
+ * rattrapage obligatoire, justificatif avant la délibération.
+ */
+export const POLITIQUE_UNIVERSITE_LMD: PolitiqueAbsences = {
+  comptage: "PAR_ECUE",
+  modalites: { CM: REGLE_CM, TD: REGLE_TD, TP: REGLE_TP, CC: REGLE_CC, EXAMEN: REGLE_EXAMEN },
+  justificatifsRecevables: Object.keys(JUSTIFICATIFS_RECEVABLES),
+  boursierSuspension: true,
+  autoConvocation: false,
+};
+
+export function politiqueParProfil(profil: ProfilEtablissement): PolitiqueAbsences {
+  return profil === "UNIVERSITE_LMD" ? POLITIQUE_UNIVERSITE_LMD : POLITIQUE_ECOLE_INGENIEUR;
+}
+
+const SANCTIONS_VALIDES: SanctionAbsence[] = [
+  "AUCUNE",
+  "EXCLUSION_EPREUVE",
+  "NOTE_ZERO_SEANCE",
+  "ZERO_DEVOIR",
+  "DEF",
+];
+
+function entierValide(v: unknown, min: number, max: number): number | null {
+  return typeof v === "number" && Number.isInteger(v) && v >= min && v <= max ? v : null;
+}
+
+function resoudreRegleModalite(
+  base: RegleModalite,
+  brut: unknown,
+): RegleModalite {
+  if (!brut || typeof brut !== "object") return base;
+  const r = brut as Record<string, unknown>;
+  const tolerance = entierValide(r.tolerance, 0, 50);
+  const toleranceMin = entierValide(r.toleranceMin, 0, 50);
+  const toleranceMax = entierValide(r.toleranceMax, 0, 50);
+  const delai = entierValide(r.delaiJustifH, 1, 24 * 30);
+  return {
+    suivi: typeof r.suivi === "boolean" ? r.suivi : base.suivi,
+    obligatoire: typeof r.obligatoire === "boolean" ? r.obligatoire : base.obligatoire,
+    tolerance: r.tolerance === null ? null : (tolerance ?? base.tolerance),
+    toleranceMin: toleranceMin ?? base.toleranceMin,
+    toleranceMax: toleranceMax ?? base.toleranceMax,
+    regleTolerance:
+      r.regleTolerance === "VOLUME_HORAIRE" || r.regleTolerance === undefined
+        ? (r.regleTolerance as RegleModalite["regleTolerance"]) ?? base.regleTolerance
+        : base.regleTolerance,
+    sanction:
+      typeof r.sanction === "string" && (SANCTIONS_VALIDES as string[]).includes(r.sanction)
+        ? (r.sanction as SanctionAbsence)
+        : base.sanction,
+    resultatDefaillant:
+      typeof r.resultatDefaillant === "boolean" ? r.resultatDefaillant : base.resultatDefaillant,
+    delaiJustifH: r.delaiJustifH === null ? null : (delai ?? base.delaiJustifH),
+    delaiJustif:
+      r.delaiJustif === "AVANT_DELIBERATION" || r.delaiJustif === "HEURES"
+        ? r.delaiJustif
+        : base.delaiJustif,
+    neutralisable: typeof r.neutralisable === "boolean" ? r.neutralisable : base.neutralisable,
+    rattrapageObligatoire:
+      typeof r.rattrapageObligatoire === "boolean"
+        ? r.rattrapageObligatoire
+        : base.rattrapageObligatoire,
+    bloqueCompensation:
+      typeof r.bloqueCompensation === "boolean"
+        ? r.bloqueCompensation
+        : base.bloqueCompensation,
+  };
+}
+
+/**
+ * Applique une surcharge venant de la configuration (ex.
+ * `extra.politiqueAbsences` de la marque, par faculté / niveau /
+ * formation). Toute valeur illisible retombe sur le défaut du profil.
+ */
+export function resoudrePolitiqueAbsences(
+  profil: ProfilEtablissement,
+  surcharge?: unknown,
+): PolitiqueAbsences {
+  const base = politiqueParProfil(profil);
+  if (!surcharge || typeof surcharge !== "object") return base;
+  const s = surcharge as Record<string, unknown>;
+  const modSrc = (s.modalites ?? {}) as Record<string, unknown>;
+  const modalites = (Object.keys(base.modalites) as ModaliteAbsence[]).reduce(
+    (acc, m) => ({ ...acc, [m]: resoudreRegleModalite(base.modalites[m], modSrc[m]) }),
+    {} as Record<ModaliteAbsence, RegleModalite>,
+  );
+  const justificatifs = Array.isArray(s.justificatifsRecevables)
+    ? s.justificatifsRecevables.filter((v): v is string => typeof v === "string" && v in JUSTIFICATIFS_RECEVABLES)
+    : base.justificatifsRecevables;
+  return {
+    comptage: s.comptage === "GLOBAL" || s.comptage === "PAR_ECUE" ? s.comptage : base.comptage,
+    modalites,
+    justificatifsRecevables: justificatifs.length ? justificatifs : base.justificatifsRecevables,
+    boursierSuspension:
+      typeof s.boursierSuspension === "boolean" ? s.boursierSuspension : base.boursierSuspension,
+    autoConvocation:
+      typeof s.autoConvocation === "boolean" ? s.autoConvocation : base.autoConvocation,
+    seuilsGlobaux: base.seuilsGlobaux,
+  };
+}
+
+/** Politique lue depuis la marque (profil + surcharge éventuelle). */
+export function politiqueDepuisMarque(brand: {
+  profilEtablissement: ProfilEtablissement;
+  extra?: Record<string, unknown>;
+}): PolitiqueAbsences {
+  return resoudrePolitiqueAbsences(brand.profilEtablissement, brand.extra?.politiqueAbsences);
+}
+
+/* ------------------------------------------------------------------ */
+/* Tolérance par ECUE et échéance de justification                     */
+/* ------------------------------------------------------------------ */
+
+/** Informations d'une ECUE utilisées par la politique (surcharge possible). */
+export type EcueAbsenceInfo = {
+  /** Volume horaire de l'ECUE (règle TD : ≤ 20 h → tolérance min). */
+  volumeHoraireH?: number | null;
+  /** Tolérance propre à cette ECUE (prioritaire sur la règle de modalité). */
+  tolerance?: number | null;
+  /** TP éliminatoire : une absence non justifiée empêche la validation. */
+  tpEliminatoire?: boolean;
+};
+
+/**
+ * Tolérance applicable à une ECUE pour une modalité.
+ * Priorité : tolérance propre à l'ECUE, puis règle de la modalité
+ * (TD : volume horaire ≤ 20 h → toleranceMin, sinon toleranceMax ;
+ * volume inconnu → toleranceMin), puis tolérance fixe de la modalité.
+ * Null : modalité sans notion de tolérance (CM non suivi).
+ */
+export function tolerancePourEcue(
+  regle: RegleModalite,
+  ecue?: EcueAbsenceInfo,
+): number | null {
+  if (ecue && typeof ecue.tolerance === "number") return ecue.tolerance;
+  if (regle.regleTolerance === "VOLUME_HORAIRE") {
+    const min = regle.toleranceMin ?? 2;
+    const max = regle.toleranceMax ?? min;
+    const vh = ecue?.volumeHoraireH;
+    return typeof vh === "number" && vh > 20 ? max : min;
+  }
+  return regle.tolerance;
+}
+
+/** Échéance de justification (enregistrement + délai) ; null si sans objet. */
+export function echeanceJustification(
+  enregistreeLe: Date | string,
+  regle: RegleModalite,
+): Date | null {
+  if (regle.delaiJustif !== "HEURES" || regle.delaiJustifH === null) return null;
+  const d = typeof enregistreeLe === "string" ? new Date(enregistreeLe) : enregistreeLe;
+  if (Number.isNaN(d.getTime())) return null;
+  return new Date(d.getTime() + regle.delaiJustifH * 3600_000);
+}
+
+/* ------------------------------------------------------------------ */
+/* Évaluation côté serveur : compteurs par (ECUE, modalité)            */
+/* ------------------------------------------------------------------ */
+
+/** Une absence reçue du logiciel de gestion (saisie par les enseignants). */
+export type AbsenceRecue = {
+  id?: string;
+  /** Code canonique de l'ECUE (ex. MAT3011). */
+  ecueCode: string;
+  modalite: ModaliteAbsence;
+  statut: StatutAbsenceLmd;
+  /** Date d'enregistrement de l'absence (point de départ du délai). */
+  enregistreeLe: Date | string;
+};
+
+/** Compteur stocké par (étudiant, ECUE, modalité) — voir Prisma. */
+export type CompteurEcueModalite = {
+  ecueCode: string;
+  /** Code canonique du module parent (MAT3011 → MAT301). */
+  codeModule: string;
+  modalite: ModaliteAbsence;
+  /** Tolérance applicable à cette ECUE (null : sans notion de tolérance). */
+  tolerance: number | null;
+  nonJustifiees: number;
+  /** Nombre compté pour la sanction : NON_JUSTIFIEE + REFUSEE. */
+  comptees: number;
+  enAttente: number;
+  justifiees: number;
+  refusees: number;
+  /** Conséquence déclenchée dès maintenant (null : aucune). */
+  consequence: SanctionAbsence | null;
+  /** DEF posé sur l'ECUE (exclusion TD ou absence à l'examen). */
+  defaillant: boolean;
+  /** L'ECUE ne peut pas être validée (DEF, ou TP éliminatoire non justifié). */
+  bloqueValidationMatiere: boolean;
+  /** Le module parent ne peut pas être validé en session ordinaire. */
+  bloqueModule: boolean;
+  /** Toute compensation du module et du semestre est bloquée. */
+  bloqueCompensation: boolean;
+  /** Échéance la plus proche parmi les absences à justifier (null : aucune). */
+  echeanceJustif: Date | null;
+  /** Au moins une échéance dépassée sans justification (étape 2). */
+  delaiDepasse: boolean;
+  /** Niveau d'alerte de ce compteur (étape 2 : couleur de la bande). */
+  niveau: NiveauAlerte;
+};
+
+export type EvaluationAbsences = {
+  compteurs: CompteurEcueModalite[];
+  /** Codes des modules (UE) bloqués par une DEF d'une de leurs ECUE. */
+  modulesBloques: string[];
+  /** Codes des ECUE en DEF. */
+  ecuesDefaillantes: string[];
+  aDefaillant: boolean;
+  bloqueCompensationSemestre: boolean;
+};
+
+function niveauDuCompteur(
+  regle: RegleModalite,
+  tolerance: number | null,
+  comptees: number,
+  consequence: SanctionAbsence | null,
+): NiveauAlerte {
+  if (consequence !== null && consequence !== "AUCUNE") return "ROUGE";
+  // TD : compte < tolérance → JAUNE ; compte == tolérance → ORANGE.
+  if (tolerance !== null && tolerance > 0 && regle.sanction !== "AUCUNE") {
+    if (comptees >= tolerance) return "ORANGE"; // dernière absence tolérée
+    if (comptees >= 1) return "JAUNE";
+  }
+  return "VERT";
+}
+
+/**
+ * Évalue les absences reçues selon la politique LMD : comptage PAR ECUE
+ * et par modalité, jamais global. Une défaillance dans UNE matière suffit
+ * à bloquer la validation du module parent.
+ *
+ * Appelée côté serveur à l'écriture (absence ajoutée / justifiée /
+ * refusée) ; le résultat alimente les compteurs stockés
+ * `(étudiant, ECUE, modalité)` (modèle Prisma `CompteurAbsence`).
+ *
+ * - CM non suivi (suivi: false) : masqué, aucun compteur.
+ * - EN_ATTENTE ne compte pas tant que la scolarité n'a pas tranché ;
+ *   REFUSEE compte comme non justifiée ; JUSTIFIEE ne compte plus.
+ * - TD : compte > tolérance → EXCLUSION_EPREUVE + DEF + module bloqué.
+ * - TP / CC : première absence comptée → note 0 (séance / devoir) ;
+ *   TP éliminatoire : la matière ne peut pas être validée.
+ * - EXAMEN : première absence comptée → DEF, module bloqué,
+ *   compensation bloquée dans le module et le semestre.
+ */
+export function evaluerAbsences(
+  absences: AbsenceRecue[],
+  politique: PolitiqueAbsences,
+  infosEcue: Record<string, EcueAbsenceInfo> = {},
+  maintenant: Date = new Date(),
+): EvaluationAbsences {
+  const groupes = new Map<string, AbsenceRecue[]>();
+  for (const a of absences) {
+    const regle = politique.modalites[a.modalite];
+    if (!regle || !regle.suivi) continue; // CM non suivi : masqué
+    const cle = `${a.ecueCode}|${a.modalite}`;
+    const liste = groupes.get(cle) ?? [];
+    liste.push(a);
+    groupes.set(cle, liste);
+  }
+  const compteurs: CompteurEcueModalite[] = [];
+  for (const [cle, liste] of groupes) {
+    const [ecueCode, modalite] = cle.split("|") as [string, ModaliteAbsence];
+    const regle = politique.modalites[modalite];
+    const info = infosEcue[ecueCode];
+    const tolerance = tolerancePourEcue(regle, info);
+    let nonJustifiees = 0;
+    let enAttente = 0;
+    let justifiees = 0;
+    let refusees = 0;
+    let echeanceJustif: Date | null = null;
+    let delaiDepasse = false;
+    for (const a of liste) {
+      if (a.statut === "JUSTIFIEE") justifiees++;
+      else if (a.statut === "EN_ATTENTE") enAttente++;
+      else if (a.statut === "REFUSEE") refusees++;
+      else nonJustifiees++;
+      if (a.statut === "NON_JUSTIFIEE" || a.statut === "EN_ATTENTE") {
+        const ech = echeanceJustification(a.enregistreeLe, regle);
+        if (ech) {
+          if (!echeanceJustif || ech < echeanceJustif) echeanceJustif = ech;
+          if (ech.getTime() < maintenant.getTime()) delaiDepasse = true;
+        }
+      }
+    }
+    const comptees = nonJustifiees + refusees;
+    let consequence: SanctionAbsence | null = null;
+    if (comptees > 0 && regle.sanction !== "AUCUNE") {
+      if (tolerance === null || comptees > tolerance) consequence = regle.sanction;
+    }
+    const defaillant = regle.resultatDefaillant && consequence !== null;
+    const bloqueValidationMatiere =
+      defaillant || (modalite === "TP" && consequence === "NOTE_ZERO_SEANCE" && info?.tpEliminatoire === true);
+    const bloqueModule = defaillant;
+    compteurs.push({
+      ecueCode,
+      codeModule: codeModuleDe(ecueCode) ?? ecueCode,
+      modalite,
+      tolerance,
+      nonJustifiees,
+      comptees,
+      enAttente,
+      justifiees,
+      refusees,
+      consequence,
+      defaillant,
+      bloqueValidationMatiere,
+      bloqueModule,
+      bloqueCompensation: defaillant && regle.bloqueCompensation === true,
+      echeanceJustif,
+      delaiDepasse,
+      niveau: niveauDuCompteur(regle, tolerance, comptees, consequence),
+    });
+  }
+  const comp = (c: CompteurEcueModalite) => c;
+  void comp;
+  const modulesBloques = [...new Set(compteurs.filter((c) => c.bloqueModule).map((c) => c.codeModule))];
+  const ecuesDefaillantes = compteurs.filter((c) => c.defaillant).map((c) => c.ecueCode);
+  return {
+    compteurs,
+    modulesBloques,
+    ecuesDefaillantes,
+    aDefaillant: ecuesDefaillantes.length > 0,
+    bloqueCompensationSemestre: compteurs.some((c) => c.bloqueCompensation),
+  };
 }

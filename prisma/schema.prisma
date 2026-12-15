@@ -33,6 +33,7 @@ model Student {
   requests         DocumentRequest[]
   notifications    Notification[]
   absences         Absence[]
+  compteursAbsence CompteurAbsence[]
   convocations     Convocation[]
   sanctions        Sanction[]
   announcementReads AnnouncementRead[]
@@ -175,19 +176,30 @@ model Notification {
 }
 
 model Absence {
-  id        String    @id @default(cuid())
-  studentId String
-  courseCode String?
-  date      DateTime
-  start     String
-  end       String
-  kind      String
-  justified Boolean   @default(false)
-  pending   Boolean   @default(false)
-  reason    String?
-  student   Student   @relation(fields: [studentId], references: [id])
+  id            String    @id @default(cuid())
+  studentId     String
+  courseCode    String?
+  /** LMD : code canonique de l'ECUE (ex. MAT3011) ; null = profil école. */
+  ecueCode      String?
+  /** LMD : modalité CM | TD | TP | CC | EXAMEN ; null = profil école. */
+  modalite      String?
+  /** LMD : NON_JUSTIFIEE | EN_ATTENTE | JUSTIFIEE | REFUSEE ; null = école. */
+  statutLmd     String?
+  /** LMD : date d'enregistrement (point de départ du délai). */
+  enregistreeLe DateTime?
+  /** LMD : code du justificatif déposé (voir JUSTIFICATIFS_RECEVABLES). */
+  justificatifCode String?
+  date          DateTime
+  start         String
+  end           String
+  kind          String
+  justified     Boolean   @default(false)
+  pending       Boolean   @default(false)
+  reason        String?
+  student       Student   @relation(fields: [studentId], references: [id])
 
   @@index([studentId, date])
+  @@index([studentId, ecueCode, modalite])
 }
 
 model Convocation {
@@ -283,5 +295,47 @@ model ClassementValide {
   valideLe   DateTime @default(now())
 
   @@id([campagneId, etudiantId, version])
+}
+
+/**
+ * Compteurs d'absences PRÉCALCULÉS côté serveur, par (étudiant, ECUE,
+ * modalité) — jamais recalculés à l'affichage (prompt 2/2, étape 1).
+ * Mis à jour à chaque écriture (absence ajoutée / justifiée / refusée)
+ * par l'évaluation de la politique d'absences LMD. Le profil école
+ * n'écrit pas dans cette table (comptage global inchangé).
+ */
+model CompteurAbsence {
+  id        String   @id @default(cuid())
+  studentId String
+  /** Code canonique de l'ECUE (ex. MAT3011). */
+  ecueCode  String
+  /** Code canonique du module parent (MAT3011 → MAT301). */
+  codeModule String
+  /** CM | TD | TP | CC | EXAMEN. */
+  modalite  String
+  /** Tolérance applicable à cette ECUE (null : sans notion). */
+  tolerance Int?
+  nonJustifiees Int @default(0)
+  /** NON_JUSTIFIEE + REFUSEE. */
+  comptees  Int @default(0)
+  enAttente Int @default(0)
+  justifiees Int @default(0)
+  refusees  Int @default(0)
+  /** EXCLUSION_EPREUVE | NOTE_ZERO_SEANCE | ZERO_DEVOIR | DEF ; null : aucune. */
+  consequence String?
+  defaillant Boolean @default(false)
+  bloqueValidationMatiere Boolean @default(false)
+  bloqueModule Boolean @default(false)
+  bloqueCompensation Boolean @default(false)
+  /** Échéance de justification la plus proche (serveur). */
+  echeanceJustif DateTime?
+  delaiDepasse Boolean @default(false)
+  /** VERT | JAUNE | ORANGE | ROUGE. */
+  niveau    String   @default("VERT")
+  majLe     DateTime @default(now())
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, ecueCode, modalite])
+  @@index([studentId, ecueCode])
 }
 
