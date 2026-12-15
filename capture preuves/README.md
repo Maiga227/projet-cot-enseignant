@@ -1454,3 +1454,128 @@ Deux fichiers : `src/lib/teacher-assignments.ts` et
 - Aucune fusion du code enseignant sur `main` n'a ete faite par le
   verificateur ; le correctif est pousse en avance rapide sur
   `feat/teacher-space-foundations` (`603e686c`).
+
+---
+
+## 15. Correctifs : matricule seul, titre avant le nom, tableaux (9e passe)
+
+### 15.1 Demandes notifiees par l'utilisateur
+
+1. Dans « Informations du compte », retirer faculte et departement
+   (ils iront au profil, plus tard), retirer aussi l'adresse
+   professionnelle : garder seulement le matricule.
+2. « Bonjour Moussa Garba » doit etre suivi du titre de
+   l'enseignant apres la virgule : docteur, professeur, professeur
+   maitre de conference, professeur agrege, tous les titres. Un
+   enseignant doit etre precede de son titre.
+3. Liste « Mes enseignements » : modalite TD/CM dans un cercle
+   (arriere-plan) : pas la peine ; mettre la modalite en gras,
+   seulement la modalite. Centrer le contenu des en-tetes.
+   Colonne matiere/module : seulement le nom de la matiere
+   (suites et series, integrales generalisees), pas « enseignant
+   TD / enseignant CM » ; colonne trop large, l'adapter au contenu.
+   Groupe : a l'interieur, pas la peine d'ecrire encore « groupe » ;
+   si le code est MPI 2, mettre MPI 2. Les ecritures de la colonne
+   groupe debordent dans la colonne d'a cote : ajuster les colonnes.
+   « Etudes » est vague : mettre « Effectif » (effectif des
+   etudiants, le nombre) dans l'en-tete. Selecteur des modalites
+   en toutes lettres : CM = cours magistral, TD = travaux
+   diriges, TP = travaux pratiques.
+4. Detail de groupe (action ouvrir) : tableau tres mal fait, les
+   informations ne sont pas sur la meme ligne, un matricule est
+   tombe en bas. Prendre une photo pour visualiser.
+
+### 15.2 Causes mesurees avant correctif (navigateur, 576 px)
+
+- **Liste** : modalite dans `<span class="badge badge-grey">`
+  (le « cercle » signale) ; en-tete Matiere en `.col-module`, donc
+  alignee a gauche ; sous le nom de matiere, la responsabilite
+  affichee (« ENSEIGNANT TD ») ; groupe affiche « Groupe MPI-2 »
+  dans une colonne de 73 px (17 %), trop etroite pour le texte
+  sans retour a la ligne ; en-tete « Etud./Etudiants » ; selecteur
+  « CM / TD / TP ». Capture du defaut :
+  `35bis-defaut-liste-enseignements-576.png`.
+- **Detail de groupe** : la cellule matricule, sans `.col-module`,
+  est en `vertical-align: middle`, alors que nom, prenom et
+  formation (`.col-module`) sont en `vertical-align: top` : le
+  matricule est centre verticalement et « tombe » sous les autres
+  cellules de la ligne. Capture du defaut :
+  `36bis-defaut-detail-groupe-576.png`.
+
+### 15.3 Correctif applique (`0ade6fa4`, branche `feat/teacher-space-foundations`)
+
+Trois fichiers enseignants : `src/app/enseignant/page.tsx`,
+`src/app/enseignant/enseignements/teacher-tables.tsx`,
+`src/app/enseignant/enseignements/teacher-tables.module.css`.
+
+- **Accueil** : « Informations du compte » ne contient plus que la
+  ligne Matricule. L'adresse professionnelle, la faculte et le
+  departement de la 8e passe sont retires de cet ecran. Le
+  rattachement faculte + departement reste dans le tiroir et la
+  barre laterale (8e passe, inchange) ; le profil enseignant
+  n'existe pas encore : rien n'est ajoute ailleurs.
+- **Titre avant le nom** : « Bonjour, {titre} {prenom} {nom} »,
+  titre lu depuis `roleCode` quand il est connu (PROFESSEUR_AGREGE
+  → Professeur agrege, PROFESSEUR → Professeur,
+  MAITRE_DE_CONFERENCE → Maitre de conference,
+  DOCTEUR_MAITRE_DE_CONFERENCE → Docteur, maitre de conference,
+  DOCTEUR → Docteur, ASSISTANT → Assistant, CHARGE_DE_COURS →
+  Charge de cours). Le modele `Teacher` n'a aucun champ titre :
+  pour les comptes de demonstration (`roleCode=ENSEIGNANT`), aucun
+  titre n'est invente et le nom reste seul (« Bonjour, Moussa
+  Garba »). Le vrai titre viendra de la plateforme centrale.
+- **Liste des enseignements** :
+  - modalite en gras (`font-bold`), badge/cercle retire ;
+  - tous les en-tetes centres, y compris Matiere (plus de
+    `.col-module` sur l'en-tete) ;
+  - colonne Matiere : seulement le nom de la matiere ; colonne
+    resserree (26 % mobile, 28 % a 768 px et plus) ;
+  - Groupe : code seul, prefixe « Groupe » retire (« MPI-2 ») ;
+    colonne elargie (26 % mobile, 16 % a 768 px) pour ne plus
+    deborder ;
+  - en-tete « Etudiants » remplace par « Effectif » (mobile et
+    ordinateur) ;
+  - selecteur : « Cours magistral », « Travaux diriges »,
+    « Travaux pratiques » en toutes lettres.
+- **Detail de groupe** : toutes les cellules du corps alignees en
+  haut (`vertical-align: top` force dans le CSS enseignant, cellule
+  matricule passee en `.col-module`) ; en-tetes centres.
+
+### 15.4 Preuves apres correctif (navigateur, 576 px)
+
+- **Accueil** : « Bonjour, Moussa Garba » (blanc, hero bleu de la
+  7e passe conserve) ; « Informations du compte » = une seule ligne
+  Matricule ENS-DEMO-001. Capture :
+  `37-accueil-titre-matricule-seul-576.png`.
+- **Liste** : options « Toutes les modalites / Cours magistral /
+  Travaux diriges / Travaux pratiques » ; modalites TD/CM en gras
+  sans badge ; lignes « TD · MAT3011 · Suites et series · MPI-2 ·
+  1 » et « CM · MAT3012 · Integrales generalisees · MPI-2 · 1 » ;
+  en-tetes tous centres (Modalite, Code, Matiere, Groupe,
+  Effectif, Action), Effectif remplace Etudiants. Capture :
+  `38-liste-modalites-gras-effectif-576.png`.
+- **Detail de groupe** : toutes les cellules en
+  `vertical-align: top` a la meme ordonnee (y = 294 px pour
+  matricule, nom, prenom, formation) : plus de matricule « tombe
+  en bas ». Capture : `39-detail-groupe-aligne-haut-576.png`.
+- **Tests** : `npm test` 96/96, `npx tsc --noEmit` exit 0,
+  `npm run build` exit 0.
+
+### 15.5 Reste a confirmer / limites
+
+- **Titre affiche** : aucun compte de demonstration n'a de titre
+  academique connu (`roleCode=ENSEIGNANT`) : le correctif ajoute
+  la place du titre (« Bonjour, {titre} {nom} ») et lit les
+  titres connus, mais il n'a pas ete vu avec un titre a l'ecran.
+  A confirmer quand la vraie donnee (plateforme centrale, ou un
+  compte avec `roleCode=PROFESSEUR...`) sera fournie. Aucun titre
+  n'est invente en attendant.
+- Le profil enseignant n'existe pas encore : faculte et
+  departement ne sont donc affiches que dans le tiroir et la
+  barre laterale (8e passe). Ils devront aller au profil quand
+  il sera cree.
+- Relecture et re-verification a 1280 px et 375 px par l'equipe
+  dev avant validation definitive. Aucune fusion du code
+  enseignant sur `main` n'a ete faite par le verificateur ; le
+  correctif est pousse en avance rapide sur
+  `feat/teacher-space-foundations` (`0ade6fa4`).
