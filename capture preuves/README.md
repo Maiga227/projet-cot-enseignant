@@ -1183,3 +1183,97 @@ lot, puis re-vérifier sur navigateur à 1280 px et 375 px avant
 toute validation définitive. La réserve §10.4.1 (déconnexion
 inaccessible à 375 px) est levée par le nouveau panneau, sous
 réserve de cette re-vérification.
+
+---
+
+## 12. Correctif tiroir : traits, icone de deconnexion, rattachement (6e passe)
+
+### 12.1 Demande notifiee par l'utilisateur
+
+1. Barre laterale ouverte par le menu hamburger : cote etudiant, il y a
+   un trait fin qui separe la tete (logo, nom de l'application, nom de
+   l'etablissement, ligne de rattachement) des options, et un trait fin
+   en bas qui separe les options de la deconnexion. Au niveau de la
+   deconnexion aussi, il faut mettre l'icone. Pour les autres icones
+   enseignant, on les mettra apres : il faut regler ca d'abord.
+2. Toujours au meme endroit : cote etudiant, juste apres « Universite
+   Abdou Moumouni », il y a « FAST • Licence 2 » qui decrit
+   l'emplacement de l'etudiant. Pour l'enseignant, sous « Espace
+   enseignant », il faut mettre en bas le departement auquel il
+   appartient, la faculte, le departement auquel il appartient. Il
+   faut que ca soit tres clair a ce niveau-la.
+
+### 12.2 Cause
+
+- Le tiroir enseignant (correctif de la 5e passe) avait bien le trait
+  du bas au-dessus de la deconnexion, mais il manquait le trait fin
+  sous le bloc du haut, entre la ligne de rattachement et les options.
+  Le patron etudiant `NavList` a ces deux traits : un trait sous la
+  ligne de rattachement (`mx-5 mt-4 h-px bg-white/20`) et un trait
+  au-dessus de la deconnexion.
+- La deconnexion etait du texte seul, sans icone, des deux cotes :
+  tiroir mobile et barre laterale sur ordinateur.
+- Aucune ligne de rattachement n'existait cote enseignant : le modele
+  `Teacher` ne porte ni faculte, ni departement, ni parcours. Cote
+  etudiant, la ligne vient de `student.program` + `student.level`
+  derives par `structureEtudiant` + `vocabulaire.enteteMenu`.
+
+### 12.3 Correctif applique (`1745a4b5`, branche `feat/teacher-space-foundations`)
+
+Trois fichiers, aucun fichier etudiant touche :
+
+- `src/app/enseignant/teacher-mobile-menu.tsx` — trait fin ajoute sous
+  « Espace enseignant » + rattachement ; deconnexion avec icone
+  `IconeDeconnexion` (22 px, la meme que cote etudiant). Les autres
+  icones du menu ne sont pas mises, comme demande.
+- `src/app/enseignant/teacher-app-shell.tsx` — meme ligne de
+  rattachement et meme icone de deconnexion dans la barre laterale
+  sur ordinateur ; le trait du haut et le trait du bas existaient deja
+  dans la barre laterale.
+- `src/lib/teacher-assignments.ts` — nouvelle lecture serveur
+  `getTeacherAffiliationLabel(teacherId, profil, brandStructure)` :
+  groupes des affectations actives de l'enseignant (`ASSIGNMENT_READ`
+  requis, comme `getTeacherAssignments`), programmes des etudiants
+  inscrits de ces groupes, derivation par la meme fonction que
+  l'etudiant (`structureEtudiant`), format « faculte • niveau •
+  (parcours) ». La configuration de marque `extra.structure`, quand
+  elle est fournie, reste prioritaire comme cote etudiant. Aucun
+  libelle en dur. Si rien n'est connu, la fonction renvoie `null` et
+  la ligne ne s'affiche pas, sans casser le menu.
+
+### 12.4 Preuves apres correctif (navigateur)
+
+- **Tiroir mobile, 576 x 572 px, ENS-DEMO-002** : panneau 320 x 572 px,
+  paragraphes dans l'ordre « U-connect » · « Universite Abdou
+  Moumouni » · « Espace enseignant » · « FAST • Licence 2 • (MPI) »,
+  2 traits fins de 1 px trouves dans le panneau (un sous le bloc du
+  haut, un au-dessus de la deconnexion), icone de deconnexion
+  presente (SVG 22 px, `viewBox 0 0 24 24`), texte « Deconnexion ».
+  Capture : `26-tiroir-enseignant-traits-rattachement-576.png`.
+- **Barre laterale sur ordinateur, 1280 x 900 px, ENS-DEMO-002** :
+  barre de 288 x 900 px, memes 4 paragraphes dans le meme ordre,
+  2 traits fins, icone de deconnexion 22 px. Capture :
+  `27-barre-laterale-enseignant-1280.png`.
+- **Tiroir mobile, 576 x 572 px, ENS-DEMO-001** (apres deconnexion et
+  reconnexion au navigateur) : accueil « Bonjour, Moussa Garba »,
+  panneau 320 x 572 px, memes paragraphes, 2 traits fins, icone de
+  deconnexion presente. Capture :
+  `28-tiroir-ens001-rattachement-576.png`.
+- **Tests** : `npm test` 96/96, `npx tsc --noEmit` exit 0,
+  `npm run build` exit 0 (routes `/enseignant*` presentes).
+- **Non-regression** : seuls les 3 fichiers enseignants ci-dessus sont
+  touches ; aucun fichier etudiant n'est modifie.
+
+### 12.5 Reste a confirmer
+
+- La ligne de rattachement est deduite des groupes affectes. Pour un
+  enseignant rattache a plusieurs facultes ou departements, la vraie
+  donnee devra venir de la plateforme centrale (champ faculte /
+  departement de l'enseignant), a brancher dans
+  `getTeacherAffiliationLabel` sans changer l'affichage.
+- Les autres icones du menu enseignant restent a mettre plus tard,
+  comme demande.
+- Relecture et re-verification a 1280 px et 375 px par l'equipe dev
+  avant validation definitive. Aucune fusion du code enseignant sur
+  `main` n'a ete faite par le verificateur ; le correctif est pousse
+  en avance rapide sur `feat/teacher-space-foundations` (`1745a4b5`).
