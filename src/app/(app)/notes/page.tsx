@@ -71,7 +71,7 @@ export default async function NotesPage({
         <NotesView grades={grades} year={year} semester={semester} />
       )}
 
-      <div className="page-foot notes-foot">
+      <div className="page-foot notes-foot notes-foot-res">
         <p className="text-[0.75rem]">
           Moyenne du semestre :{" "}
           <strong className="text-[0.8125rem] text-[#16202b]">
@@ -84,10 +84,15 @@ export default async function NotesPage({
         </p>
       </div>
 
-      <p className="page-foot px-4 pb-2 pt-2 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
+      <p className="page-foot notes-note-m px-4 pb-2 pt-2 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
         Note finale = 40 % CC + 20 % TP + 40 % examen (session la plus favorable). La note du jury
         peut valider un module par compensation. Ord. = session ordinaire · Rat. = rattrapage. Les
         données officielles restent celles de la scolarité.
+      </p>
+      <p className="page-foot notes-note-d text-[0.75rem] leading-relaxed text-[#8d9aa8]">
+        Note finale = 40 % CC + 20 % TP + 40 % examen (session la plus favorable). VO : validé en
+        session ordinaire · VRAT : validé au rattrapage · NV : non validé. La note du jury peut
+        valider un module par compensation. Les données officielles restent celles de la scolarité.
       </p>
     </div>
   );

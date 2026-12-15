@@ -182,6 +182,43 @@ export function EmploiDuTempsView({
 
   const selectedWeekObj = WEEKS.find((w) => w.value === selectedWeek);
 
+  // Horaire d'une séance : affiché dans la cellule Jour sur mobile et dans
+  // la colonne Heure à partir de 768 px (mêmes classes, même rendu).
+  const renderTime = (s: SlotView) => {
+    const cancelled = s.cancelled;
+    const modified = s.modified;
+    const oldDayLabel = s.oldDay !== null ? (DAYS_SHORT[s.oldDay - 1] ?? "") : null;
+    return (
+      <>
+        {modified && s.oldStart && s.oldEnd && s.oldDay !== null ? (
+          <>
+            <span className="block font-bold text-[#92400E] tabular-nums">
+              {s.start} - {s.end}
+            </span>
+            <span className="edt-time-old block text-[0.625rem] line-through text-[#6B7280] tabular-nums">
+              {oldDayLabel} {s.oldStart} - {s.oldEnd}
+            </span>
+          </>
+        ) : modified && s.oldStart && s.oldEnd ? (
+          <>
+            <span className="block font-bold text-[#92400E] tabular-nums">
+              {s.start} - {s.end}
+            </span>
+            <span className="edt-time-old block text-[0.625rem] line-through text-[#6B7280] tabular-nums">
+              {s.oldStart} - {s.oldEnd}
+            </span>
+          </>
+        ) : (
+          <span
+            className={`edt-time-text block tabular-nums ${cancelled ? "line-through text-[#6B7280]" : "text-[#4B5563]"}`}
+          >
+            {s.start} - {s.end}
+          </span>
+        )}
+      </>
+    );
+  };
+
   return (
     <div className="page bg-white">
       {/* En-tête */}
@@ -329,17 +366,21 @@ export function EmploiDuTempsView({
         </div>
       ) : (
         <TableScroller
-          cols={["29%", "38%", "13%", "20%"]}
+          cols={["29%", "0px", "38%", "13%", "20%"]}
           tableClassName="notes-table edt-sched"
           tableStyle={{ fontSize: "clamp(0.6875rem, 3vw, 0.8125rem)" }}
           ariaLabel="Séances de la semaine"
-          className="border-y border-[var(--border)]"
+          className="border-y border-[var(--border)] edt-cols"
           head={
             <tr>
-              <th className="col-module" scope="col" style={{ textAlign: "left" }}>
-                Jour &amp; Heure
+              <th className="col-module col-jour" scope="col" style={{ textAlign: "left" }}>
+                <span className="lbl-s">Jour &amp; Heure</span>
+                <span className="lbl-l">Jour</span>
               </th>
-              <th scope="col" style={{ textAlign: "center" }}>
+              <th className="col-heure" scope="col">
+                Heure
+              </th>
+              <th className="col-matiere" scope="col" style={{ textAlign: "center" }}>
                 Matière
               </th>
               <th scope="col">Type</th>
@@ -351,8 +392,6 @@ export function EmploiDuTempsView({
                 const cancelled = s.cancelled;
                 const modified = s.modified;
                 const dayLabel = DAYS_SHORT[s.day - 1] ?? "";
-                const oldDayLabel =
-                  s.oldDay !== null ? (DAYS_SHORT[s.oldDay - 1] ?? "") : null;
 
                 return (
                   <tr
@@ -364,7 +403,7 @@ export function EmploiDuTempsView({
                     }}
                   >
                     <td
-                      className="col-module"
+                      className="col-module col-jour"
                       style={{ textAlign: "left", verticalAlign: "middle" }}
                     >
                       <span
@@ -372,34 +411,16 @@ export function EmploiDuTempsView({
                       >
                         {dayLabel}
                       </span>
-                      {modified && s.oldStart && s.oldEnd && s.oldDay !== null ? (
-                        <>
-                          <span className="block font-bold text-[#92400E] tabular-nums">
-                            {s.start} - {s.end}
-                          </span>
-                          <span className="block text-[0.625rem] line-through text-[#6B7280] tabular-nums">
-                            {oldDayLabel} {s.oldStart} - {s.oldEnd}
-                          </span>
-                        </>
-                      ) : modified && s.oldStart && s.oldEnd ? (
-                        <>
-                          <span className="block font-bold text-[#92400E] tabular-nums">
-                            {s.start} - {s.end}
-                          </span>
-                          <span className="block text-[0.625rem] line-through text-[#6B7280] tabular-nums">
-                            {s.oldStart} - {s.oldEnd}
-                          </span>
-                        </>
-                      ) : (
-                        <span
-                          className={`block tabular-nums ${cancelled ? "line-through text-[#6B7280]" : "text-[#4B5563]"}`}
-                          style={{ fontSize: "0.7rem" }}
-                        >
-                          {s.start} - {s.end}
-                        </span>
-                      )}
+                      <span className="edt-time-m">{renderTime(s)}</span>
                     </td>
                     <td
+                      className="col-heure"
+                      style={{ textAlign: "left", verticalAlign: "middle" }}
+                    >
+                      {renderTime(s)}
+                    </td>
+                    <td
+                      className="col-matiere"
                       style={{
                         textAlign: "left",
                         verticalAlign: "middle",
@@ -467,7 +488,7 @@ export function EmploiDuTempsView({
       )}
 
       {/* Barre de résumé */}
-      <div className="page-foot notes-foot flex items-baseline justify-between gap-3 flex-wrap">
+      <div className="page-foot notes-foot edt-foot flex items-baseline justify-between gap-3 flex-wrap">
         <p className="text-[0.75rem]">
           Total :{" "}
           <strong className="text-[0.8125rem] text-[#16202b]">

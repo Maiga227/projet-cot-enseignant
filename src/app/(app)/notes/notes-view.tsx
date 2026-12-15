@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from "react";
 import { type GradeView, type CourseStats, type StatsMetric } from "@/lib/adapter";
 import { courseStatsAction } from "@/app/actions";
 import { TableScroller } from "@/components/table-scroller";
@@ -14,7 +14,9 @@ const METRIC_LABEL: Record<StatsMetric, string> = {
   retake: "Rattrapage",
 };
 
-const COLS = ["27%", "9%", "9%", "10%", "10%", "10%", "12%", "13%"];
+// Mobile : Code + Matière dans une seule colonne (col-matiere masquée).
+// Tablette et ordinateur : colonnes séparées (largeurs dans globals.css).
+const COLS = ["27%", "0px", "9%", "9%", "10%", "10%", "10%", "12%", "13%"];
 
 function note(value: number | null, digits: number, published: boolean): string {
   if (value === null) return published ? "—" : "…";
@@ -97,49 +99,82 @@ export function NotesView({
         cols={COLS}
         tableClassName="notes-table"
         ariaLabel="Notes par matière"
-        className="border-y border-[var(--border)]"
+        className="border-y border-[var(--border)] notes-cols"
         head={
           <tr>
-            <th className="col-module" scope="col">
+            <th className="col-module col-code" scope="col">
               <span className="block">Code</span>
-              <span className="block">Matière</span>
+              <span className="block col-code-mat">Matière</span>
             </th>
-            <th className="num col-cc" scope="col">CC</th>
-            <th className="num col-tp" scope="col">TP</th>
-            <th className="num col-exam" scope="col">Ord.</th>
-            <th className="num col-retake" scope="col">Rat.</th>
-            <th className="num col-jury" scope="col">Jury</th>
-            <th className="col-final" scope="col">Finale</th>
+            <th className="col-module col-matiere" scope="col">
+              <span className="col-matiere-txt">Matière</span>
+            </th>
+            <th className="num col-cc" scope="col">
+              <span className="lbl-s">CC</span>
+              <span className="lbl-l">Contrôle continu</span>
+            </th>
+            <th className="num col-tp" scope="col">
+              TP
+            </th>
+            <th className="num col-exam" scope="col">
+              <span className="lbl-s">Ord.</span>
+              <span className="lbl-l">Ordinaire</span>
+            </th>
+            <th className="num col-retake" scope="col">
+              <span className="lbl-s">Rat.</span>
+              <span className="lbl-l">Rattrapage</span>
+            </th>
+            <th className="num col-jury" scope="col">
+              Jury
+            </th>
+            <th className="col-final" scope="col">
+              <span className="lbl-s">Finale</span>
+              <span className="lbl-l">Note finale</span>
+            </th>
             <th className="col-status" scope="col" aria-label="Décision" title="Décision">
-              Déc.
+              <span className="lbl-s">Déc.</span>
+              <span className="lbl-l">Décision</span>
             </th>
           </tr>
         }
       >
         {grades.map((g) => {
           const published = g.published;
+          const moduleClickable = !published || g.final !== null;
+          const openModule = () => {
+            if (moduleClickable) openPopover(g.courseCode, "final");
+          };
+          const onModuleKey = (e: ReactKeyboardEvent<HTMLTableCellElement>) => {
+            if (moduleClickable && (e.key === "Enter" || e.key === " ")) {
+              e.preventDefault();
+              openPopover(g.courseCode, "final");
+            }
+          };
+          const title = g.courseTitle.replace(/Thermodynamique/g, "Thermo\u00ADdynamique");
           return (
             <tr key={g.id}>
               <td
-                className={`col-module ${!published || g.final !== null ? cellClass : ""}`}
-                onClick={() => {
-                  if (!published || g.final !== null) openPopover(g.courseCode, "final");
-                }}
-                role={!published || g.final !== null ? "button" : undefined}
-                tabIndex={!published || g.final !== null ? 0 : undefined}
-                onKeyDown={(e) => {
-                  if ((!published || g.final !== null) && (e.key === "Enter" || e.key === " ")) {
-                    e.preventDefault();
-                    openPopover(g.courseCode, "final");
-                  }
-                }}
+                className={`col-module col-code ${moduleClickable ? cellClass : ""}`}
+                onClick={openModule}
+                role={moduleClickable ? "button" : undefined}
+                tabIndex={moduleClickable ? 0 : undefined}
+                onKeyDown={onModuleKey}
               >
                 <span className="block text-[0.6875rem] font-bold leading-tight text-[#16202b]">
                   {g.courseCode}
                 </span>
-                <span className="course-title mt-1 block leading-snug text-[#26313d]">
-                  {g.courseTitle.replace(/Thermodynamique/g, "Thermo\u00ADdynamique")}
+                <span className="course-title course-title-m mt-1 block leading-snug text-[#26313d]">
+                  {title}
                 </span>
+              </td>
+              <td
+                className={`col-module col-matiere ${moduleClickable ? cellClass : ""}`}
+                onClick={openModule}
+                role={moduleClickable ? "button" : undefined}
+                tabIndex={moduleClickable ? 0 : undefined}
+                onKeyDown={onModuleKey}
+              >
+                <span className="course-title block leading-snug text-[#26313d]">{title}</span>
               </td>
               <td
                 className={`num ${!published || g.cc !== null ? cellClass : ""}`}
@@ -233,7 +268,7 @@ export function NotesView({
       </TableScroller>
 
       <p
-        className="page-foot px-2 py-1.5 text-center text-[0.625rem] leading-snug text-[#5f7083]"
+        className="page-foot notes-legend-m px-2 py-1.5 text-center text-[0.625rem] leading-snug text-[#5f7083]"
         aria-label="Légende des statuts"
       >
         <span style={{ color: "#166534", fontWeight: 700 }}>VO</span> = validé en session ordinaire ·{" "}

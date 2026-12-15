@@ -682,20 +682,14 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   padding-right: 8px;
 }
 
-.edt-sched thead th:nth-child(2) {
+.edt-sched thead th.col-matiere {
   padding-left: 10px;
   padding-right: 10px;
-}
-
-.edt-sched tbody td:nth-child(2) {
-  padding: 0 10px;
-}
-
-.edt-sched thead th:nth-child(2) {
   text-align: center;
 }
 
-.edt-sched tbody td:nth-child(2) {
+.edt-sched tbody td.col-matiere {
+  padding: 0 10px;
   text-align: left;
 }
 
@@ -1655,5 +1649,196 @@ th.entete-v {
   }
   .dash-card-sub {
     font-size: 0.9375rem;
+  }
+}
+
+/* =====================================================================
+   RESPONSIVE — ÉTAPE 5 : NOTES & RÉSULTATS, EMPLOI DU TEMPS
+   Mobile < 768 px : aucun changement. Tablette et ordinateur : dans Notes,
+   Code et Matière deviennent deux colonnes séparées (9 % / 24 %) avec
+   libellés longs et pied de synthèse ; dans l'emploi du temps, Jour et
+   Heure deviennent deux colonnes séparées (Jour, Heure, Matière, Type,
+   Salle). La légende des sigles passe dans la note du bas.
+   ===================================================================== */
+
+/* Libellés courts (mobile) / longs (tablette et ordinateur). */
+.lbl-l {
+  display: none;
+}
+
+/* Colonnes ajoutées : présentes dans le tableau (largeur 0 % sur mobile
+   par le colgroup) mais invisibles tant qu'elles ne sont pas séparées.
+   Elles restent des cellules pour ne pas décaler les colonnes mobiles. */
+.notes-cols .col-matiere,
+.edt-cols .col-heure {
+  padding: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.notes-cols .col-matiere > *,
+.edt-cols .col-heure > * {
+  display: none;
+}
+
+/* Sur mobile, l'heure reste dans la cellule Jour. */
+.edt-time-m {
+  display: contents;
+}
+
+.edt-time-text {
+  font-size: 0.7rem;
+}
+
+/* Notes : légende des sigles mobile et note complète ordinateur. */
+.notes-note-d {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .lbl-s {
+    display: none;
+  }
+  .lbl-l {
+    display: inline;
+  }
+
+  /* ---- Notes & Résultats ---- */
+  .notes-cols col:nth-child(1) {
+    width: 9% !important;
+  }
+  .notes-cols col:nth-child(2) {
+    width: 24% !important;
+  }
+  .notes-cols col:nth-child(3) {
+    width: 10% !important;
+  }
+  .notes-cols col:nth-child(4) {
+    width: 7% !important;
+  }
+  .notes-cols col:nth-child(5) {
+    width: 10% !important;
+  }
+  .notes-cols col:nth-child(6) {
+    width: 10% !important;
+  }
+  .notes-cols col:nth-child(7) {
+    width: 7% !important;
+  }
+  .notes-cols col:nth-child(8) {
+    width: 11% !important;
+  }
+  .notes-cols col:nth-child(9) {
+    width: 12% !important;
+  }
+
+  .notes-cols .col-matiere,
+  .edt-cols .col-heure {
+    visibility: visible;
+    overflow: visible;
+  }
+  .notes-cols .col-matiere > *,
+  .edt-cols .col-heure > * {
+    display: block;
+  }
+  .notes-cols thead .col-matiere > .col-matiere-txt {
+    display: inline;
+  }
+  .notes-cols .col-code .col-code-mat,
+  .notes-cols .col-code .course-title-m {
+    display: none;
+  }
+  .page .notes-cols thead th {
+    white-space: normal;
+    line-height: 1.25;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  .page .notes-cols thead th.num {
+    white-space: normal;
+  }
+  .notes-cols thead .col-matiere {
+    text-align: left;
+    padding-left: 12px;
+    padding-right: 10px;
+    box-shadow: inset 1px 0 0 rgba(22, 45, 75, 0.16);
+  }
+  .page .notes-cols tbody .col-code {
+    vertical-align: middle;
+  }
+  .page .notes-cols tbody .col-matiere {
+    vertical-align: middle;
+    padding-left: 12px;
+    padding-right: 10px;
+    box-shadow: inset 1px 0 0 rgba(22, 45, 75, 0.09);
+  }
+
+  /* Pied des notes et de l'emploi du temps : lisibilité ordinateur. */
+  .page .notes-foot-res,
+  .page .edt-foot {
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+  }
+  .page .notes-foot-res p,
+  .page .edt-foot p {
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+  .page .notes-foot-res strong,
+  .page .edt-foot strong {
+    font-size: 0.9375rem;
+  }
+
+  /* Légende des sigles : masquée en haut, intégrée à la note du bas. */
+  .notes-legend-m,
+  .notes-note-m {
+    display: none;
+  }
+  .page .notes-note-d {
+    display: block;
+    padding-top: 8px;
+    padding-bottom: 10px;
+    font-size: 0.75rem;
+    line-height: 1.55;
+  }
+
+  /* ---- Emploi du temps ---- */
+  .edt-cols col:nth-child(1) {
+    width: 11% !important;
+  }
+  .edt-cols col:nth-child(2) {
+    width: 14% !important;
+  }
+  .edt-cols col:nth-child(3) {
+    width: 42% !important;
+  }
+  .edt-cols col:nth-child(4) {
+    width: 12% !important;
+  }
+  .edt-cols col:nth-child(5) {
+    width: 21% !important;
+  }
+
+  .edt-time-m {
+    display: none;
+  }
+  .page .edt-cols thead th {
+    white-space: normal;
+  }
+  .page .edt-cols thead .col-heure {
+    text-align: left;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .page .edt-cols tbody .col-heure {
+    text-align: left;
+    vertical-align: middle;
+    padding: 0 10px;
+    font-size: 0.8125rem;
+  }
+  .page .edt-sched .edt-time-text {
+    font-size: 0.8125rem;
+  }
+  .page .edt-sched .edt-time-old {
+    font-size: 0.75rem;
   }
 }
