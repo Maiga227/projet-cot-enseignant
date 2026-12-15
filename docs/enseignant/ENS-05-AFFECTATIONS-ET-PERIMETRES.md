@@ -52,13 +52,15 @@ Deux étudiants fictifs permettent de vérifier la séparation des groupes. Ces 
 
 Un identifiant d'affectation transmis dans l'URL n'est jamais considéré comme une autorisation.
 
+**Alignement plateforme reçu après rédaction :** la plateforme distingue désormais 404 (affectation inexistante, hors période, inactive ou hors périmètre) et 403 (permission absente sur une ressource autrement accessible). Le prototype local renvoie actuellement 404 dans les deux cas pour ne pas divulguer l'existence d'une affectation ; le mapping HTTP devra respecter le contrat central 404/403.
+
 ## 5. Contrôles de sécurité réalisés dans le code
 
 - L'identité du demandeur provient de `requireTeacher()`, jamais d'un identifiant fourni par le navigateur.
 - La requête d'affectation détail utilise une condition combinée `id + teacherId + status + période`.
 - La permission `STUDENT_LIST_READ` est vérifiée côté serveur avant la lecture des étudiants.
 - Les étudiants sont filtrés sur le groupe exact de l'affectation.
-- Une affectation inexistante, inactive, hors période, appartenant à un autre enseignant ou sans permission ne renvoie pas la liste (réponse 404).
+- Une affectation inexistante, inactive, hors période ou appartenant à un autre enseignant ne renvoie pas la liste (404). Dans le prototype local, l'absence de permission est également masquée par un 404 ; à l'intégration centrale, le contrat plateforme prévoit 403 pour une permission manquante sur une ressource accessible.
 - Les pages sont dynamiques et ne doivent pas être mises en cache entre comptes.
 
 ## 6. Vérifications navigateur à effectuer par l'utilisateur
@@ -100,7 +102,7 @@ Aucune de ces commandes n'a été exécutée par l'équipe U-connect dans le cad
 
 ## 8. Points à confirmer par l'équipe plateforme (.NET)
 
-Merci de confirmer ou corriger les points suivants dans le fil de coordination ou dans le contrat API :
+Les réponses plateforme déjà reçues sont consignées dans [ENS-05-A — Retour de l'équipe plateforme .NET](./ENS-05-A-RETOUR-PLATEFORME-DOTNET.md). Les points suivants restent à préciser dans les contrats M06/M07 :
 
 1. Quel identifiant stable représente un groupe pédagogique (UUID/ID) ? Le groupe est-il rattaché à l'année, au parcours, au niveau et au semestre ?
 2. Une affectation est-elle définie au niveau UE, ECUE, séance, groupe ou sous-groupe ?
