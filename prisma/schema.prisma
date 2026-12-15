@@ -361,3 +361,39 @@ model CompteurAbsence {
   @@index([studentId, ecueCode])
 }
 
+
+
+// ---------------------------------------------------------------------------
+// Espace enseignant — comptes et sessions de test.
+// En production, l'identité et l'authentification seront fournies par la
+// plateforme centrale ; ces modèles ne sont pas une source d'autorité.
+// ---------------------------------------------------------------------------
+
+model Teacher {
+  id             String           @id @default(cuid())
+  teacherNumber  String           @unique
+  firstName      String
+  lastName       String
+  email          String           @unique
+  passwordHash   String
+  roleCode       String           @default("ENSEIGNANT")
+  accountStatus  String           @default("ACTIF")
+  profileDonnees String           @default("UNIVERSITE_LMD")
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  sessions       TeacherSession[]
+
+  @@index([profileDonnees, accountStatus])
+}
+
+model TeacherSession {
+  id        String   @id @default(cuid())
+  teacherId String
+  tokenHash String   @unique
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+  teacher   Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@index([teacherId, expiresAt])
+}
