@@ -36,7 +36,9 @@ export async function getTeacherAssignments(teacherId: string) {
   const counts = new Map<string, number>();
   for (const student of students) counts.set(student.group, (counts.get(student.group) ?? 0) + 1);
 
-  return assignments.map((item) => ({ ...item, studentCount: counts.get(item.groupCode) ?? 0 }));
+  return assignments
+    .filter((item) => hasPermission(item.permissionCodes, "ASSIGNMENT_READ"))
+    .map((item) => ({ ...item, studentCount: counts.get(item.groupCode) ?? 0 }));
 }
 
 export async function getTeacherAssignmentStudents(teacherId: string, assignmentId: string) {
