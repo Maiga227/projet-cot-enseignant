@@ -2531,3 +2531,64 @@ th.entete-v {
     font-size: 1.75rem;
   }
 }
+
+/* =====================================================================
+   RESPONSIVE — RECONFRONTATION MAQUETTE ORDINATEUR « ÉCRANS RESTANTS » :
+   CHOIX DE FILIÈRE (BLOC 760 px CENTRÉ, BOUTON À DROITE)
+   Mobile < 768 px : aucun changement. Tablette et ordinateur : la page
+   du choix de filière est limitée à 760 px et centrée ; le tableau et
+   la zone d'actions vivent dans cette colonne ; le bouton
+   « Valider mon classement » tient sa place à droite (le parent
+   Réinitialiser garde la ligne). La bande jaune reste pleine largeur
+   de la page (déjà réglée), son texte reste aligné sur le bouton.
+   ===================================================================== */
+
+@media (min-width: 768px) {
+  .page.cf-page {
+    max-width: 760px;
+  }
+  .cf-page .cf-actions {
+    display: flex;
+    flex-direction: column;
+  }
+  .cf-page .cf-validate {
+    align-self: flex-end;
+    width: auto;
+    min-width: 280px;
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+}
+
+/* =====================================================================
+   RESPONSIVE — RECONFRONTATION MAQUETTE ORDINATEUR « ÉCRANS RESTANTS » :
+   ANNONCE DÉPLIÉE SUR DEUX COLONNES
+   Mobile < 768 px : aucun changement (texte, lien, pièce jointe empilés
+   dans l'ordre du code). Tablette et ordinateur, quand l'annonce a une
+   pièce jointe : texte à gauche, pièce jointe à droite ; le lien
+   « Voir mes demandes › » passe sous le texte, avant la pièce jointe
+   reste à droite. Quand il n'y a pas de pièce jointe, la colonne de
+   droite reste vide et le rendu ne change pas.
+   ===================================================================== */
+
+@media (min-width: 1024px) {
+  .ann-open {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    column-gap: 24px;
+    align-items: start;
+  }
+  .ann-open > p {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .ann-open > a {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .ann-open > .ann-att {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin-top: 0 !important;
+  }
+}

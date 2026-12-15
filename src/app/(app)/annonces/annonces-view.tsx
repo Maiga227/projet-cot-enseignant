@@ -313,7 +313,7 @@ export function AnnoncesView({
                         {a.body}
                       </p>
                       {a.attachment && (
-                        <div className="mt-3 flex items-center gap-3 rounded-[10px] border border-[#D6DDE6] bg-white px-3 py-2">
+                        <div className="ann-att mt-3 flex items-center gap-3 rounded-[10px] border border-[#D6DDE6] bg-white px-3 py-2">
                           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B4F8F" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
                             <path d="M6 3h8l5 5v13H6z" />
                             <path d="M14 3v5h5" />

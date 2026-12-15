@@ -21,7 +21,7 @@ export default async function PageChoixFiliere() {
   const etat = construireEtat(etudiant!, campagne, classement, maintenant);
 
   return (
-    <div className="page bg-white">
+    <div className="page cf-page bg-white">
       {etat.statut === "non-concerne" ? (
         <NonConcerne />
       ) : (
