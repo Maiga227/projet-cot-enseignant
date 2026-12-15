@@ -110,6 +110,33 @@ type Student = {
   level: string;
 };
 
+
+/** Formation courte affichee : « L2 MPI » pour « FAST — Licence 2 MPI ».
+ *  La faculte n'est pas repete (l'enseignant sait ou il est) ; le niveau
+ *  est abrege (Licence -> L, Master -> M) et le parcours garde son code.
+ *  Repli : la partie apres le tiret, sans « Licence/Master + chiffre ». */
+function formationCourte(student: { program: string; level: string }): string {
+  const program = (student.program ?? "").trim();
+  const level = (student.level ?? "").trim();
+  const apresTiret = /[—–]/.test(program)
+    ? program.split(/[—–]/).map((x) => x.trim()).filter(Boolean).pop() ?? ""
+    : program;
+  const parcours = apresTiret
+    .split(/\s+/)
+    .filter(Boolean)
+    .filter((mot) => !/^(licence|master|doctorat)$/i.test(mot) && !/^\d+$/.test(mot))
+    .join(" ");
+  let niveau = "";
+  const chiffre = level.match(/\d+/)?.[0] ?? "";
+  if (/^master/i.test(level)) niveau = `M${chiffre}`;
+  else if (/^licence/i.test(level)) niveau = `L${chiffre}`;
+  else if (/^[LM]\d+$/i.test(level)) niveau = level.toUpperCase();
+  else niveau = level;
+  const court = [niveau, parcours].filter(Boolean).join(" ").trim();
+  if (court) return court;
+  return apresTiret || program;
+}
+
 export function TeacherGroupStudentsTable({ students }: { students: Student[] }) {
   const [query, setQuery] = useState("");
   const normalizedQuery = query.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr");
@@ -136,14 +163,14 @@ export function TeacherGroupStudentsTable({ students }: { students: Student[] })
         </label>
       </div>
       <TableScroller
-        cols={["24%", "20%", "20%", "36%", "0px"]}
+        cols={["21%", "27%", "27%", "25%", "0px"]}
         className={`flex-1 min-h-0 ${styles.studentTable}`}
         ariaLabel="Étudiants du groupe affecté"
         tableClassName="notes-table"
         tableStyle={{ width: "100%", tableLayout: "fixed" }}
         head={
           <tr>
-            <th scope="col"><span className="lbl-s">Mat.</span><span className="lbl-l">Matricule</span></th>
+            <th scope="col">Matricule</th>
             <th scope="col" className="col-module">Nom</th>
             <th scope="col" className="col-module">Prénom</th>
             <th scope="col" className="col-module">Formation</th>
@@ -159,10 +186,10 @@ export function TeacherGroupStudentsTable({ students }: { students: Student[] })
           </tr>
         ) : filtered.map((student) => (
           <tr key={student.id}>
-            <td className="col-module">{student.studentNumber}</td>
+            <td className={styles.matriculeCell}>{student.studentNumber}</td>
             <td className="col-module">{student.lastName}</td>
             <td className="col-module">{student.firstName}</td>
-            <td className="col-module">{student.program}</td>
+            <td className="col-module">{formationCourte(student)}</td>
             <td className={`col-module ${styles.levelColumn}`}>{student.level}</td>
           </tr>
         ))}

@@ -47,10 +47,10 @@
     padding-left: 2px !important;
     padding-right: 2px !important;
   }
-  .studentTable :global(col:nth-child(1)) { width: 15% !important; }
-  .studentTable :global(col:nth-child(2)) { width: 18% !important; }
-  .studentTable :global(col:nth-child(3)) { width: 18% !important; }
-  .studentTable :global(col:nth-child(4)) { width: 31% !important; }
+  .studentTable :global(col:nth-child(1)) { width: 16% !important; }
+  .studentTable :global(col:nth-child(2)) { width: 23% !important; }
+  .studentTable :global(col:nth-child(3)) { width: 23% !important; }
+  .studentTable :global(col:nth-child(4)) { width: 20% !important; }
   .studentTable :global(col:nth-child(5)) { width: 18% !important; }
   .studentTable .levelColumn {
     visibility: visible;
@@ -96,4 +96,53 @@
 .assignmentTable :global(.notes-table tbody td.col-module),
 .studentTable :global(.notes-table tbody td.col-module) {
   vertical-align: top !important;
+}
+
+/* Matricule : contenu centre. */
+.matriculeCell {
+  text-align: center !important;
+}
+
+/* Lignes alternees, blanc puis gris-bleu clair, visibles sur les deux
+   tableaux de l'enseignant comme les lignes se prolongent. */
+.assignmentTable :global(.notes-table tbody tr:nth-child(even) td),
+.studentTable :global(.notes-table tbody tr:nth-child(even) td) {
+  background: #edf1f6;
+}
+
+/* Traits verticaux tires jusqu'en bas : le fond du scroller porte les
+   separateurs aux memes frontieres de colonnes que le tableau, donc ils
+   continuent dans l'espace vide sous les lignes au lieu de s'arreter.
+   Les cellules, opaques, gardent leur propre trait (box-shadow inset). */
+.assignmentTable :global(.tbl-body) {
+  background-color: #fff;
+  background-image: linear-gradient(to right,
+    transparent calc(12% - 1px), rgba(22, 45, 75, 0.16) calc(12% - 1px), rgba(22, 45, 75, 0.16) 12%, transparent 12%,
+    transparent calc(38% - 1px), rgba(22, 45, 75, 0.16) calc(38% - 1px), rgba(22, 45, 75, 0.16) 38%, transparent 38%,
+    transparent calc(64% - 1px), rgba(22, 45, 75, 0.16) calc(64% - 1px), rgba(22, 45, 75, 0.16) 64%, transparent 64%,
+    transparent calc(78% - 1px), rgba(22, 45, 75, 0.16) calc(78% - 1px), rgba(22, 45, 75, 0.16) 78%, transparent 78%);
+}
+.studentTable :global(.tbl-body) {
+  background-color: #fff;
+  background-image: linear-gradient(to right,
+    transparent calc(21% - 1px), rgba(22, 45, 75, 0.16) calc(21% - 1px), rgba(22, 45, 75, 0.16) 21%, transparent 21%,
+    transparent calc(48% - 1px), rgba(22, 45, 75, 0.16) calc(48% - 1px), rgba(22, 45, 75, 0.16) 48%, transparent 48%,
+    transparent calc(75% - 1px), rgba(22, 45, 75, 0.16) calc(75% - 1px), rgba(22, 45, 75, 0.16) 75%, transparent 75%);
+}
+@media (min-width: 768px) {
+  .assignmentTable :global(.tbl-body) {
+    background-image: linear-gradient(to right,
+      transparent calc(12% - 1px), rgba(22, 45, 75, 0.16) calc(12% - 1px), rgba(22, 45, 75, 0.16) 12%, transparent 12%,
+      transparent calc(21% - 1px), rgba(22, 45, 75, 0.16) calc(21% - 1px), rgba(22, 45, 75, 0.16) 21%, transparent 21%,
+      transparent calc(49% - 1px), rgba(22, 45, 75, 0.16) calc(49% - 1px), rgba(22, 45, 75, 0.16) 49%, transparent 49%,
+      transparent calc(65% - 1px), rgba(22, 45, 75, 0.16) calc(65% - 1px), rgba(22, 45, 75, 0.16) 65%, transparent 65%,
+      transparent calc(77% - 1px), rgba(22, 45, 75, 0.16) calc(77% - 1px), rgba(22, 45, 75, 0.16) 77%, transparent 77%);
+  }
+  .studentTable :global(.tbl-body) {
+    background-image: linear-gradient(to right,
+      transparent calc(16% - 1px), rgba(22, 45, 75, 0.16) calc(16% - 1px), rgba(22, 45, 75, 0.16) 16%, transparent 16%,
+      transparent calc(39% - 1px), rgba(22, 45, 75, 0.16) calc(39% - 1px), rgba(22, 45, 75, 0.16) 39%, transparent 39%,
+      transparent calc(62% - 1px), rgba(22, 45, 75, 0.16) calc(62% - 1px), rgba(22, 45, 75, 0.16) 62%, transparent 62%,
+      transparent calc(82% - 1px), rgba(22, 45, 75, 0.16) calc(82% - 1px), rgba(22, 45, 75, 0.16) 82%, transparent 82%);
+  }
 }
