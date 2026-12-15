@@ -36,12 +36,12 @@
 }
 .openLong { display: none; }
 @media (min-width: 768px) {
-  .assignmentTable :global(col:nth-child(1)) { width: 17% !important; }
-  .assignmentTable :global(col:nth-child(2)) { width: 10% !important; }
-  .assignmentTable :global(col:nth-child(3)) { width: 30% !important; }
-  .assignmentTable :global(col:nth-child(4)) { width: 15% !important; }
-  .assignmentTable :global(col:nth-child(5)) { width: 10% !important; }
-  .assignmentTable :global(col:nth-child(6)) { width: 18% !important; }
+  .assignmentTable :global(col:nth-child(1)) { width: 12% !important; }
+  .assignmentTable :global(col:nth-child(2)) { width: 9% !important; }
+  .assignmentTable :global(col:nth-child(3)) { width: 28% !important; }
+  .assignmentTable :global(col:nth-child(4)) { width: 16% !important; }
+  .assignmentTable :global(col:nth-child(5)) { width: 12% !important; }
+  .assignmentTable :global(col:nth-child(6)) { width: 23% !important; }
   .assignmentTable .codeColumn {
     visibility: visible;
     padding-left: 2px !important;
@@ -81,4 +81,19 @@
 .assignmentTable :global(.notes-table thead th.col-module),
 .studentTable :global(.notes-table thead th.col-module) {
   background: #dbe6f2;
+}
+
+/* En-tetes centres et lignes alignees en haut, comme demande : plus de
+   matricule « tombe en bas » a cote des cellules texte en haut. */
+.assignmentTable :global(.notes-table thead th),
+.studentTable :global(.notes-table thead th) {
+  text-align: center !important;
+}
+.assignmentTable :global(.notes-table tbody td),
+.studentTable :global(.notes-table tbody td) {
+  vertical-align: top !important;
+}
+.assignmentTable :global(.notes-table tbody td.col-module),
+.studentTable :global(.notes-table tbody td.col-module) {
+  vertical-align: top !important;
 }

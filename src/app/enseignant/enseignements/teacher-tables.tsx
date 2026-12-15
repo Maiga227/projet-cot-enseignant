@@ -41,15 +41,15 @@ export function TeacherAssignmentsTable({ assignments }: { assignments: Assignme
               className="min-h-11 rounded-lg border border-[var(--border)] bg-white px-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand)]"
             >
               <option value="ALL">Toutes les modalités</option>
-              <option value="CM">CM</option>
-              <option value="TD">TD</option>
-              <option value="TP">TP</option>
+              <option value="CM">Cours magistral</option>
+              <option value="TD">Travaux dirigés</option>
+              <option value="TP">Travaux pratiques</option>
             </select>
           </label>
         </div>
       </header>
       <TableScroller
-        cols={["18%", "0px", "38%", "17%", "12%", "15%"]}
+        cols={["12%", "0px", "26%", "26%", "14%", "22%"]}
         className={`flex-1 min-h-0 ${styles.assignmentTable}`}
         ariaLabel="Liste de mes affectations pédagogiques"
         tableClassName="notes-table"
@@ -58,9 +58,9 @@ export function TeacherAssignmentsTable({ assignments }: { assignments: Assignme
           <tr>
             <th scope="col">Modalité</th>
             <th scope="col" className={styles.codeColumn}>Code</th>
-            <th scope="col" className="col-module">Matière</th>
+            <th scope="col">Matière</th>
             <th scope="col">Groupe</th>
-            <th scope="col"><span className="lbl-s">Étud.</span><span className="lbl-l">Étudiants</span></th>
+            <th scope="col"><span className="lbl-s">Effectif</span><span className="lbl-l">Effectif</span></th>
             <th scope="col">Action</th>
           </tr>
         }
@@ -75,13 +75,12 @@ export function TeacherAssignmentsTable({ assignments }: { assignments: Assignme
           </tr>
         ) : filtered.map((item) => (
           <tr key={item.id}>
-            <td><span className="badge badge-grey">{item.modality}</span></td>
+            <td className="font-bold">{item.modality}</td>
             <td className={`num ${styles.codeColumn}`}>{item.course.code}</td>
             <td className="col-module">
               <span className="block font-semibold">{item.course.title}</span>
-              <span className="mt-1 block text-xs text-[#68798b]">{item.responsibility.replaceAll("_", " ")}</span>
             </td>
-            <td>{item.groupCode}</td>
+            <td>{item.groupCode.replace(/^Groupe\s+/i, "")}</td>
             <td className="num">{item.studentCount}</td>
             <td>
               <Link
@@ -160,7 +159,7 @@ export function TeacherGroupStudentsTable({ students }: { students: Student[] })
           </tr>
         ) : filtered.map((student) => (
           <tr key={student.id}>
-            <td>{student.studentNumber}</td>
+            <td className="col-module">{student.studentNumber}</td>
             <td className="col-module">{student.lastName}</td>
             <td className="col-module">{student.firstName}</td>
             <td className="col-module">{student.program}</td>
