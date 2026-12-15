@@ -4,13 +4,20 @@ import { BrandLogo } from "@/components/brand-logo";
 import { BrandProvider } from "@/components/brand-provider";
 import { ShellScrollGuard } from "@/components/shell-scroll-guard";
 import { getBrand } from "@/lib/brand";
+import { getTeacherAffiliationLabel } from "@/lib/teacher-assignments";
+import { IconeDeconnexion } from "@/features/tiroir/icones";
 import { logoutTeacherAction } from "./actions";
 import { TeacherMobileMenu } from "./teacher-mobile-menu";
 
-type TeacherIdentity = { firstName: string; lastName: string; teacherNumber: string; email: string };
+type TeacherIdentity = { id: string; firstName: string; lastName: string; teacherNumber: string; email: string };
 
 export async function TeacherAppShell({ teacher, children }: { teacher: TeacherIdentity; children: ReactNode }) {
   const brand = await getBrand();
+  const affiliationLabel = await getTeacherAffiliationLabel(
+    teacher.id,
+    brand.profilEtablissement,
+    brand.extra?.structure as never,
+  );
   const initials = `${teacher.firstName.charAt(0)}${teacher.lastName.charAt(0)}`.toUpperCase();
   const fullName = `${teacher.firstName} ${teacher.lastName}`;
 
@@ -26,7 +33,10 @@ export async function TeacherAppShell({ teacher, children }: { teacher: TeacherI
               <p className="text-xs text-white/85">{brand.schoolName}</p>
             </div>
           </div>
-          <p className="nav-list-program relative z-10 shrink-0 px-3 pt-4 text-center text-sm text-white/85">Espace enseignant</p>
+          <p className="nav-list-program relative z-10 shrink-0 px-3 pt-[14px] text-center text-[13px] text-white/85">Espace enseignant</p>
+          {affiliationLabel && (
+            <p className="relative z-10 shrink-0 px-2 pt-1 text-center text-[13px] text-white/85">{affiliationLabel}</p>
+          )}
           <div className="relative z-10 mx-5 mt-4 h-px shrink-0 bg-white/20" />
           <nav aria-label="Navigation enseignant" className="nav-list-nav relative z-10 flex min-h-0 flex-1 flex-col px-3 py-4">
             <ul className="flex w-full flex-col gap-1">
@@ -35,13 +45,13 @@ export async function TeacherAppShell({ teacher, children }: { teacher: TeacherI
             </ul>
           </nav>
           <div className="relative z-10 mx-5 h-px shrink-0 bg-white/20" />
-          <form action={logoutTeacherAction} className="relative z-10 shrink-0 px-3 py-3">
-            <button type="submit" className="min-h-11 w-full rounded-lg px-3 text-sm font-medium text-white hover:bg-white/10">Déconnexion</button>
+          <form action={logoutTeacherAction} className="nav-list-logout relative z-10 shrink-0 px-3 py-3">
+            <button type="submit" className="flex min-h-11 w-full items-center justify-center gap-3.5 rounded-lg px-3 text-sm font-medium text-white hover:bg-white/10"><IconeDeconnexion size={22} /><span>Déconnexion</span></button>
           </form>
         </aside>
 
         <header className="topbar brand-head">
-          <div className="topbar-trigger relative z-10 justify-self-start"><TeacherMobileMenu /></div>
+          <div className="topbar-trigger relative z-10 justify-self-start"><TeacherMobileMenu affiliationLabel={affiliationLabel} /></div>
           <div className="topbar-brand relative z-10 flex min-w-0 max-w-[min(48vw,260px)] items-center gap-2 justify-self-center text-center">
             <BrandLogo size={26} />
             <div className="min-w-0 text-left leading-tight">

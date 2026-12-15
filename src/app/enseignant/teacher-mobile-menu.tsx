@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BrandLogo } from "@/components/brand-logo";
 import { useBrand } from "@/components/brand-provider";
+import { IconeDeconnexion } from "@/features/tiroir/icones";
 import { logoutTeacherAction } from "./actions";
 
 const links = [
@@ -13,7 +14,12 @@ const links = [
   { href: "/enseignant/enseignements", label: "Mes enseignements" },
 ];
 
-export function TeacherMobileMenu() {
+type Props = {
+  /** Rattachement lu cote serveur (faculte • niveau • parcours). Null : rien sous « Espace enseignant ». */
+  affiliationLabel?: string | null;
+};
+
+export function TeacherMobileMenu({ affiliationLabel = null }: Props) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const brand = useBrand();
@@ -164,7 +170,11 @@ export function TeacherMobileMenu() {
                 </div>
               </div>
 
-              <p className="relative z-10 shrink-0 px-3 pt-3 text-center text-sm text-white/85">Espace enseignant</p>
+              <p className="relative z-10 shrink-0 px-3 pt-[14px] text-center text-[13px] text-white/85">Espace enseignant</p>
+              {affiliationLabel && (
+                <p className="relative z-10 shrink-0 px-2 pt-1 text-center text-[13px] text-white/85">{affiliationLabel}</p>
+              )}
+              <div className="relative z-10 mx-5 mt-4 h-px shrink-0 bg-white/20" />
 
               <nav aria-label="Navigation enseignant" className="relative z-10 flex min-h-0 flex-1 flex-col px-3 py-4">
                 <ul className="flex w-full flex-col gap-1">
@@ -185,8 +195,9 @@ export function TeacherMobileMenu() {
 
               <div className="relative z-10 mx-5 h-px shrink-0 bg-white/20" />
               <form action={logoutTeacherAction} className="relative z-10 shrink-0 px-3 py-3">
-                <button type="submit" className="flex min-h-11 w-full items-center justify-center rounded-lg px-3 text-sm font-medium text-white hover:bg-white/10">
-                  Déconnexion
+                <button type="submit" className="flex min-h-11 w-full items-center justify-center gap-3.5 rounded-lg px-3 text-sm font-medium text-white hover:bg-white/10">
+                  <IconeDeconnexion size={22} />
+                  <span>Déconnexion</span>
                 </button>
               </form>
             </aside>
