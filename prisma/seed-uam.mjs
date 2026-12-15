@@ -41,10 +41,18 @@ export async function seedUAM(db){
     {teacherNumber:"ENS-DEMO-001",firstName:"Moussa",lastName:"Garba",email:"moussa.garba@uam.test",passwordHash:hashPassword("TeacherDemo2026!"),roleCode:"ENSEIGNANT",accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD"},
     {teacherNumber:"ENS-DEMO-002",firstName:"Aïssata",lastName:"Mahamadou",email:"aissata.mahamadou@uam.test",passwordHash:hashPassword("TeacherDemo2026!"),roleCode:"ENSEIGNANT",accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD"}
   ]});
+  const teacher1=await db.teacher.findUnique({where:{teacherNumber:"ENS-DEMO-001"}});
+  const teacher2=await db.teacher.findUnique({where:{teacherNumber:"ENS-DEMO-002"}});
   const stu=await db.student.create({data:{
     studentNumber:"2403101", firstName:"Aminata", lastName:"Diop",
     email:"aminata.diop@uam.edu.ne", passwordHash:hashPassword("SchoolApp2026"),
     program:"FAST — Licence 2 MPI", level:"Licence 2", group:"Groupe MPI-2",
+    enrollmentStatus:"INSCRIT", startYear:"2024", profilDonnees:"UNIVERSITE_LMD",
+  }});
+  const stu2=await db.student.create({data:{
+    studentNumber:"2403102", firstName:"Ibrahim", lastName:"Issoufou",
+    email:"ibrahim.issoufou@uam.test", passwordHash:hashPassword("SchoolApp2026"),
+    program:"FAST — Licence 2 MPI", level:"Licence 2", group:"Groupe MPI-2B",
     enrollmentStatus:"INSCRIT", startYear:"2024", profilDonnees:"UNIVERSITE_LMD",
   }});
   const C=(code,title,credits,desc)=>db.course.create({data:{code,title,teacher:"Équipe pédagogique",credits,semester:"S3",year:YEAR,description:desc||title}});
@@ -56,6 +64,15 @@ export async function seedUAM(db){
   const inf=await C("INF302","Algorithmique et programmation",6,"Algorithmique, structures de données.");
   const geo=await C("ANG301","Anglais scientifique",3,"Lecture et rédaction scientifique.");
   const att=await C("STA3011","Statistiques descriptives",3,"En attente de publication (NORMAL).");
+  // Affectations de démonstration : deux enseignants, deux groupes distincts.
+  // Le groupe reprend temporairement Student.group ; le référentiel central
+  // fournira un identifiant de groupe canonique et une granularité définitive.
+  await db.teachingAssignment.createMany({data:[
+    {teacherId:teacher1.id,courseId:mat1.id,groupCode:"Groupe MPI-2",modality:"TD",responsibility:"ENSEIGNANT_TD",academicYear:YEAR,semester:"S3",permissionCodes:'["ASSIGNMENT_READ","STUDENT_LIST_READ"]',evaluationScopes:'[]'},
+    {teacherId:teacher1.id,courseId:mat2.id,groupCode:"Groupe MPI-2",modality:"CM",responsibility:"ENSEIGNANT_CM",academicYear:YEAR,semester:"S3",permissionCodes:'["ASSIGNMENT_READ","STUDENT_LIST_READ"]',evaluationScopes:'[]'},
+    {teacherId:teacher2.id,courseId:mat3.id,groupCode:"Groupe MPI-2B",modality:"TP",responsibility:"ENSEIGNANT_TP",academicYear:YEAR,semester:"S3",permissionCodes:'["ASSIGNMENT_READ","STUDENT_LIST_READ"]',evaluationScopes:'[]'},
+    {teacherId:teacher2.id,courseId:phy.id,groupCode:"Groupe MPI-2B",modality:"TD",responsibility:"ENSEIGNANT_TD",academicYear:YEAR,semester:"S3",permissionCodes:'["ASSIGNMENT_READ","STUDENT_LIST_READ"]',evaluationScopes:'[]'},
+  ]});
   await db.grade.createMany({data:[
     {studentId:stu.id,courseId:mat1.id,cc:16,tp:16,value:16,coefficient:2,credits:3,semester:"S3",year:YEAR,publishedAt:pub},
     {studentId:stu.id,courseId:mat2.id,cc:12,tp:12,value:12,coefficient:1,credits:3,semester:"S3",year:YEAR,publishedAt:pub},
