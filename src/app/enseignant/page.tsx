@@ -7,18 +7,18 @@ export const dynamic = "force-dynamic";
 export default async function TeacherHomePage() {
   const teacher = await requireTeacher();
   const TITRES: Record<string, string> = {
-    PROFESSEUR_TITULAIRE: "professeur",
-    PROFESSEUR_AGREGE: "professeur agrégé",
-    PROFESSEUR: "professeur",
-    MAITRE_DE_CONFERENCES: "maître de conférences",
-    DOCTEUR_MAITRE_DE_CONFERENCES: "docteur, maître de conférences",
-    MAITRE_ASSISTANT: "maître assistant",
-    DOCTEUR: "docteur",
-    ASSISTANT: "assistant",
-    CHARGE_DE_COURS: "chargé de cours",
+    PROFESSEUR_TITULAIRE: "PR.",
+    PROFESSEUR_AGREGE: "PR.",
+    PROFESSEUR: "PR.",
+    MAITRE_DE_CONFERENCES: "MC.",
+    DOCTEUR_MAITRE_DE_CONFERENCES: "MC.",
+    MAITRE_ASSISTANT: "MA.",
+    DOCTEUR: "DR.",
+    ASSISTANT: "AS.",
+    CHARGE_DE_COURS: "CC.",
   };
   const titreNettoye = (teacher.gradeCode ?? "").trim().toUpperCase();
-  const titre = TITRES[titreNettoye] ?? "docteur"; // maître assistant sans grade : docteur
+  const titre = TITRES[titreNettoye] ?? "DR."; // sans grade : docteur
   return (
     <TeacherAppShell teacher={teacher}>
       <section className="page">
