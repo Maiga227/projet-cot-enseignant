@@ -4,7 +4,7 @@ import { getBrand } from "@/lib/brand";
 import { BrandLogo } from "@/components/brand-logo";
 import { BrandProvider } from "@/components/brand-provider";
 import { getCurrentTeacher } from "@/lib/teacher-session";
-import { TeacherLoginForm } from "./teacher-login-form";
+import { TeacherLoginForm } from "../teacher-login-form";
 
 export const dynamic = "force-dynamic";
 
