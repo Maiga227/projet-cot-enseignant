@@ -2202,6 +2202,21 @@ th.entete-v {
     font-size: 0.9375rem;
     line-height: 1.6;
   }
+  /* Reconfrontation 6b : dans l'annonce dépliée, le lien d'action passe
+     avant la pièce jointe (ordre de la maquette), sans changer le mobile. */
+  .ann-open {
+    display: flex;
+    flex-direction: column;
+  }
+  .ann-open > p {
+    order: 1;
+  }
+  .ann-open > a {
+    order: 2;
+  }
+  .ann-open > div {
+    order: 3;
+  }
   .ann-foot p,
   .notif-foot p {
     font-size: 0.875rem;
@@ -2347,6 +2362,10 @@ th.entete-v {
     margin-top: 10px;
   }
   .cf-bande {
+    /* Reconfrontation 6b : bande pleine largeur de la page (le parent
+       retire 16 px) pendant que son texte reste aligné sur le bouton. */
+    margin-left: calc(1rem - var(--page-pad));
+    margin-right: calc(1rem - var(--page-pad));
     padding-left: var(--page-pad);
     padding-right: var(--page-pad);
     padding-top: 12px;

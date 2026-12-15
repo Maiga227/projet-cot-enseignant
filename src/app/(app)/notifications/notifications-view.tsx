@@ -517,7 +517,10 @@ export function NotificationsView({
       )}
 
       <p className="page-foot notif-note px-4 pb-2 pt-2 text-[11px] leading-relaxed text-[#8d9aa8]">
-        Les notifications sont conservées 90 jours. Un tap ouvre l’écran concerné.
+        Les notifications sont conservées 90 jours.{" "}
+        <span className="lbl-s">Un tap ouvre</span>
+        <span className="lbl-l">Un clic ouvre</span>{" "}
+        l’écran concerné.
       </p>
 
       {/* Toast annulable 6 s */}
