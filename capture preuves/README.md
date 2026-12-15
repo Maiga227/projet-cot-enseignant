@@ -27,6 +27,18 @@
 > était un doublon de l'accueil mobile d'ENS-DEMO-002. Ces deux fichiers
 > sont supprimés. La preuve du blocage (§1) reste dans le tableau de
 > mesures `tsc`/`build` ci-dessous, pas dans une image.
+>
+> **🔴 Rectificatif visuel (3ᵉ passe, même jour) :** le verdict
+> « conforme » du §7.5 est **retiré pour la partie visuelle**. Le
+> fonctionnel (session, droits, périmètres, build) reste validé.
+> Mais, à la relecture des captures face aux tableaux étudiants, la
+> finition des tableaux enseignant n'est **pas** au niveau exigé :
+> Nom et Prénom dans une seule colonne, colonnes mal tracées, textes
+> de cellules mal agencés, double zone de défilement, et **aucune
+> barre de recherche ni filtre**. Le lot écrans n'est donc **pas
+> terminé**. Détail des défauts au §8, ordre de correction au §9.
+> Les images de référence étudiantes sont `REF-01` (375 px) et
+> `REF-02` (1440 px) dans `images/`.
 
 ```
 capture preuves/
@@ -291,6 +303,9 @@ de mesures (`tsc`/`build`/HTTP), pas cette image. Fichier retiré.
 | 11 | Mobile 375 px : connexion, liste, détail | ✅ pas de débordement de page |
 | 12 | Mobile 375 px : scroll horizontal **dans** le tableau | 🔴 présent en 1ʳᵉ passe (capture 11) ; ✅ absent en 2ᵉ passe (capture 13) |
 | 13 | Espace étudiant inchangé par la branche | ✅ (diff : aucun fichier étudiant) |
+| 14 | Finition visuelle des tableaux enseignant (3ᵉ passe, §8) | 🔴 Non conforme : colonnes et cellules mal agencées |
+| 15 | Nom et Prénom en colonnes séparées | 🔴 Une seule colonne « Nom et prénom » |
+| 16 | Recherche / filtres enseignant | 🔴 Absents (aucun champ, aucun sélecteur) |
 
 **En une phrase (1ʳᵉ passe) :** la mécanique (session, droits,
 périmètres) est bonne ; le **build est cassé** (§1) et les **écrans
@@ -299,6 +314,11 @@ enseignant ne suivent pas notre paradigme** (§4).
 **En une phrase (2ᵉ passe, nouveau commit) :** le build passe sans
 correction locale, la coquille et les tableaux sont conformes au
 paradigme — voir §7. Le §4 reste la règle, le §5 est coché au §7.3.
+
+**En une phrase (3ᵉ passe, visuel) :** le fonctionnel du §7 reste
+validé, mais la finition des tableaux **n'est pas conforme** au
+paradigme du §4. Le verdict « conforme » du §7.5 est retiré pour
+le visuel. Voir §8 (défauts) et §9 (corrections exigées).
 
 ---
 
@@ -435,9 +455,17 @@ enseignant casse aujourd'hui (capture 11).
 > Formation 25 % · Niveau 15 %), nom et formation qui passent à la ligne,
 > aucune largeur minimale, en-tête bleu fixe `#dbe6f2`, lignes sans cadre.
 >
-> **État à la 2ᵉ passe : ✅ corrigé.** Aucun conteneur `overflow-x: auto`
+> **État à la 2ᵉ passe : ✅ pour le scroll horizontal, 🔴 pour la
+> finition (3ᵉ passe, §8).** Aucun conteneur `overflow-x: auto`
 > débordant trouvé à 375 px ; Formation et Niveau lisibles en entier,
 > texte à la ligne. Voir capture `13`.
+> Mais le tableau reste mal tracé : Nom et Prénom fusionnés en une
+> colonne, styles en ligne qui écrasent la classe `notes-table`,
+> double zone de défilement (`.page-scroll` + `.tbl-body`), aucune
+> colonne secondaire à `0px` sur mobile. Correctif complet au §9.
+> Référence à suivre : captures étudiantes `REF-01` (375 px) et
+> `REF-02` (1440 px) — en-tête fixe, colonnes séparées par des filets
+> verticaux, cellules alignées, pied de synthèse.
 
 ### 4.4 En-têtes et pieds d'écran : mêmes rôles, mêmes places
 
@@ -555,9 +583,10 @@ enseignant casse aujourd'hui (capture 11).
 
 ## 5. Ordre de correction demandé (lot « écrans enseignant »)
 
-> **État au nouveau commit `8f913bf8` : les points 1 à 5 sont faits par
-> l'équipe dev et revalidés au §7. Le point 6 reste la règle pour les
-> lots suivants.**
+> **État au nouveau commit `8f913bf8` : les points 1 à 5 sont faits
+> fonctionnellement par l'équipe dev et revalidés au §7. Mais la
+> finition visuelle (§8) n'est pas validée : le lot écrans n'est
+> **pas terminé**. Le point 6 reste la règle, avec en plus le §9.**
 
 À faire par l'équipe dev, **étape par étape**, captures à l'appui à
 chaque étape, sans toucher à l'espace étudiant ni à `< 768 px` étudiant :
@@ -583,6 +612,9 @@ chaque étape, sans toucher à l'espace étudiant ni à `< 768 px` étudiant :
    **supprimer `min-w-[520px]` et `overflow-x-auto`**. Preuve exigée :
    capture 375 px sans barre de défilement horizontal et formation lisible
    en entier (même patron que la capture 11 actuelle, corrigée).
+   **Rectificatif de la 3ᵉ passe :** en plus, **Nom et Prénom en deux
+   colonnes séparées** (au lieu d'une seule « Nom et prénom »), tracé
+   des colonnes comme l'espace étudiant, et barre de recherche (§8/§9).
 5. **Aligner la connexion enseignant** : textes de la marque au lieu des
    textes en dur, panneau droit ≥ 768 px comme la connexion étudiante,
    pied inchangé. (Écran déjà conforme dans sa structure.)
@@ -641,6 +673,8 @@ ceux de l'espace étudiant.
   MAT3011 TD et MAT3012 CM, Groupe MPI-2 uniquement.
 - **Détail de groupe :** tableau Matricule · Nom et prénom · Formation ·
   Niveau, un seul étudiant du groupe (captures `06bis`, `13`).
+  ⚠️ Jugement visuel de la 3ᵉ passe (§8) : Nom et Prénom doivent être
+  en **deux colonnes séparées** ; la finition actuelle est non conforme.
 - **ENS-DEMO-002 :** MAT3013 TP et PHY3011 TD, Groupe MPI-2B uniquement
   (capture `07bis`).
 - **Accès croisé :** sous la session de l'enseignant 2, l'URL du détail
@@ -661,8 +695,8 @@ ceux de l'espace étudiant.
 |---|---|
 | 1. Débloquer le build (import) | ✅ fait dans la branche, revalidé |
 | 2. Layout enseignant (coquille) | ✅ fait : barre du haut, menu mobile, menu latéral, pied fixe (captures `04bis`–`06bis`) |
-| 3. « Mes enseignements » en tableau | ✅ fait (capture `05bis`) |
-| 4. Détail de groupe sans scroll horizontal | ✅ fait (captures `06bis`, `13`) |
+| 3. « Mes enseignements » en tableau | ✅ fait en structure (capture `05bis`) ; ⚠️ finition et recherche/filtres au §8/§9 |
+| 4. Détail de groupe sans scroll horizontal | ✅ sans scroll horizontal (captures `06bis`, `13`) ; 🔴 Nom/Prénom séparés, tracé des colonnes et recherche au §8/§9 |
 | 5. Connexion alignée sur la marque | ✅ fait (capture `02bis`) |
 | 6. Contrôles à chaque étape | ✅ tests/`tsc`/`build` + captures 1280 et 375 de cette passe |
 
@@ -678,11 +712,242 @@ ceux de l'espace étudiant.
   qu'après l'état `PUBLISHED`. Lot suivant, à vérifier quand il sera codé.
 - **Tests automatisés enseignant :** toujours absents. La couverture
   reste manuelle (navigateur) pour ce lot.
+- **Finition visuelle et recherche/filtres :** voir §8. Ce point
+  **bloque la validation du lot écrans**, contrairement aux trois
+  points ci-dessus qui relèvent des lots suivants (API centrale,
+  ENS-06, tests automatisés).
 
 ### 7.5 Verdict de la revalidation
 
-Le lot ENS-04/ENS-05 corrigé est **conforme** : build sain, session et
-droits côté serveur, périmètres par enseignant, écrans selon le
-paradigme du §4, mobile sans scroll horizontal. Aucun défaut bloquant
-sur ce commit. La fusion sur `main` reste une décision du coordinateur
+Le lot ENS-04/ENS-05 corrigé est **conforme fonctionnellement** : build
+sain, session et droits côté serveur, périmètres par enseignant, mobile
+sans scroll horizontal. Aucun défaut bloquant fonctionnel sur ce commit.
+
+**Rectificatif (3ᵉ passe) :** ce verdict ne vaut **pas** pour la
+finition visuelle. Les tableaux enseignant ne sont pas au niveau des
+tableaux étudiants (captures `REF-01`/`REF-02`) : voir §8. Le lot
+écrans est donc **non terminé** tant que le §9 n'est pas fait et
+revalidé. La fusion sur `main` reste une décision du coordinateur
 et de l'équipe dev (la branche a 1 commit de retard = ce dossier).
+
+---
+
+## 8. 🔴 Finition visuelle des tableaux enseignant (3ᵉ passe)
+
+**Ce qui a été relu :** les captures enseignant `05bis` (liste,
+1280 px), `06bis` (détail, 1280 px), `13` (détail, 375 px) et
+`10-enseignements-ens002-375.png` (liste, 375 px), face au code et
+face aux captures étudiantes de référence `REF-01` (Notes LMD,
+375 px) et `REF-02` (Notes école, 1440 px), ainsi que le CSS réel
+`src/app/globals.css` (`.tbl`, `.tbl-head`, `.tbl-body`,
+`.notes-table`) et les vues étudiantes
+(`notes-modules-view.tsx`, `absences-lmd-view.tsx`).
+
+**Réponse directe à la question « est-ce que c'était déjà précisé ? » :**
+Non, pas avec ce niveau de détail. Le §4.3 exigeait largeur 100 %,
+`TableScroller`, colonnes en %, en-tête immobile et aucun scroll
+horizontal. Il ne disait pas explicitement : Nom et Prénom en deux
+colonnes, suppression des styles en ligne, une seule zone de
+défilement, ni barre de recherche. C'est corrigé ici : les §8 et §9
+donnent la règle complète, chiffrée, et les preuves exigées.
+
+### 8.1 Ce que font bien les tableaux étudiants (la référence)
+
+![REF-01 Notes étudiant 375](images/REF-01-notes-etudiant-375.png)
+
+![REF-02 Notes étudiant 1440](images/REF-02-notes-etudiant-1440.png)
+
+
+Sur le code réel (`notes-modules-view.tsx`, `absences-lmd-view.tsx`,
+`globals.css`) :
+
+- **Une seule zone de défilement.** Le tableau est porté par
+  `.tbl` (flex column, `min-height: 0`) : `.tbl-head` fixe en haut,
+  `.tbl-body` qui est la **seule** zone `overflow-y: auto` /
+  `overflow-x: hidden`. L'en-tête du tableau est un **frère** du
+  scroller : quand on fait défiler les lignes, les libellés de
+  colonnes ne bougent pas. C'est le patron de `TableScroller`.
+- **Colonnes bien tracées.** `table-layout: fixed`, `width: 100 %`,
+  `<colgroup>` en % identiques en-tête et corps (ex. Notes LMD
+  `["27%","0px","9%","9%","10%","10%","10%","12%","0px","13%"]`,
+  Absences LMD `["34%","0px","12%","20%","14%","0px","20%"]`). Chaque
+  colonne est séparée par un filet vertical fin
+  (`box-shadow: inset 1px 0 0` sur toutes les cellules sauf la
+  première, classe `.col-module` pour la colonne texte de gauche).
+  L'en-tête est bleu fixe `#dbe6f2`, texte `#1c3552`, sur une ligne
+  (`white-space: nowrap`), jamais tronqué.
+- **Cellules bien agencées.** `.notes-table td` : padding 8px 2px,
+  `font-size: clamp(0.75rem, 3.1vw, 0.8125rem)`, chiffres en
+  `tabular-nums`, lignes de 56 px minimum, alternance blanc /
+  `#faf9f6`. La colonne texte (`.col-module`) est alignée à gauche,
+  `vertical-align: top`, et le texte passe à la ligne proprement
+  (`white-space: normal`, `overflow-wrap: break-word`) : voir
+  « Intégrales généralisées » entier sur deux lignes, REF-01.
+- **Code et intitulé séparés.** En-tête « Code » et « Module » en
+  deux colonnes distinctes sur ordinateur (`.col-code` /
+  `.col-matiere`), libellés courts sur mobile (`lbl-s` : « CC »,
+  « Ord. ») et longs sur ordinateur (`lbl-l` : « Contrôle continu »,
+  « Ordinaire »). Les colonnes ajoutées sur grand écran valent
+  `0px` sur mobile (méthode « présente mais invisible »).
+- **Réglage dans l'en-tête fixe.** Sélecteur de semestre (Notes) ou
+  bouton de filtre (Absences LMD, zone tactile 44 px, menu déroulant
+  clavier Échap) dans `.page-head` / `.notes-toolbar`, **hors** de la
+  zone qui défile. Sur ordinateur, le menu latéral de 288 px reste
+  visible à gauche et le contenu se décale à droite (REF-02).
+
+### 8.2 Défauts constatés côté enseignant
+
+Preuves : captures citées entre parenthèses ; code lu dans
+`/tmp/teacher-check` au commit `8f913bf8`
+(`src/app/enseignant/enseignements/page.tsx`,
+`src/app/enseignant/enseignements/[assignmentId]/page.tsx`).
+
+**D1 — Nom et Prénom dans une seule colonne. 🔴**
+- Capture `13` (375 px) et `06bis` (1280 px) : en-tête unique
+  « Nom et prénom », cellule « Issoufou Ibrahim » / « Diop Aminata ».
+- Code : `head={<tr><th>Matricule</th><th>Nom et prénom</th>…}`
+  et cellule unique `{student.lastName} {student.firstName}`
+  (4 colonnes `22% · 38% · 25% · 15%`).
+- Exigence : **deux colonnes séparées**, Nom (ordre alphabétique,
+  tri actuel `lastName asc, firstName asc` à conserver) puis Prénom.
+  Les données existent déjà séparément (`firstName`, `lastName`
+  sélectionnés par `teacher-assignments.ts:67`) : c'est un changement
+  d'affichage, pas de données.
+
+**D2 — Double zone de défilement. 🔴**
+- Code : les deux pages enveloppent le tableau dans
+  `<div className="page-scroll flex flex-col">` **puis**
+  `TableScroller` (qui a déjà sa propre zone `.tbl-body`).
+- `.page-scroll` est `overflow-y: auto`, `.tbl-body` aussi : au
+  doigt, deux zones peuvent se disputer le geste et l'en-tête du
+  tableau n'est pas garanti immobile pendant le défilement.
+- Exigence : **une seule zone**, le corps du tableau (patron
+  étudiant : `.page` > `.page-head` fixe + tableau `.tbl` qui prend
+  le reste + `.page-foot` fixe). Supprimer l'enveloppe `.page-scroll`
+  autour de `TableScroller` sur les deux écrans.
+
+**D3 — Styles en ligne qui écrasent la classe du tableau. 🔴**
+- Code : presque chaque cellule porte un `style={{…}}` en dur
+  (`whiteSpace:"normal"`, `overflowWrap:"break-word"`,
+  `overflowWrap:"anywhere"` sur le matricule, `textAlign:"left"`),
+  qui court-circuite `.notes-table` et `.col-module`.
+- Résultat visible : agencement irrégulier, hauteurs de lignes
+  inégales, « FAST — Licence 2 MPI » et « Licence 2 » cassés en
+  deux lignes courtes (capture `13`), matricule qui peut se couper
+  n'importe où (`anywhere`).
+- Exigence : **aucun style en ligne** sur les cellules. Réutiliser
+  les classes projet : `.num` (centré, `tabular-nums`) pour
+  Matricule et compteurs, `.col-module` (gauche, retour à la ligne
+  propre) pour Nom, Prénom, Formation, Niveau, Matière. Si un cas
+  ne passe pas, c'est le patron CSS ou les % de colonnes qu'il faut
+  ajuster, pas un style par cellule.
+
+**D4 — Colonnes sans le patron 0px / libellés courts-long. ⚠️**
+- Code : largeurs fixes uniques, mêmes valeurs mobile et
+  ordinateur (`14/34/20/12/20` pour la liste, `22/38/25/15` pour
+  le détail). Aucune colonne à `0px` sur mobile, aucun couple
+  `lbl-s`/`lbl-l` (l'en-tête « Étud. » est tronqué sur les deux
+  formats).
+- Sur ordinateur (capture `05bis`), les 5 colonnes sont écrasées
+  dans la moitié droite de l'écran au lieu d'exploiter la largeur
+  disponible avec de vraies colonnes.
+- Exigence : suivre §4.3 point 2 : colonnes secondaires à `0px`
+  sur mobile qui apparaissent dès 768 px, libellés courts sur
+  mobile et longs sur ordinateur. Ordre de grandeur à valider par
+  captures : liste — Modalité · **Code** · Matière · Groupe ·
+  Étudiants · Action (Code `0px` sur mobile, comme Notes) ;
+  détail — Matricule · Nom · Prénom · Formation · Niveau
+  (une colonne peut passer à `0px` sur mobile si la capture 375 px
+  l'exige, avec retour à la ligne propre sur les autres).
+
+**D5 — Aucune recherche, aucun filtre. 🔴**
+- Code : recherche sur `src/app/enseignant/` pour
+  `Rechercher`, `<select`, `filtre`, `filter`, `search` : **aucun
+  résultat** hors le formulaire de connexion. L'en-tête fixe ne
+  contient que le titre ; le pied affiche « Liste filtrée côté
+  serveur… » mais il n'y a aucun réglage pour l'enseignant.
+- Exigence du coordinateur : **barre de recherche** sur l'écran
+  détail (« Rechercher un étudiant » : matricule, nom ou prénom,
+  correspondance insensible à la casse et aux accents) et, sur la
+  liste, sélecteurs utiles dans l'en-tête fixe (ex. modalité
+  Toutes/CM/TD/TP, groupe), sur le patron étudiant (bouton 44 px +
+  menu déroulant, Absences LMD) ou champ pleine largeur sur mobile.
+  Le filtrage se fait dans son périmètre autorisé uniquement
+  (session + affectation + `STUDENT_LIST_READ`) : filtrer ne doit
+  jamais élargir les droits. État vide explicite (« Aucun étudiant
+  pour cette recherche ») en ligne du tableau, pied qui compte le
+  résultat affiché (« X étudiant(s) sur Y »).
+
+**D6 — Action « Ouvrir » trop petite et sans retour visuel. ⚠️**
+- Capture `10-…-375.png` : lien « Ouvrir » souligné, zone tactile
+  inférieure au minimum projet (code : `min-h-9` = 36 px).
+- Exigence : zone d'appui ≥ 44 px (`--tap-min`), libellé clair
+  (« Voir le groupe » ou bouton), focus visible au clavier sur le
+  même patron que les liens étudiants.
+
+**Points conformes à conserver (ne pas régresser) :** en-tête bleu
+`#dbe6f2` au premier plan, absence de scroll horizontal à 375 px,
+périmètres par enseignant, 404 sur accès croisé, pied fixe avec
+compteur, coquille commune (barre du haut, menu mobile, menu
+latéral, déconnexion).
+
+---
+
+## 9. Ordre de correction exigé (lot « finition des tableaux »)
+
+À faire par l'équipe dev, **étape par étape**, captures à l'appui,
+sans toucher à l'espace étudiant ni au mobile étudiant < 768 px.
+Le lot n'est validé qu'après revalidation indépendante des preuves
+ci-dessous.
+
+1. **Séparer Nom et Prénom.** Détail de groupe : colonnes
+   Matricule · **Nom** · **Prénom** · Formation · Niveau, sur
+   `TableScroller` + `.notes-table`, sans aucun style en ligne
+   (classes `.num` / `.col-module`). Conserver le tri Nom puis
+   Prénom. Preuve : captures 1280 px et 375 px, Nom et Prénom
+   chacune dans sa colonne, en-tête fixe pendant le défilement.
+2. **Une seule zone de défilement.** Retirer l'enveloppe
+   `.page-scroll` autour des deux tableaux ; le corps du tableau
+   est la seule zone qui défile verticalement. Preuve : capture
+   avec liste longue (groupe de démonstration élargi si besoin)
+   montrant l'en-tête immobile et le dégradé de bas.
+3. **Appliquer le patron colonnes étudiant.** Liste : Code et
+   Matière en deux colonnes sur ordinateur, Code à `0px` sur
+   mobile ; libellés `lbl-s`/`lbl-l` (« Étud. » → « Étudiants »).
+   Même logique sur le détail si une colonne doit se retirer sur
+   mobile. Preuve : captures mobile et ordinateur côte à côte,
+   aucune colonne tronquée, aucun libellé coupé.
+4. **Ajouter la recherche et les filtres.**
+   - Écran détail : champ « Rechercher un étudiant » (matricule,
+     nom, prénom ; insensible casse/accents), 44 px minimum, dans
+     l'en-tête fixe ; résultat vide explicite ; compteur
+     « X sur Y étudiant(s) » dans le pied.
+   - Écran liste : sélecteur de modalité (Toutes/CM/TD/TP) dans
+     l'en-tête fixe, patron Absences LMD (bouton 44 px, menu,
+     Échap pour fermer).
+   - Le filtrage reste **dans le périmètre serveur** (session,
+     affectation, `STUDENT_LIST_READ`) : aucun élargissement de
+     droits. Preuve : captures avec recherche qui trouve et qui ne
+     trouve pas, accès croisé toujours en 404.
+5. **Aligner les cellules.** Supprimer tous les `style={{…}}` de
+   cellules ; hauteurs de lignes et alternance comme
+   `.notes-table` ; texte long en retour à la ligne propre
+   (jamais coupé au milieu d'un mot, jamais en `anywhere`).
+   Preuve : capture 375 px lisible sans faire glisser, formation
+   entière visible.
+6. **Zone tactile de l'action.** « Ouvrir » / « Voir le groupe »
+   en zone ≥ 44 px, focus clavier visible. Preuve : capture mobile.
+7. **Contrôles de l'étape :** `npm test` (96/96 attendu),
+   `npx tsc --noEmit` (0), `npm run build` (succès), captures
+   ordinateur **et** 375 px de chaque écran, mesures « aucun scroll
+   horizontal » (largeur de défilement = largeur d'écran) **et**
+   « en-tête immobile pendant le défilement », puis revalidation
+   par l'équipe de vérification avant tout commit de validation.
+   Ne pas pousser sur `main` sans validation explicite.
+
+**Critère de fin du lot :** les tableaux enseignant ont la même
+finition que les tableaux étudiants (captures `REF-01`/`REF-02`) :
+colonnes bien tracées et séparées, cellules bien agencées,
+en-tête bien fixe au défilement, bas de tableau (pied) correct,
+recherche et filtres présents, lisibles sur ordinateur comme sur
+téléphone.
