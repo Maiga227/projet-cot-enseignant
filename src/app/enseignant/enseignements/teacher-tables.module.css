@@ -34,17 +34,29 @@
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
+.openLong { display: none; }
 @media (min-width: 768px) {
+  .assignmentTable :global(col:nth-child(1)) { width: 17% !important; }
   .assignmentTable :global(col:nth-child(2)) { width: 10% !important; }
+  .assignmentTable :global(col:nth-child(3)) { width: 30% !important; }
+  .assignmentTable :global(col:nth-child(4)) { width: 15% !important; }
+  .assignmentTable :global(col:nth-child(5)) { width: 10% !important; }
+  .assignmentTable :global(col:nth-child(6)) { width: 18% !important; }
   .assignmentTable .codeColumn {
     visibility: visible;
     padding-left: 2px !important;
     padding-right: 2px !important;
   }
-  .studentTable :global(col:nth-child(5)) { width: 15% !important; }
+  .studentTable :global(col:nth-child(1)) { width: 15% !important; }
+  .studentTable :global(col:nth-child(2)) { width: 18% !important; }
+  .studentTable :global(col:nth-child(3)) { width: 18% !important; }
+  .studentTable :global(col:nth-child(4)) { width: 31% !important; }
+  .studentTable :global(col:nth-child(5)) { width: 18% !important; }
   .studentTable .levelColumn {
     visibility: visible;
     padding-left: 10px !important;
     padding-right: 4px !important;
   }
+  .openShort { display: none; }
+  .openLong { display: inline; }
 }
