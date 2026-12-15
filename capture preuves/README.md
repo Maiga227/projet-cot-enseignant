@@ -1354,3 +1354,103 @@ Relecture et re-verification a 1280 px et 375 px par l'equipe dev
 avant validation definitive. Aucune fusion du code enseignant sur
 `main` n'a ete faite par le verificateur ; le correctif est pousse
 en avance rapide sur `feat/teacher-space-foundations` (`56860e82`).
+
+---
+
+## 14. Correctif rattachement : faculte + departement, Bonjour en blanc (8e passe)
+
+### 14.1 Demande notifiee par l'utilisateur
+
+Dans le tiroir enseignant, le bas affichait « FAST • Licence 2 •
+MPI ». Il faut mettre « FAST » puis « Departement » juste apres :
+departement de physique, de chimie, de biologie, peu importe,
+mais c'est le departement. FAST est la faculte. L'enseignant n'est
+pas un etudiant : on ne peut pas mettre « Licence 2 ». Il n'est pas
+forcement affecte seulement a Licence 2, il appartient a un
+departement. Reprendre la meme chose sur l'accueil, dans l'en-tete,
+preciser avec une nouvelle ligne dans les informations du compte,
+juste apres « Adresse professionnelle » (ou en haut) : ajouter
+« Departement » avec le departement, et aussi la faculte, pour que
+les choses soient claires. « Bonjour Moussa Garba » etait ecrit en
+noir gras : il doit etre en blanc, comme pour les etudiants.
+
+### 14.2 Causes
+
+- Tiroir et barre laterale : la ligne `affiliationLabel` valait
+  « FAST • Licence 2 • (MPI) » depuis le correctif de la 6e passe
+  (faculte • niveau • parcours, patron etudiant). Pour un
+  enseignant, le niveau et le parcours n'ont aucun sens.
+- Accueil : suite au correctif de la 7e passe (hero bleu), le
+  titre gardait la classe `page-title`, qui impose
+  `color: #16202b` (noir bleute) dans `globals.css`, d'ou le nom
+  en noir gras sur le fond bleu. Le titre etudiant n'a pas cette
+  classe : il herite du blanc de `brand-head`.
+- Aucune ligne « Departement » n'existait dans « Informations du
+  compte » ; le modele enseignant ne porte ni faculte ni
+  departement.
+
+### 14.3 Correctif applique (`603e686c`, branche `feat/teacher-space-foundations`)
+
+Deux fichiers : `src/lib/teacher-assignments.ts` et
+`src/app/enseignant/page.tsx`.
+
+- Nouvelle lecture serveur `getTeacherAffiliation(teacherId, profil,
+  brandStructure)` qui renvoie `{ faculte, departement, departements,
+  label }` :
+  - faculte : lue comme avant depuis les groupes des affectations
+    actives (`ASSIGNMENT_READ`), derivation `structureEtudiant`
+    identique a l'etudiant ; `extra.structure` prioritaire si fourni ;
+  - departement(s) : derives du prefixe du code du cours affecte
+    (MAT/STA → mathematiques, PHY → physique, CHM → chimie,
+    BIO → biologie, INF → informatique, GEO → geologie,
+    ANG → anglais), dedupliques, dans l'ordre des codes ;
+  - `label` = « faculte • Departement ... » : aucun « Licence 2 »,
+    aucun « MPI » (« FAST • Departement de mathematiques » pour
+    ENS-DEMO-001). `getTeacherAffiliationLabel` delegue a cette
+    fonction : le tiroir et la barre laterale ne changent pas de
+    code d'affichage.
+- Accueil : lignes « Faculte » (FAST) et « Departement »
+  (Mathematiques) ajoutees dans « Informations du compte », juste
+  apres « Adresse professionnelle » (grille 2 colonnes sur
+  ordinateur, 1 colonne sur telephone). Le hero bleu de la 7e
+  passe est conserve (96,8 px a 576 px).
+- Titre « Bonjour, prenom nom » en blanc : classe `page-title`
+  retiree, `text-white` ajoute, comme le titre etudiant.
+
+### 14.4 Preuves apres correctif (navigateur)
+
+- **Accueil ENS-DEMO-001, 576 x 572 px** : hero bleu 96,8 px,
+  titre « Bonjour, Moussa Garba » en `rgb(255,255,255)`, 20 px ;
+  « Informations du compte » = Matricule ENS-DEMO-001, Adresse
+  professionnelle moussa.garba@uam.test, Faculte FAST,
+  Departement Mathematiques. Capture :
+  `32-accueil-enseignant-departement-blanc-576.png`.
+- **Tiroir mobile ENS-DEMO-001 ouvert, 576 x 572 px** : panneau
+  320 x 572 px, paragraphes U-connect / Universite Abdou Moumouni /
+  Espace enseignant / « FAST • Departement de mathematiques ».
+  Capture : `33-tiroir-enseignant-faculte-departement-576.png`.
+- **Barre laterale ordinateur ENS-DEMO-001, 1280 x 900 px** :
+  memes paragraphes, meme rattachement. Capture :
+  `34-barre-laterale-enseignant-departement-1280.png`.
+- **Non-regression** : hero bleu de la 7e passe conserve
+  (96,8 px) ; seuls les fichiers enseignants touches ; aucun
+  fichier etudiant modifie.
+- **Tests** : `npm test` 96/96, `npx tsc --noEmit` exit 0,
+  `npm run build` exit 0.
+
+### 14.5 Reste a confirmer / limites
+
+- **ENS-DEMO-002 non verifie au navigateur dans cette passe** :
+  le clic de deconnexion a bloque l'outil navigateur (deux
+  tentatives, depassement de delai) ; la session ENS-DEMO-001 est
+  restee active. Pour ENS-DEMO-002, le departement attendu est
+  derive de ses cours MAT3013 (maths) et PHY3011 (physique), mais
+  cette valeur n'a pas ete vue a l'ecran : elle reste a confirmer
+  par l'equipe dev (1280 px et 375 px) avant validation definitive.
+- Le departement vient du prefixe du code cours : referentiel
+  local temporaire. La vraie donnee (plateforme centrale)
+  devra se brancher dans `getTeacherAffiliation` (ou
+  `extra.structure.departementLibelle`) sans changer l'affichage.
+- Aucune fusion du code enseignant sur `main` n'a ete faite par le
+  verificateur ; le correctif est pousse en avance rapide sur
+  `feat/teacher-space-foundations` (`603e686c`).
