@@ -1358,3 +1358,155 @@ th.entete-v {
     outline-offset: -2px;
   }
 }
+
+/* =====================================================================
+   RESPONSIVE — ÉTAPE 3 : TABLEAUX, CONTENEUR ET COMPOSANTS COMMUNS
+   Mobile < 768 px : aucun changement. Tablette et ordinateur : la page
+   est limitée à 1200 px et centrée ; les marges, titres, boutons,
+   champs, badges, cartes et tableaux (TableScroller) passent aux
+   tailles de lecture et de confort des maquettes.
+   ===================================================================== */
+
+@media (min-width: 768px) {
+  /* Conteneur de page : 1200 px au maximum, centré dans la zone de contenu. */
+  .page {
+    width: 100%;
+    max-width: var(--content-max);
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* Marges latérales communes des en-têtes et pieds de page. */
+  .page .page-head,
+  .page .page-foot {
+    padding-left: var(--page-pad);
+    padding-right: var(--page-pad);
+  }
+
+  /* Titres et textes communs. */
+  .page-title {
+    font-size: 1.5rem;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  .muted {
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+  .eyebrow {
+    font-size: 0.75rem;
+  }
+  .foot-note {
+    font-size: 0.75rem;
+  }
+
+  /* Champs, boutons, badges, cartes et messages. */
+  .lg-input {
+    height: 46px;
+    border-width: 1.5px;
+    border-color: #c5cfdc;
+    border-radius: 10px;
+  }
+  .btn-primary {
+    min-height: 48px;
+    border-radius: 10px;
+    font-size: 1rem;
+  }
+  .badge {
+    padding: 0.1875rem 0.5625rem;
+    font-size: 0.75rem;
+  }
+  .alert-error {
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+  }
+  .card {
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(20, 40, 70, 0.06);
+  }
+  .card-head {
+    padding: 1rem 1.25rem;
+  }
+
+  /* TableScroller : la zone du tableau occupe la place disponible ;
+     en-têtes et lignes respirent davantage sur grand écran. */
+  .page .tbl {
+    flex: 1 1 auto;
+  }
+  .page .notes-table td {
+    padding: 10px 6px;
+    font-size: 0.8125rem;
+  }
+  .page .notes-table thead th {
+    padding: 10px 6px;
+    font-size: 0.75rem;
+  }
+  .page .notes-table .col-module {
+    padding-left: 14px;
+    padding-right: 10px;
+  }
+  .page .notes-table .col-module .course-title {
+    font-size: 0.875rem;
+  }
+
+  /* Documents : mêmes trois lignes, plus aérées. */
+  .page .docs-table td {
+    padding: 8px 6px;
+  }
+  .page .docs-table td:first-child {
+    padding-left: 10px;
+  }
+  .page .docs-table thead th {
+    font-size: 0.75rem;
+  }
+  .page .docs-table .doc-name {
+    font-size: 0.875rem;
+  }
+  .page .docs-table .doc-detail,
+  .page .docs-table .doc-status {
+    font-size: 0.8125rem;
+  }
+  .page .docs-table .doc-ref,
+  .page .docs-table .doc-motif,
+  .page .docs-table .doc-legend {
+    font-size: 0.75rem;
+  }
+  .page .docs-table .doc-date {
+    font-size: 0.8125rem;
+  }
+
+  /* Sanctions : cellules plus larges et lisibles. */
+  .page .sanctions-table th,
+  .page .sanctions-table td {
+    padding: 10px;
+    font-size: 0.8125rem;
+  }
+  .page .sanctions-table thead th {
+    font-size: 0.75rem;
+  }
+  .page .sanctions-table .col-module {
+    padding-left: 12px;
+    padding-right: 10px;
+  }
+
+  /* Absences et emploi du temps : même rythme horizontal. */
+  .page .abs-sched thead th,
+  .page .abs-sched tbody td,
+  .page .edt-sched thead th,
+  .page .edt-sched tbody td {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .page .abs-sched .col-module,
+  .page .edt-sched .col-module {
+    padding-left: 12px;
+    padding-right: 10px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .page-title {
+    font-size: 1.75rem;
+  }
+}
