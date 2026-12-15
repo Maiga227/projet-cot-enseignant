@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { getCurrentStudent } from "@/lib/session";
 import { getBrand } from "@/lib/brand";
 import { BrandProvider } from "@/components/brand-provider";
-import { BrandLogo } from "@/components/brand-logo";
 import { LoginForm } from "./login-form";
 
 export const dynamic = "force-dynamic";
@@ -18,12 +17,6 @@ export default async function ConnexionPage() {
     <main className="phone login">
       <header className="login-brand brand-head px-5 pb-5 pt-6 text-center">
         <div className="login-brand-in">
-          <div className="flex justify-center login-logo-m">
-            <BrandLogo size={54} />
-          </div>
-          <div className="login-logo-d justify-center">
-            <BrandLogo size={88} />
-          </div>
           <p className="login-app relative z-10 mt-2 text-[1.375rem] font-bold leading-tight tracking-tight">
             {brand.appName}
           </p>

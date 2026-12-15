@@ -53,7 +53,6 @@ export async function TeacherAppShell({ teacher, children }: { teacher: TeacherI
         <header className="topbar brand-head">
           <div className="topbar-trigger relative z-10 justify-self-start"><TeacherMobileMenu affiliationLabel={affiliationLabel} /></div>
           <div className="topbar-brand relative z-10 flex min-w-0 max-w-[min(48vw,260px)] items-center gap-2 justify-self-center text-center">
-            <BrandLogo size={26} />
             <div className="min-w-0 text-center leading-tight">
               <p className="truncate text-[0.9375rem] font-bold">{brand.appName}</p>
               <p className="text-[0.6875rem] text-white/80">{brand.schoolName}</p>

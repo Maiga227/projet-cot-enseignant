@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getBrand } from "@/lib/brand";
-import { BrandLogo } from "@/components/brand-logo";
 import { BrandProvider } from "@/components/brand-provider";
 import { getCurrentTeacher } from "@/lib/teacher-session";
 import { TeacherLoginForm } from "../teacher-login-form";
@@ -20,12 +19,6 @@ export default async function TeacherLoginPage() {
       <main className="phone login">
         <header className="login-brand brand-head px-5 pb-5 pt-6 text-center">
           <div className="login-brand-in">
-            <div className="flex justify-center login-logo-m">
-              <BrandLogo size={54} />
-            </div>
-            <div className="login-logo-d justify-center">
-              <BrandLogo size={88} />
-            </div>
             <p className="login-app relative z-10 mt-2 text-[1.375rem] font-bold leading-tight tracking-tight">
               {brand.appName}
             </p>

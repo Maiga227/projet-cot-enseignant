@@ -73,8 +73,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
 
         <div className="topbar-brand relative z-10 flex min-w-0 max-w-[min(44vw,240px)] items-center gap-2 justify-self-center text-center">
-          <BrandLogo size={26} />
-          <div className="min-w-0 leading-tight text-left">
+          <div className="min-w-0 leading-tight text-center">
             <p className="truncate text-[0.9375rem] font-bold">{brand.appName}</p>
             <p
               className="text-[0.6875rem] text-white/80"
