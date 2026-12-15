@@ -1277,3 +1277,80 @@ Trois fichiers, aucun fichier etudiant touche :
   avant validation definitive. Aucune fusion du code enseignant sur
   `main` n'a ete faite par le verificateur ; le correctif est pousse
   en avance rapide sur `feat/teacher-space-foundations` (`1745a4b5`).
+
+---
+
+## 13. Correctif accueil enseignant : hero bleu meme hauteur que l'etudiant (7e passe)
+
+### 13.1 Demande notifiee par l'utilisateur
+
+Cote tableau de bord etudiant, l'en-tete est colore en bleu et descend
+a une hauteur donnee, et toutes les informations y sont contenues :
+les noms, « bonjour » et autres. La taille doit etre la meme pour
+l'enseignant. Pour les autres ecrans enseignants, il ne faut pas
+augmenter la hauteur de la bande bleue : toutes les informations
+doivent etre contenues dans cette couleur bleue-la, comme pour
+l'etudiant. Regler ces deux problemes d'abord.
+
+### 13.2 Cause
+
+- Accueil etudiant (`tableau-de-bord/page.tsx`, patron de reference) :
+  `<section class="dash-hero brand-head">` contenant le titre
+  « Bonjour, ... », la ligne de rattachement (`dash-sub`, ex.
+  « Licence 2 (MPI) • FAST • Matricule 2403101 ») et le badge
+  annee/semestre (`dash-year`). Le fond bleu descend donc sur toute
+  la hauteur du bloc, et les tailles grandissent sur tablette
+  (titre 28 px a `min-width: 768px`) puis sur ordinateur (32 px a
+  `min-width: 1024px`), avec des marges plus amples
+  (22/20 px puis 26/24 px).
+- Accueil enseignant (`enseignant/page.tsx`, avant correctif) :
+  `<header class="page-head ... bg-white">` blanc, petit : titre
+  20 px fixe, sous-titre grise « Votre espace professionnel
+  U-connect. » hors de tout bloc bleu. La barre du haut enseignant
+  est bien bleue (`topbar brand-head`, 56 px), mais le bloc
+  d'accueil lui-meme ne l'est pas.
+
+### 13.3 Correctif applique (`56860e82`, branche `feat/teacher-space-foundations`)
+
+Un seul fichier : `src/app/enseignant/page.tsx`. Le header reprend
+mot pour mot les classes etudiant `dash-hero brand-head
+shrink-0 px-4 pb-3 pt-3`, `dash-title`, `dash-sub` et `dash-year` :
+
+- titre « Bonjour, prenom nom » dans le bleu,
+- ligne « Votre espace professionnel U-connect. » dans le bleu,
+- badge blanc avec le matricule enseignant (equivalent du badge
+  annee/semestre etudiant).
+
+Les autres ecrans enseignants ne sont pas touches : la liste des
+enseignements et le detail de groupe gardent leur en-tete blanc
+(`page-head ... bg-white`), leur hauteur n'augmente pas.
+
+### 13.4 Preuves apres correctif (navigateur)
+
+- **Avant (defaut), accueil enseignant 576 x 572 px** : hero blanc
+  `rgb(255,255,255)`, hauteur 103,5 px, titre 20 px. Capture :
+  `29bis-defaut-accueil-enseignant-blanc-576.png`.
+- **Reference etudiant, 576 x 572 px** : hero bleu
+  `rgb(27,75,130)`, hauteur 96,8 px, titre 20 px, sous-ligne
+  « Licence 2 (MPI) • FAST • Matricule 2403101 », badge
+  « Annee 2026/2027 • Semestre 3 ». Capture :
+  `REF-03-accueil-etudiant-hero-bleu-576.png`.
+- **Apres, accueil enseignant 576 x 572 px** : hero bleu
+  `rgb(27,75,130)`, hauteur 96,8 px (= etudiant), titre 20 px =
+  25 px de haut, badge « ENS-DEMO-001 ». Capture :
+  `30-accueil-enseignant-hero-bleu-576.png`.
+- **Apres, accueil enseignant 1280 x 900 px** : hero bleu, hauteur
+  152,7 px (= etudiant 152,7 px a 1280 px), titre 32 px. Capture :
+  `31-accueil-enseignant-hero-bleu-1280.png`.
+- **Non-regression** : liste des enseignements inchangee (en-tete
+  blanc, 151,5 px a 576 px, « Mes enseignements ») ; un seul fichier
+  modifie ; accueil etudiant inchange.
+- **Tests** : `npm test` 96/96, `npx tsc --noEmit` exit 0,
+  `npm run build` exit 0.
+
+### 13.5 Reste a confirmer
+
+Relecture et re-verification a 1280 px et 375 px par l'equipe dev
+avant validation definitive. Aucune fusion du code enseignant sur
+`main` n'a ete faite par le verificateur ; le correctif est pousse
+en avance rapide sur `feat/teacher-space-foundations` (`56860e82`).
