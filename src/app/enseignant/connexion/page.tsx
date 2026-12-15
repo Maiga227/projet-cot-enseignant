@@ -36,7 +36,7 @@ export default async function TeacherLoginPage() {
               Espace enseignant
             </p>
             <p className="login-tagline-m relative z-10 text-[0.75rem] text-white/70">
-              Accès professionnel sécurisé
+              {brand.tagline}
             </p>
             <p className="login-tagline-d relative z-10">{brand.tagline}</p>
           </div>
