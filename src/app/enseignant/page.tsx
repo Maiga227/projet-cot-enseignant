@@ -63,6 +63,9 @@ export default async function TeacherHomePage() {
               lot à partir des affectations pédagogiques.
             </p>
           </div>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <a href="/enseignant/enseignements" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--brand)] px-5 text-sm font-semibold text-white hover:opacity-90">Consulter mes enseignements</a>
+          </div>
           <p className="mt-4 text-xs text-[#7d8b99]">
             Environnement de développement : compte fictif local. Cette session sera
             remplacée par le flux d’authentification de la plateforme centrale avant
