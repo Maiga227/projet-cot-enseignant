@@ -1,0 +1,567 @@
+/**
+ * Modèle des modules (UE) et des matières (ECUE), codification officielle,
+ * et règles de calcul configurables. Étape 2 : aucun écran ne change.
+ *
+ * Codification canonique (stockage, sans séparateur) :
+ *   lettres de discipline (2 à 4 majuscules) + 1 chiffre = semestre
+ *   + 2 chiffres = numéro d'ordre du module dans le semestre.
+ *   Module : MAT301 · Matière (ECUE) : MAT3011 ou MAT301A
+ *   (code du module + 1 caractère, chiffre ou lettre).
+ * Affichage : MAT-301 et MAT-301-1 (séparateur réglable).
+ *
+ * Les notes sont saisies au niveau ECUE. La note du module est la moyenne
+ * pondérée des ECUE (coefficients). La décision se prend au niveau du module.
+ * Les règles (pondérations, seuil, compensation, rattrapage, DEF) viennent
+ * de la configuration du profil, jamais codées en dur dans les écrans.
+ * Le schéma ECOLE_INGENIEUR reproduit exactement les règles ENSAM actuelles.
+ */
+
+import type { ProfilEtablissement } from "./vocabulaire";
+
+/* ------------------------------------------------------------------ */
+/* Codes                                                               */
+/* ------------------------------------------------------------------ */
+
+export type TypeCode = "MODULE" | "ECUE";
+
+export type CodeAnalyse = {
+  /** Code canonique, sans séparateur, en majuscules. */
+  canonique: string;
+  discipline: string;
+  /** Chiffre du semestre présent dans le code (1 à 9). */
+  semestre: number;
+  /** Numéro d'ordre du module, sur 2 chiffres. */
+  ordre: string;
+  /** Caractère de la matière (ECUE) ; null pour un module. */
+  suffixe: string | null;
+  type: TypeCode;
+  /** Code canonique du module parent (lui-même pour un module). */
+  codeModule: string;
+};
+
+export type ResultatAnalyse =
+  | { ok: true; valeur: CodeAnalyse }
+  | { ok: false; erreur: string };
+
+const CODE_RE = /^([A-Z]{2,4})([1-9])([0-9]{2})([0-9A-Z])?$/;
+
+/** Met le code en forme canonique : majuscules, sans séparateur. */
+export function normaliserCode(entree: unknown): string {
+  if (typeof entree !== "string") return "";
+  return entree.trim().toUpperCase().replace(/[-_\s]/g, "");
+}
+
+/**
+ * Analyse un code de module ou de matière.
+ * Accepte les séparateurs en entrée (« mat-301 »), le stockage reste
+ * canonique. En cas de rejet, message clair en français.
+ */
+export function analyserCode(entree: unknown): ResultatAnalyse {
+  const canonique = normaliserCode(entree);
+  if (!canonique) {
+    return { ok: false, erreur: "Code vide : saisissez un code comme MAT301 (module) ou MAT3011 (matière)." };
+  }
+  const m = CODE_RE.exec(canonique);
+  if (!m) {
+    return {
+      ok: false,
+      erreur: `Code « ${String(entree).trim()} » invalide : format attendu MAT301 pour un module, MAT3011 ou MAT301A pour une matière (2 à 4 lettres, 1 chiffre de semestre, 2 chiffres d'ordre, suffixe facultatif).`,
+    };
+  }
+  const [, discipline, semestreTxt, ordre, suffixe] = m;
+  const type: TypeCode = suffixe ? "ECUE" : "MODULE";
+  return {
+    ok: true,
+    valeur: {
+      canonique,
+      discipline,
+      semestre: Number(semestreTxt),
+      ordre,
+      suffixe: suffixe ?? null,
+      type,
+      codeModule: type === "ECUE" ? canonique.slice(0, -1) : canonique,
+    },
+  };
+}
+
+/** Lève une erreur claire si le code est invalide. */
+export function exigerCode(entree: unknown): CodeAnalyse {
+  const r = analyserCode(entree);
+  if (!r.ok) throw new Error(r.erreur);
+  return r.valeur;
+}
+
+/** Code canonique du module parent d'un code ECUE (ou du module lui-même). */
+export function codeModuleDe(entree: unknown): string | null {
+  const r = analyserCode(entree);
+  return r.ok ? r.valeur.codeModule : null;
+}
+
+export function estCodeModule(entree: unknown): boolean {
+  const r = analyserCode(entree);
+  return r.ok && r.valeur.type === "MODULE";
+}
+
+export function estCodeEcue(entree: unknown): boolean {
+  const r = analyserCode(entree);
+  return r.ok && r.valeur.type === "ECUE";
+}
+
+function semestreEnNombre(semestre: number | string): number | null {
+  if (typeof semestre === "number") return Number.isFinite(semestre) ? semestre : null;
+  const brut = String(semestre).trim();
+  const n = Number(brut.replace(/^S/i, ""));
+  return Number.isFinite(n) && brut !== "" ? n : null;
+}
+
+/**
+ * Cohérence entre le chiffre du semestre dans le code et le semestre
+ * déclaré du module. Retourne null si tout est cohérent, sinon le message.
+ */
+export function erreurCoherenceSemestre(
+  code: unknown,
+  semestre: number | string,
+): string | null {
+  const r = analyserCode(code);
+  if (!r.ok) return r.erreur;
+  const attendu = semestreEnNombre(semestre);
+  if (attendu === null) return `Semestre « ${semestre} » illisible pour le code ${r.valeur.canonique}.`;
+  if (r.valeur.semestre !== attendu) {
+    return `Code « ${r.valeur.canonique} » incohérent : le chiffre du semestre est ${r.valeur.semestre}, le semestre déclaré est ${attendu}.`;
+  }
+  return null;
+}
+
+/** Semestre compatible avec le cycle : Licence 1 à 6, Master 1 à 4. */
+export function semestreCompatibleCycle(
+  semestre: number | string,
+  cycle: "LICENCE" | "MASTER" = "LICENCE",
+): boolean {
+  const n = semestreEnNombre(semestre);
+  if (n === null) return false;
+  return cycle === "MASTER" ? n >= 1 && n <= 4 : n >= 1 && n <= 6;
+}
+
+/** Module : MAT301 → « MAT-301 » (séparateur réglable, défaut « - »). */
+export function formaterCodeModule(entree: unknown, separateur = "-"): string {
+  const r = analyserCode(entree);
+  if (!r.ok) return String(entree ?? "");
+  const v = r.valeur;
+  return `${v.discipline}${separateur}${v.semestre}${v.ordre}`;
+}
+
+/** Matière : MAT3011 → « MAT-301-1 » (séparateur réglable, défaut « - »). */
+export function formaterCodeEcue(entree: unknown, separateur = "-"): string {
+  const r = analyserCode(entree);
+  if (!r.ok) return String(entree ?? "");
+  const v = r.valeur;
+  const base = `${v.discipline}${separateur}${v.semestre}${v.ordre}`;
+  return v.suffixe ? `${base}${separateur}${v.suffixe}` : base;
+}
+
+/** Formate un module ou une matière selon son type. */
+export function formaterCode(entree: unknown, separateur = "-"): string {
+  return estCodeEcue(entree) ? formaterCodeEcue(entree, separateur) : formaterCodeModule(entree, separateur);
+}
+
+/* ------------------------------------------------------------------ */
+/* Modèle UE / ECUE                                                    */
+/* ------------------------------------------------------------------ */
+
+export type ModaliteSeance = "CM" | "TD" | "TP";
+
+/** Pondérations d'une matière ou d'un profil (total visé : 100). */
+export type SchemaNotation = {
+  poidsCc: number;
+  poidsTp: number;
+  poidsExamen: number;
+};
+
+export type Ecue = {
+  code: string;
+  intitule: string;
+  coefficient: number;
+  credits?: number;
+  modalites: ModaliteSeance[];
+  schemaNotation?: SchemaNotation;
+};
+
+export type ModuleUe = {
+  code: string;
+  intitule: string;
+  semestre: number;
+  credits: number;
+  ecues: Ecue[];
+};
+
+/** Une ligne de notes saisie au niveau ECUE (mêmes champs que la base). */
+export type NoteEcue = {
+  code: string;
+  cc: number | null;
+  tp: number | null;
+  /** Session ordinaire (« Ord. »). */
+  value: number | null;
+  /** Rattrapage (« Rat. »). */
+  retake: number | null;
+  jury: number | null;
+  coefficient: number;
+  credits: number;
+  published?: boolean;
+  /** Motif DEF si défaillant (« Absence à l'examen », « Exclusion de l'épreuve »…). */
+  defaillantMotif?: string | null;
+};
+
+/* ------------------------------------------------------------------ */
+/* Règles de calcul et de validation (configurables)                   */
+/* ------------------------------------------------------------------ */
+
+export type ReglesNotation = {
+  schema: SchemaNotation;
+  /** Seuil de validation d'un module (défaut 10/20, à confirmer). */
+  seuilValidation: number;
+  /** La note du jury peut relever la note finale. */
+  juryPeutRelever: boolean;
+  /** L'examen retenu est la meilleure des deux sessions. */
+  meilleureSessionRattrapage: boolean;
+  /** Compensation à l'intérieur du module (moyenne pondérée des ECUE). */
+  compensationModule: boolean;
+  /** Compensation à l'intérieur du semestre (module VC sous le seuil). */
+  compensationSemestre: boolean;
+  /** Note minimale pour une VC de semestre ; null = jamais. */
+  seuilCompensationSemestre: number | null;
+  /** Statut DEF (défaillant) actif pour ce profil. */
+  statutDefaillantActif: boolean;
+};
+
+/** Règles actuelles de l'école d'ingénieurs : 40 % CC + 20 % TP + 40 % examen. */
+export const REGLES_ECOLE_INGENIEUR: ReglesNotation = {
+  schema: { poidsCc: 40, poidsTp: 20, poidsExamen: 40 },
+  seuilValidation: 10,
+  juryPeutRelever: true,
+  meilleureSessionRattrapage: true,
+  compensationModule: true,
+  compensationSemestre: false,
+  seuilCompensationSemestre: null,
+  statutDefaillantActif: false,
+};
+
+/**
+ * Règles LMD provisoires : même schéma en attendant la maquette officielle
+ * de la formation (pondérations UAM à confirmer). Seuil 10/20 par défaut.
+ */
+export const REGLES_UNIVERSITE_LMD: ReglesNotation = {
+  ...REGLES_ECOLE_INGENIEUR,
+  statutDefaillantActif: true,
+};
+
+export function reglesParProfil(profil: ProfilEtablissement): ReglesNotation {
+  return profil === "UNIVERSITE_LMD" ? REGLES_UNIVERSITE_LMD : REGLES_ECOLE_INGENIEUR;
+}
+
+function nombreValide(v: unknown, min: number, max: number): number | null {
+  return typeof v === "number" && Number.isFinite(v) && v >= min && v <= max ? v : null;
+}
+
+/**
+ * Applique une surcharge venant de la configuration (ex. extra.reglesNotation
+ * de la marque). Toute valeur illisible retombe sur le défaut du profil.
+ */
+export function resoudreRegles(
+  profil: ProfilEtablissement,
+  surcharge?: unknown,
+): ReglesNotation {
+  const base = reglesParProfil(profil);
+  if (!surcharge || typeof surcharge !== "object") return base;
+  const s = surcharge as Record<string, unknown>;
+  const schemaSrc = (s.schema ?? {}) as Record<string, unknown>;
+  const poidsCc = nombreValide(schemaSrc.poidsCc ?? s.poidsCc, 0, 100);
+  const poidsTp = nombreValide(schemaSrc.poidsTp ?? s.poidsTp, 0, 100);
+  const poidsExamen = nombreValide(schemaSrc.poidsExamen ?? s.poidsExamen, 0, 100);
+  const seuil = nombreValide(s.seuilValidation, 0, 20);
+  const seuilComp = nombreValide(s.seuilCompensationSemestre, 0, 20);
+  return {
+    schema: {
+      poidsCc: poidsCc ?? base.schema.poidsCc,
+      poidsTp: poidsTp ?? base.schema.poidsTp,
+      poidsExamen: poidsExamen ?? base.schema.poidsExamen,
+    },
+    seuilValidation: seuil ?? base.seuilValidation,
+    juryPeutRelever: typeof s.juryPeutRelever === "boolean" ? s.juryPeutRelever : base.juryPeutRelever,
+    meilleureSessionRattrapage:
+      typeof s.meilleureSessionRattrapage === "boolean"
+        ? s.meilleureSessionRattrapage
+        : base.meilleureSessionRattrapage,
+    compensationModule:
+      typeof s.compensationModule === "boolean" ? s.compensationModule : base.compensationModule,
+    compensationSemestre:
+      typeof s.compensationSemestre === "boolean"
+        ? s.compensationSemestre
+        : base.compensationSemestre,
+    seuilCompensationSemestre:
+      s.seuilCompensationSemestre === null ? null : (seuilComp ?? base.seuilCompensationSemestre),
+    statutDefaillantActif:
+      typeof s.statutDefaillantActif === "boolean" ? s.statutDefaillantActif : base.statutDefaillantActif,
+  };
+}
+
+/** Règles lues depuis la marque (profil + surcharge éventuelle). */
+export function reglesDepuisMarque(brand: {
+  profilEtablissement: ProfilEtablissement;
+  extra?: Record<string, unknown>;
+}): ReglesNotation {
+  return resoudreRegles(brand.profilEtablissement, brand.extra?.reglesNotation);
+}
+
+/** Texte de la formule, généré depuis le schéma (pour l'écran Notes, étape 3). */
+export function resumeSchemaNotation(regles: ReglesNotation): string {
+  const { poidsCc, poidsTp, poidsExamen } = regles.schema;
+  const parties: string[] = [];
+  if (poidsCc > 0) parties.push(`${poidsCc} % CC`);
+  if (poidsTp > 0) parties.push(`${poidsTp} % TP`);
+  if (poidsExamen > 0) parties.push(`${poidsExamen} % examen`);
+  return parties.length ? parties.join(" + ") : "Examen seul";
+}
+
+/* ------------------------------------------------------------------ */
+/* Calculs                                                             */
+/* ------------------------------------------------------------------ */
+
+function arrondi2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+/** Note finale d'une ECUE sans l'effet du jury (base de comparaison VC). */
+function finaleSansJury(n: NoteEcue, regles: ReglesNotation): number | null {
+  if (n.value === null) return null;
+  const exam =
+    regles.meilleureSessionRattrapage && n.retake !== null ? Math.max(n.value, n.retake) : n.value;
+  const { poidsCc, poidsTp, poidsExamen } = regles.schema;
+  let total: number;
+  if (n.cc === null) {
+    total = exam;
+  } else if (poidsCc === 40 && poidsTp === 20 && poidsExamen === 40) {
+    // Schéma école : calcul historique inchangé, au centième près.
+    total = n.tp === null ? n.cc * 0.4 + exam * 0.6 : n.cc * 0.4 + n.tp * 0.2 + exam * 0.4;
+  } else if (n.tp === null) {
+    const somme = poidsCc + poidsExamen;
+    total = somme > 0 ? (n.cc * poidsCc + exam * poidsExamen) / somme : exam;
+  } else {
+    const somme = poidsCc + poidsTp + poidsExamen;
+    total = somme > 0 ? (n.cc * poidsCc + n.tp * poidsTp + exam * poidsExamen) / somme : exam;
+  }
+  return total;
+}
+
+/**
+ * Note finale d'une ECUE. Avec les règles école (défaut), résultat
+ * strictement identique à l'ancien calcul : CC 40 %, TP 20 %, examen 40 % ;
+ * sans TP : CC 40 %, examen 60 % ; sans CC : examen seul ; meilleure session ;
+ * le jury peut relever la note.
+ */
+export function computeFinalEcue(
+  n: NoteEcue,
+  regles: ReglesNotation = REGLES_ECOLE_INGENIEUR,
+): number | null {
+  const base = finaleSansJury(n, regles);
+  if (base === null) return null;
+  const total = regles.juryPeutRelever && n.jury !== null ? Math.max(base, n.jury) : base;
+  return arrondi2(total);
+}
+
+export type DecisionEcue = "VO" | "VRAT" | "VC" | "NV" | "DEF" | null;
+
+/** Décision au niveau ECUE (utile pour le détail déplié, étape 3). */
+export function decisionEcue(
+  n: NoteEcue,
+  regles: ReglesNotation = REGLES_ECOLE_INGENIEUR,
+): DecisionEcue {
+  if (regles.statutDefaillantActif && n.defaillantMotif) return "DEF";
+  const finale = computeFinalEcue(n, regles);
+  if (finale === null) return null;
+  if (finale < regles.seuilValidation) return "NV";
+  if (regles.juryPeutRelever && n.jury !== null) {
+    const base = finaleSansJury(n, regles);
+    if (base !== null && n.jury > base) return "VC";
+  }
+  if (n.retake !== null && n.value !== null && n.retake > n.value) return "VRAT";
+  return "VO";
+}
+
+export type DecisionModule = "VO" | "VRAT" | "VC" | "NV" | "DEF" | "...";
+
+export type NoteModule = {
+  code: string;
+  finale: number | null;
+  decision: DecisionModule;
+  credits: number;
+  /** Vrai tant qu'un module est défaillant ou une note manque. */
+  provisoire: boolean;
+  motifDefaillant: string | null;
+  detailEcue: { code: string; finale: number | null; decision: DecisionEcue }[];
+};
+
+function poidsEcue(def: Ecue | undefined, note: NoteEcue): number {
+  if (def && def.coefficient > 0) return def.coefficient;
+  if (note.coefficient > 0) return note.coefficient;
+  if (def?.credits && def.credits > 0) return def.credits;
+  if (note.credits > 0) return note.credits;
+  return 1;
+}
+
+/**
+ * Note et décision d'un module : moyenne pondérée des ECUE (coefficients),
+ * décision au niveau du module. DEF prioritaire si le profil l'active.
+ * Sans toutes les notes publiées : finale null, décision « ... ».
+ */
+export function noteModule(
+  moduleUe: ModuleUe,
+  notes: NoteEcue[],
+  regles: ReglesNotation = REGLES_ECOLE_INGENIEUR,
+): NoteModule {
+  const parCode = new Map(notes.map((n) => [normaliserCode(n.code), n] as const));
+  const defaillante = regles.statutDefaillantActif ? notes.find((n) => n.defaillantMotif) : undefined;
+  if (defaillante) {
+    return {
+      code: moduleUe.code,
+      finale: null,
+      decision: "DEF",
+      credits: moduleUe.credits,
+      provisoire: true,
+      motifDefaillant: defaillante.defaillantMotif ?? null,
+      detailEcue: moduleUe.ecues.map((e) => ({
+        code: e.code,
+        finale: null,
+        decision: "DEF" as DecisionEcue,
+      })),
+    };
+  }
+  const detailEcue: NoteModule["detailEcue"] = [];
+  let somme = 0;
+  let poidsTotal = 0;
+  let toutesPubliees = moduleUe.ecues.length > 0;
+  let toutesValidees = true;
+  let releveParJury = false;
+  let rattrapageUtile = false;
+  for (const def of moduleUe.ecues) {
+    const note = parCode.get(normaliserCode(def.code));
+    const finale = note ? computeFinalEcue(note, regles) : null;
+    detailEcue.push({
+      code: def.code,
+      finale,
+      decision: note ? decisionEcue(note, regles) : null,
+    });
+    if (!note || note.published === false || finale === null) {
+      toutesPubliees = false;
+      continue;
+    }
+    const poids = poidsEcue(def, note);
+    somme += finale * poids;
+    poidsTotal += poids;
+    if (finale < regles.seuilValidation) toutesValidees = false;
+    if (regles.juryPeutRelever && note.jury !== null) {
+      const base = finaleSansJury(note, regles);
+      if (base !== null && note.jury > base) releveParJury = true;
+    }
+    if (note.retake !== null && note.value !== null && note.retake > note.value) rattrapageUtile = true;
+  }
+  if (!toutesPubliees || poidsTotal === 0) {
+    return {
+      code: moduleUe.code,
+      finale: null,
+      decision: "...",
+      credits: moduleUe.credits,
+      provisoire: true,
+      motifDefaillant: null,
+      detailEcue,
+    };
+  }
+  const finale = arrondi2(somme / poidsTotal);
+  const valide = finale >= regles.seuilValidation && (toutesValidees || regles.compensationModule);
+  let decision: DecisionModule;
+  if (!valide) decision = "NV";
+  else if (releveParJury) decision = "VC";
+  else if (rattrapageUtile) decision = "VRAT";
+  else decision = "VO";
+  return {
+    code: moduleUe.code,
+    finale,
+    decision,
+    credits: moduleUe.credits,
+    provisoire: false,
+    motifDefaillant: null,
+    detailEcue,
+  };
+}
+
+/**
+ * Compensation dans le semestre : si elle est activée par les règles et la
+ * moyenne des modules atteint le seuil, un module NV au-dessus du seuil de
+ * compensation passe en VC. Désactivée par défaut dans les deux profils.
+ */
+export function appliquerCompensationSemestre(resultats: NoteModule[], regles: ReglesNotation): NoteModule[] {
+  if (!regles.compensationSemestre || regles.seuilCompensationSemestre === null) return resultats;
+  const publies = resultats.filter((r) => r.finale !== null);
+  if (!publies.length) return resultats;
+  const poids = (r: NoteModule) => Math.max(r.credits, 1);
+  const moyenne =
+    publies.reduce((s, r) => s + (r.finale as number) * poids(r), 0) /
+    publies.reduce((s, r) => s + poids(r), 0);
+  if (moyenne < regles.seuilValidation) return resultats;
+  const seuilComp = regles.seuilCompensationSemestre;
+  return resultats.map((r) =>
+    r.decision === "NV" && r.finale !== null && r.finale >= seuilComp
+      ? { ...r, decision: "VC" as DecisionModule }
+      : r,
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Pont depuis les lignes actuelles (une ligne = un module école,      */
+/* ou une ECUE en LMD après l'étape 4).                                */
+/* ------------------------------------------------------------------ */
+
+export type LigneNoteBrute = {
+  courseCode: string;
+  courseTitle: string;
+  cc: number | null;
+  tp: number | null;
+  value: number | null;
+  retake: number | null;
+  jury: number | null;
+  coefficient: number;
+  credits: number;
+  semester: string;
+  published: boolean;
+};
+
+/** Regroupe des lignes de notes en modules UE (code parent commun). */
+export function modulesDepuisLignes(lignes: LigneNoteBrute[]): ModuleUe[] {
+  const groupes = new Map<
+    string,
+    { titre: string; semestre: number; ecues: Ecue[] }
+  >();
+  for (const l of lignes) {
+    const analyse = analyserCode(l.courseCode);
+    const codeModule = analyse.ok ? analyse.valeur.codeModule : normaliserCode(l.courseCode);
+    const semestre = analyse.ok ? analyse.valeur.semestre : semestreEnNombre(l.semester) ?? 0;
+    const g = groupes.get(codeModule) ?? { titre: l.courseTitle, semestre, ecues: [] as Ecue[] };
+    if (!analyse.ok || analyse.valeur.type === "MODULE") g.titre = l.courseTitle;
+    g.ecues.push({
+      code: normaliserCode(l.courseCode) || l.courseCode,
+      intitule: l.courseTitle,
+      coefficient: l.coefficient,
+      credits: l.credits,
+      modalites: [],
+    });
+    groupes.set(codeModule, g);
+  }
+  return [...groupes.entries()]
+    .map(([code, g]) => ({
+      code,
+      intitule: g.titre,
+      semestre: g.semestre,
+      credits: g.ecues.reduce((s, e) => s + (e.credits ?? 0), 0),
+      ecues: g.ecues,
+    }))
+    .sort((a, b) => a.code.localeCompare(b.code));
+}
