@@ -1,13 +1,13 @@
-import { redirect } from "next/navigation";
+import Link from "next/link";
 import { adapter, average } from "@/lib/adapter";
 import { requireStudent } from "@/lib/session";
-import { db } from "@/lib/db";
 import { HistoriqueView } from "./historique-view";
 
 export const dynamic = "force-dynamic";
 
 type SemRow = {
   semester: string;
+  year: string;
   average: number | null;
   status: "Validé" | "Non validé" | null;
   hasNotes: boolean;
@@ -22,72 +22,67 @@ export default async function HistoriquePage({
   const years = await adapter.getYears(student.id);
   const pastYears = years.slice(1); // toutes sauf l'année en cours
 
-  // Aucune année antérieure.
+  // Première année : aucun historique.
   if (pastYears.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-center">
-        <p className="text-[0.9375rem] text-[#5f7083]">
-          Aucune année antérieure. Votre historique apparaîtra après votre première année.
-        </p>
+      <div className="page bg-white">
+        <div className="page-head px-4 pb-2 pt-3">
+          <h1 className="page-title">Historique</h1>
+          <p className="muted mt-0.5 whitespace-nowrap text-[0.8125rem]">
+            {student.program} • Années antérieures
+          </p>
+        </div>
+        <div className="flex flex-1 items-center justify-center px-4 text-center">
+          <p className="text-[0.9375rem] text-[#5f7083]">
+            Aucune année antérieure. Votre historique apparaîtra après votre première année.
+          </p>
+        </div>
+        <div className="page-foot px-4 pt-2">
+          <div className="flex min-h-[44px] items-center justify-end border-y border-[var(--border)] bg-[#EAF0F7] px-3">
+            <Link
+              href="/documents"
+              className="text-[0.8125rem] font-semibold text-[#1B4F8F]"
+              style={{ minHeight: 32, display: "inline-flex", alignItems: "center" }}
+            >
+              Documents ›
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }
 
   const params = (await searchParams) ?? {};
-  let selectedYear = params.y && pastYears.includes(params.y) ? params.y : pastYears[0];
+  const initialYear = params.y && pastYears.includes(params.y) ? params.y : null;
 
-  // Semestres de l'année sélectionnée.
-  const allGrades = await adapter.getGrades(student.id, selectedYear);
-  const semesterSet = [...new Set(allGrades.map((g) => g.semester))].sort().reverse();
-  const semesters: SemRow[] = semesterSet.map((sem) => {
-    const g = allGrades.filter((x) => x.semester === sem);
-    const published = g.filter((x) => x.final !== null);
-    const st = published.length > 0 ? average(g) : null;
-    const hasNotes = g.some((x) => x.published);
-    const avg = st && published.length > 0 ? st.average : null;
-    let status: "Validé" | "Non validé" | null = null;
-    if (published.length > 0 && avg !== null) {
-      status = avg >= 10 ? "Validé" : "Non validé";
+  // Semestres de toutes les années antérieures, en une seule liste.
+  const perYear = await Promise.all(
+    pastYears.map((year) => adapter.getGrades(student.id, year)),
+  );
+
+  const semesters: SemRow[] = [];
+  perYear.forEach((allGrades, i) => {
+    const year = pastYears[i];
+    const semesterSet = [...new Set(allGrades.map((g) => g.semester))].sort();
+    for (const sem of semesterSet) {
+      const g = allGrades.filter((x) => x.semester === sem);
+      const published = g.filter((x) => x.final !== null);
+      const avg = published.length > 0 ? average(g).average : null;
+      const hasNotes = g.some((x) => x.published);
+      let status: "Validé" | "Non validé" | null = null;
+      if (published.length > 0 && avg !== null) {
+        status = avg >= 10 ? "Validé" : "Non validé";
+      }
+      semesters.push({ semester: sem, year, average: avg, status, hasNotes });
     }
-    return { semester: sem, average: avg, status, hasNotes };
   });
-
-  // Documents délivrés cette année.
-  const requests = await db.documentRequest.findMany({
-    where: { studentId: student.id },
-    orderBy: { createdAt: "desc" },
-  });
-  function docLabel(type: string) {
-    if (type === "RELEVE_NOTES") return "Relevé de notes";
-    if (type === "ATTESTATION_INSCRIPTION") return "Attestation d'inscription";
-    if (type === "ATTESTATION_SCOLARITE") return "Attestation de scolarité";
-    if (type === "CONVENTION_STAGE") return "Convention de stage";
-    return type;
-  }
-  const docs = requests
-    .filter((r) => (r.period ?? "").includes(selectedYear))
-    .map((r) => {
-      const label = docLabel(r.type);
-      const sem = r.period.includes("—") ? r.period.split("—")[1]?.trim() : null;
-      const title = sem ? `${label} ${sem}` : label;
-      return {
-        id: r.id,
-        title,
-        deliveredAt: (r.deliveredAt ?? r.processedAt ?? r.createdAt).toISOString(),
-        status: r.status,
-        serialNumber: r.serialNumber,
-      };
-    });
-
-  const pastYearOptions = pastYears.map((y) => ({ year: y, program: student.program }));
 
   return (
     <HistoriqueView
-      pastYears={pastYearOptions}
-      selectedYear={selectedYear}
+      pastYears={pastYears}
+      initialYear={initialYear}
       program={student.program}
       semesters={semesters}
-      documents={docs}
     />
   );
 }
