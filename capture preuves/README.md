@@ -9,10 +9,24 @@
 > **Environnement :** base de test locale (`/tmp/teacher-test.db`),
 > `PROFIL_ETABLISSEMENT=UNIVERSITE_LMD`, seed UAM relancé, navigateur cloud.
 > **Vérificateur :** rôle de vérification uniquement. Aucun fichier du
-> dépôt n'a été modifié ni commité par la vérification. Le seul correctif
-> local (une ligne d'import) a servi à pouvoir tester le reste ; il a été
-> restauré à l'original ensuite. Voir §1.
+> code enseignant n'a été modifié par la vérification. Voir §7.
 > **Date :** 15 décembre 2026.
+
+> **Mise à jour de revalidation (même jour) :** la branche a été retestée
+> au nouveau commit `8f913bf8` (39 commits, 1 de retard sur `main` = ce
+> dossier). Les corrections du §5 ont été appliquées par l'équipe dev.
+> Nouvelle vérification indépendante : **tests 96/96, `tsc` 0 erreur,
+> build OK**, navigateur sur le code tel quel (aucune correction locale).
+> Les captures utiles de la première passe restent ci-dessous ; les
+> captures `*bis*` et `13` sont la nouvelle passe. Voir §7.
+
+> **Correctif de captures (relecture de l'équipe dev, accepté) :** deux
+> fichiers de la première passe étaient faux :
+> `01-connexion-erreur-1280.png` montrait en réalité la connexion
+> étudiante (pas l'erreur 500) et `09-connexion-enseignant-375.png`
+> était un doublon de l'accueil mobile d'ENS-DEMO-002. Ces deux fichiers
+> sont supprimés. La preuve du blocage (§1) reste dans le tableau de
+> mesures `tsc`/`build` ci-dessous, pas dans une image.
 
 ```
 capture preuves/
@@ -24,16 +38,15 @@ capture preuves/
 
 ## 0. Ce qui a réellement été vérifié (état des lieux honnête)
 
-- La branche compte **21 commits** d'avance sur `main` (vérifié par
-  `git rev-list origin/main..origin/feat/teacher-space-foundations`),
-  pas 12 comme annoncé. Les 9 derniers portent déjà sur ENS-05
-  (affectations, périmètres, liste d'étudiants).
-- `main` = ancêtre de la branche, 0 commit de retard. `main` n'a pas
-  été modifié.
-- Fichiers ajoutés par la branche : 15 (5 documents ENS-01→05, schéma
-  Prisma, seed UAM, 3 pages enseignant + formulaire + 2 actions +
-  2 bibliothèques). **Aucun fichier étudiant modifié** — vérifié par
-  `git diff --stat origin/main...branche`.
+- La branche comptait **21 commits** d'avance sur `main` à la première
+  passe (`31681d32`). Après les corrections de l'équipe dev, elle compte
+  **39 commits** d'avance et **1 de retard** (ce dossier, `e5537f9b`) au
+  commit `8f913bf8` retesté. `main` n'a pas été modifié par la branche.
+- Fichiers de la branche : documents ENS-01→06, schéma Prisma, seed UAM,
+  pages et coquille enseignant, adaptateur `TeacherAdapter`.
+  **Aucun fichier étudiant ni CSS global modifié** — vérifié par
+  `git diff --name-only origin/main...branche` (les seuls fichiers
+  partagés touchés sont le schéma et le seed).
 - Comptes de test présents après seed : `ENS-DEMO-001`
   (Moussa Garba, moussa.garba@uam.test) et `ENS-DEMO-002`
   (Aïssata Mahamadou, aissata.mahamadou@uam.test), mot de passe
@@ -41,12 +54,13 @@ capture preuves/
   MAT3011 (TD) et MAT3012 (CM), Groupe MPI-2 ; ENS-DEMO-002 →
   MAT3013 (TP) et PHY3011 (TD), Groupe MPI-2B. Un étudiant par groupe
   (2403101 / Groupe MPI-2, 2403102 / Groupe MPI-2B).
-- Contrôles automatisés **sur la copie locale corrigée** (voir §1) :
-  `npm test` → **96/96** ; `npx tsc --noEmit` → **0 erreur** ;
-  `npm run build` → **succès**. Sur le code d'origine de la branche,
-  `tsc` et `build` échouent (voir §1). Il n'y a **aucun test automatisé
-  enseignant** dans la branche : les 96 tests sont ceux de l'espace
-  étudiant.
+- Contrôles automatisés sur la première passe : `npm test` → **96/96**
+  ; `npx tsc --noEmit` → **0 erreur** après correction locale ;
+  `npm run build` → **succès**. Sur le code d'origine `31681d32`,
+  `tsc` et `build` échouent (voir §1). Sur le nouveau commit `8f913bf8`,
+  les trois contrôles passent **sans aucune correction locale** (§7).
+  Il n'y a **aucun test automatisé enseignant** dans la branche : les
+  96 tests sont ceux de l'espace étudiant.
 
 ---
 
@@ -87,15 +101,11 @@ cette correction appliquée uniquement dans la copie locale de test.
 Convention : **Écran** = ce qui est à l'écran · **Essai** = l'action faite ·
 **Verdict** = conforme ou non, et pourquoi.
 
-### Capture 01 — `images/01-connexion-erreur-1280.png`
+### Capture 01 — supprimée (voir l'encadré en tête)
 
-![01](images/01-connexion-erreur-1280.png)
-
-- **Écran :** page d'erreur du serveur (HTTP 500) affichée par le navigateur.
-- **Essai :** ouvrir `/enseignant/connexion` sur le code d'origine de la branche.
-- **Verdict :** 🔴 **Échec confirmé.** C'est la preuve visuelle du §1 :
-  la page enseignant ne se construit même pas. L'image montre l'écran
-  d'erreur, pas la connexion enseignant.
+L'ancienne image `01-connexion-erreur-1280.png` montrait par erreur la
+connexion étudiante, pas l'erreur 500. La preuve du §1 est le tableau
+de mesures (`tsc`/`build`/HTTP), pas cette image. Fichier retiré.
 
 ### Capture 02 — `images/02-connexion-enseignant-apres-correction-import-1280.png`
 
@@ -216,9 +226,9 @@ Convention : **Écran** = ce qui est à l'écran · **Essai** = l'action faite �
     `/enseignant` ensuite → redirigé vers la connexion. ✅
   - Champs vides à la connexion enseignant → bloqués (champs `required`). ✅
 
-### Capture 09 — `images/09-connexion-enseignant-375.png`
+### Capture 09 — `images/12bis-connexion-enseignant-375.png` (nouvelle passe)
 
-![09](images/09-connexion-enseignant-375.png)
+![09](images/12bis-connexion-enseignant-375.png)
 
 - **Écran :** la connexion enseignant en mobile 375 px : bandeau bleu,
   champs pleine largeur, bouton « Se connecter », pied visible.
@@ -227,6 +237,10 @@ Convention : **Écran** = ce qui est à l'écran · **Essai** = l'action faite �
   = 375 = largeur d'écran, mesurée). Champs et bouton entièrement visibles.
   C'est le seul écran enseignant construit avec la coquille étudiante ;
   il est conforme sur ce point.
+- **Note :** l'ancien fichier `09-connexion-enseignant-375.png` était un
+  doublon de l'accueil mobile d'ENS-DEMO-002. Il est supprimé ; la vraie
+  connexion mobile est la capture ci-dessus (même image que l'ancien
+  `12-connexion-enseignant-375.png`, conservée comme trace).
 
 ### Capture 10 — `images/10-enseignements-ens002-375.png`
 
@@ -263,7 +277,8 @@ Convention : **Écran** = ce qui est à l'écran · **Essai** = l'action faite �
 
 | # | Contrôle | Résultat |
 |---|----------|----------|
-| 1 | Build et types sur le code d'origine | 🔴 Échec (import faux) — §1 |
+| 1 | Build et types sur le code d'origine `31681d32` | 🔴 Échec (import faux) — §1 |
+| 1b | Build, types et tests sur le nouveau commit `8f913bf8` | ✅ 96/96, `tsc` 0, build OK — §7 |
 | 2 | Page `/enseignant/connexion` | ✅ après correction locale |
 | 3 | Mauvais mot de passe refusé, message générique | ✅ |
 | 4 | Connexion ENS-DEMO-001, accueil, actualisation | ✅ fonctionnel · ⚠️ hors paradigme |
@@ -274,13 +289,16 @@ Convention : **Écran** = ce qui est à l'écran · **Essai** = l'action faite �
 | 9 | Déconnexion + accès direct après déconnexion | ✅ |
 | 10 | Cloisonnement étudiant/enseignant (cookies distincts) | ✅ |
 | 11 | Mobile 375 px : connexion, liste, détail | ✅ pas de débordement de page |
-| 12 | Mobile 375 px : scroll horizontal **dans** le tableau | 🔴 présent (capture 11) |
+| 12 | Mobile 375 px : scroll horizontal **dans** le tableau | 🔴 présent en 1ʳᵉ passe (capture 11) ; ✅ absent en 2ᵉ passe (capture 13) |
 | 13 | Espace étudiant inchangé par la branche | ✅ (diff : aucun fichier étudiant) |
 
-**En une phrase :** la mécanique (session, droits, périmètres) est bonne ;
-le **build est cassé** (§1) et les **écrans enseignant ne suivent pas notre
-paradigme** (§4). La section suivante définit ce paradigme, relevé sur les
-écrans étudiants réels, puis §5 donne l'ordre de correction.
+**En une phrase (1ʳᵉ passe) :** la mécanique (session, droits,
+périmètres) est bonne ; le **build est cassé** (§1) et les **écrans
+enseignant ne suivent pas notre paradigme** (§4).
+
+**En une phrase (2ᵉ passe, nouveau commit) :** le build passe sans
+correction locale, la coquille et les tableaux sont conformes au
+paradigme — voir §7. Le §4 reste la règle, le §5 est coché au §7.3.
 
 ---
 
@@ -325,7 +343,7 @@ Relevé sur le code étudiant actuel : `src/app/(app)/layout.tsx`,
   ≥ 768 px, en-tête fixe, formulaire défilant, pied fixe avec le bouton
   pleine largeur. Jamais de fenêtre inventée par écran.
 
-> **Écart enseignant actuel :** pas de coquille du tout. Chaque page
+> **Écart enseignant à la 1ʳᵉ passe :** pas de coquille du tout. Chaque page
 > enseignant est une page libre : `min-h-screen` + conteneur centré
 > `max-w-6xl` inventé, en-tête maison différente à chaque page
 > (accueil : barre avec logo 42 px et bouton Déconnexion ; liste et
@@ -333,6 +351,11 @@ Relevé sur le code étudiant actuel : `src/app/(app)/layout.tsx`,
 > enseignant unique, sur le même patron que `(app)/layout.tsx` :
 > barre du haut 56 px (marque + nom de l'enseignant/avatar +
 > déconnexion), menu latéral dès 1024 px, pied fixe.
+>
+> **État à la 2ᵉ passe (`8f913bf8`) : ✅ corrigé.** Coquille commune
+> `teacher-app-shell.tsx` (`.phone.app-shell`, `.topbar.brand-head`,
+> `.app-sidebar`, `.app-main`), menu mobile et latéral, pied fixe.
+> Voir captures `04bis`, `05bis`, `06bis` (§7).
 
 ### 4.2 Pas de cartes-cadres : les listes sont des tableaux sans cadre
 
@@ -352,7 +375,7 @@ Relevé sur le code étudiant actuel : `src/app/(app)/layout.tsx`,
   rayon 10 px (12 px dès 768 px), ombre quasi nulle. Elle sert aux panneaux
   ponctuels, jamais à empiler les lignes d'une liste.
 
-> **Écart enseignant actuel :** « Mes enseignements » rend chaque
+> **Écart enseignant à la 1ʳᵉ passe :** « Mes enseignements » rend chaque
 > affectation en **carte à bordure avec encadré intérieur** (badge +
 > grille 2 colonnes + bouton pleine largeur), l'accueil empile une carte
 > dans une carte (carte « Compte authentifié » contenant un encadré
@@ -361,6 +384,10 @@ Relevé sur le code étudiant actuel : `src/app/(app)/layout.tsx`,
 > **Modalité · Matière (code + intitulé) · Groupe · Étudiants · Action**,
 > sur le patron Notes/Absences, avec pied fixe de synthèse si besoin
 > (ex. nombre d'affectations).
+>
+> **État à la 2ᵉ passe : ✅ corrigé.** Tableau pleine largeur
+> Modalité · Matière · Groupe · Étud. · Action, pied `2 affectation(s)`.
+> Voir capture `05bis`.
 
 ### 4.3 Les tableaux : largeur 100 %, jamais de scroll horizontal
 
@@ -398,7 +425,7 @@ enseignant casse aujourd'hui (capture 11).
      haut à droite de la cellule principale (32 × 32 px), jamais dans une
      colonne séparée sur mobile ; le détail ouvert occupe toute la largeur.
 
-> **Écart enseignant actuel :** le détail de groupe utilise un tableau
+> **Écart enseignant à la 1ʳᵉ passe :** le détail de groupe utilise un tableau
 > classique `w-full min-w-[520px]` dans un `overflow-x-auto`, enfermé
 > dans une carte (`card mt-6 overflow-hidden`) avec un en-tête de carte
 > « Liste des étudiants ». Résultat capture 11 : à 375 px, l'utilisateur
@@ -407,6 +434,10 @@ enseignant casse aujourd'hui (capture 11).
 > qui tiennent à 375 px (ex. Matricule 22 % · Nom et prénom 38 % ·
 > Formation 25 % · Niveau 15 %), nom et formation qui passent à la ligne,
 > aucune largeur minimale, en-tête bleu fixe `#dbe6f2`, lignes sans cadre.
+>
+> **État à la 2ᵉ passe : ✅ corrigé.** Aucun conteneur `overflow-x: auto`
+> débordant trouvé à 375 px ; Formation et Niveau lisibles en entier,
+> texte à la ligne. Voir capture `13`.
 
 ### 4.4 En-têtes et pieds d'écran : mêmes rôles, mêmes places
 
@@ -429,7 +460,7 @@ enseignant casse aujourd'hui (capture 11).
   jamais noyé dans le défilement. Sur la connexion : mention de
   confidentialité + `Nom de l'établissement © année`, centrés.
 
-> **Écarts enseignants actuels :**
+> **Écarts enseignants à la 1ʳᵉ passe :**
 > - Accueil : en-tête maison (`min-h-16`, logo 42 px, bouton
 >   « Déconnexion » bordé blanc) qui ne ressemble ni à la `.topbar`
 >   étudiante ni à une barre d'écran ; **aucun pied fixe**.
@@ -441,6 +472,13 @@ enseignant casse aujourd'hui (capture 11).
 >   étudiante), sauf deux textes en dur au lieu de la marque
 >   (« Espace enseignant », « Accès professionnel sécurisé ») et le
 >   panneau droit vide sur grand écran.
+>
+> **État à la 2ᵉ passe :** coquille commune avec barre du haut, nom et
+> matricule de l'enseignant, avatar, déconnexion, pied fixe séparé par
+> écran (synthèse ou note). La connexion reprend la marque institutionnelle
+> (« Accès unifié pour les étudiants, enseignants et la scolarité » au lieu
+> de « Accès professionnel sécurisé ») et le panneau droit est rempli.
+> Voir captures `02bis`, `04bis`, `05bis`, `06bis`.
 
 ### 4.5 Responsive : mobile d'abord, < 768 px strictement figé
 
@@ -459,12 +497,18 @@ enseignant casse aujourd'hui (capture 11).
   44 px (46 px dès 768 px), boutons 46–50 px, lignes de menu 44 px,
   bouton « Voir » du mot de passe 40 px (44 px au tactile ≥ 768 px).
 
-> **Écart enseignant actuel :** les pages enseignement inventent leurs
+> **Écart enseignant à la 1ʳᵉ passe :** les pages enseignement inventent leurs
 > propres paliers (`sm:`, `md:grid-cols-2`, `max-w-6xl` = 1152 px) au lieu
 > des jetons du projet (1200 px, 768/1024). Le détail de groupe n'a
 > aucune adaptation mobile (d'où le scroll horizontal, capture 11).
 > Il faut repartir des classes et jetons existants (`.page`, `.tbl`,
 > `--content-max`, `--page-pad`, `--tap-min`) — **aucune nouvelle valeur**.
+>
+> **État à la 2ᵉ passe :** la coquille réutilise les classes du projet
+> (`.phone.app-shell`, `.topbar`, `.app-sidebar`) ; le menu latéral
+> apparaît sur grand écran. À surveiller dans les lots suivants : la
+> coquille garde quelques classes utilitaires (`sm:`, `lg:`) — à aligner
+> sur les jetons si un écart visuel est constaté à 768/1024 px.
 
 ### 4.6 Couleurs, textes, densités (à ne pas réinventer)
 
@@ -483,11 +527,15 @@ enseignant casse aujourd'hui (capture 11).
   du dictionnaire école). Pour l'enseignant : créer l'entrée de
   vocabulaire « enseignant » si de nouveaux libellés apparaissent.
 
-> **Écart enseignant actuel :** couleurs en dur inventées par écran
+> **Écart enseignant à la 1ʳᵉ passe :** couleurs en dur inventées par écran
 > (`#edf2f7` pour l'en-tête du tableau de groupe, `#faf9f6` en fond de
 > carte, `#718096`, `#536579`…) et classes Tailwind ad hoc
 > (`min-w-[520px]`, `max-w-6xl`, `rounded-lg`…) au lieu des classes du
 > projet. À remplacer par les jetons et classes ci-dessus.
+>
+> **État à la 2ᵉ passe :** les couleurs en dur ont disparu des écrans vus
+> (en-tête de tableau bleu clair, fond de pied clair). Les classes
+> utilitaires restantes seront jugées écart par écart dans les lots suivants.
 
 ### 4.7 Règles de contrôle associées (le fond suit la forme)
 
@@ -506,6 +554,10 @@ enseignant casse aujourd'hui (capture 11).
 ---
 
 ## 5. Ordre de correction demandé (lot « écrans enseignant »)
+
+> **État au nouveau commit `8f913bf8` : les points 1 à 5 sont faits par
+> l'équipe dev et revalidés au §7. Le point 6 reste la règle pour les
+> lots suivants.**
 
 À faire par l'équipe dev, **étape par étape**, captures à l'appui à
 chaque étape, sans toucher à l'espace étudiant ni à `< 768 px` étudiant :
@@ -545,12 +597,92 @@ chaque étape, sans toucher à l'espace étudiant ni à `< 768 px` étudiant :
 
 ## 6. Ce que la vérification n'a pas fait
 
-- Aucune modification du dépôt GitHub, aucun commit, aucun push.
-- Le correctif d'import (§1) n'a été appliqué que dans une copie locale
-  de test, puis restauré ; le serveur de test a été arrêté.
+- Aucune modification du code de la branche `feat/teacher-space-foundations`
+  (la copie de test `/tmp/teacher-check` suit le commit distant, sans
+  changement local à la 2ᵉ passe).
 - L'espace étudiant n'a été ni modifié ni re-testé en entier : seule
   l'absence de diff sur ses fichiers a été vérifiée, plus la redirection
   `/tableau-de-bord` sous session enseignant.
-- Les contrats ENS-03 (données/API de la plateforme centrale) n'ont pas
-  été vérifiés : aucun endpoint central n'existe encore ; les données
-  vérifiées sont les données locales de démonstration du seed.
+- Les contrats ENS-03 et ENS-05-A (données/API de la plateforme centrale
+  .NET) n'ont pas été vérifiés : aucun endpoint central n'existe encore ;
+  les données vérifiées sont les données locales de démonstration du seed.
+  L'adaptateur `TeacherAdapter` et son refus en production ont été lus
+  dans le code, pas testés contre une API réelle.
+
+---
+
+## 7. Revalidation au nouveau commit `8f913bf8` (2ᵉ passe)
+
+**Branche :** `feat/teacher-space-foundations` @ `8f913bf8` — 39 commits
+d'avance sur `main`, 1 de retard (ce dossier). Copie de test `/tmp/teacher-check`
+(aucune correction locale), base `/tmp/teacher-test2.db`,
+`PROFIL_ETABLISSEMENT=UNIVERSITE_LMD`, seed relancé, navigateur cloud.
+
+### 7.1 Contrôles automatisés (code tel quel)
+
+| Contrôle | Résultat |
+|---|---|
+| `npm test` | ✅ **96/96** (3 fichiers) |
+| `npx tsc --noEmit` | ✅ **0 erreur** |
+| `npm run build` | ✅ **succès** (les routes `/enseignant`, `/enseignant/connexion`, `/enseignant/enseignements`, `/enseignant/enseignements/[assignmentId]` sont dans le build ; l'import du §1 est corrigé dans la branche : `../teacher-login-form`) |
+| Diff avec `main` | ✅ aucun fichier de l'espace étudiant ni le CSS global ; seuls le schéma Prisma et le seed sont partagés |
+
+Aucun test automatisé enseignant dans la branche : les 96 tests restent
+ceux de l'espace étudiant.
+
+### 7.2 Parcours navigateur (vérifié)
+
+- **Connexion :** page `/enseignant/connexion` en 200 sans correction locale.
+  Champs vides bloqués, mauvais mot de passe → « Identifiant ou mot de
+  passe incorrect. » (capture `03bis`).
+- **ENS-DEMO-001 :** accueil « Bonjour, Moussa Garba » dans la nouvelle
+  coquille (capture `04bis`) ; « Mes enseignements » en tableau
+  Modalité · Matière · Groupe · Étud. · Action (capture `05bis`) :
+  MAT3011 TD et MAT3012 CM, Groupe MPI-2 uniquement.
+- **Détail de groupe :** tableau Matricule · Nom et prénom · Formation ·
+  Niveau, un seul étudiant du groupe (captures `06bis`, `13`).
+- **ENS-DEMO-002 :** MAT3013 TP et PHY3011 TD, Groupe MPI-2B uniquement
+  (capture `07bis`).
+- **Accès croisé :** sous la session de l'enseignant 2, l'URL du détail
+  de l'enseignant 1 → **404**, aucune donnée (capture `08bis`).
+- **Déconnexion :** retour à la connexion ; accès direct `/enseignant`
+  ensuite → redirigé vers la connexion. ✅
+- **Cloisonnement :** session enseignant seule → `/tableau-de-bord`
+  redirige vers `/connexion` étudiante. ✅
+- **Mobile 375 px :** connexion (`12bis`), liste, accueil et détail sans
+  débordement de page (largeur de défilement = 375 mesurée) et **sans
+  scroll horizontal dans le tableau** : aucun conteneur `overflow-x: auto`
+  débordant à 375 px ; Formation et Niveau lisibles en entier, texte à la
+  ligne (capture `13`). Le défaut de la capture 11 est corrigé.
+
+### 7.3 État du §5
+
+| Point du §5 | État |
+|---|---|
+| 1. Débloquer le build (import) | ✅ fait dans la branche, revalidé |
+| 2. Layout enseignant (coquille) | ✅ fait : barre du haut, menu mobile, menu latéral, pied fixe (captures `04bis`–`06bis`) |
+| 3. « Mes enseignements » en tableau | ✅ fait (capture `05bis`) |
+| 4. Détail de groupe sans scroll horizontal | ✅ fait (captures `06bis`, `13`) |
+| 5. Connexion alignée sur la marque | ✅ fait (capture `02bis`) |
+| 6. Contrôles à chaque étape | ✅ tests/`tsc`/`build` + captures 1280 et 375 de cette passe |
+
+### 7.4 Ce qui reste ouvert (pas des défauts du lot ENS-05)
+
+- **Données réelles :** les comptes et affectations vérifiés sont les
+  données fictives locales du seed. En production, l'adaptateur local est
+  refusé tant que l'adaptateur HTTP central n'existe pas (lu dans le code,
+  non testé contre une API réelle).
+- **ENS-06 (workflow des notes) :** conception documentée seulement.
+  Transmission, validation et publication restent trois états distincts
+  à ne pas confondre ; les notes ne seront visibles aux étudiants
+  qu'après l'état `PUBLISHED`. Lot suivant, à vérifier quand il sera codé.
+- **Tests automatisés enseignant :** toujours absents. La couverture
+  reste manuelle (navigateur) pour ce lot.
+
+### 7.5 Verdict de la revalidation
+
+Le lot ENS-04/ENS-05 corrigé est **conforme** : build sain, session et
+droits côté serveur, périmètres par enseignant, écrans selon le
+paradigme du §4, mobile sans scroll horizontal. Aucun défaut bloquant
+sur ce commit. La fusion sur `main` reste une décision du coordinateur
+et de l'équipe dev (la branche a 1 commit de retard = ce dossier).
