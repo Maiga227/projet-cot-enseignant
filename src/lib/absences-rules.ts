@@ -92,6 +92,8 @@ export type PolitiqueAbsences = {
   justificatifsRecevables: string[];
   /** DEF non justifié chez un boursier : risque de suspension (ANAB). */
   boursierSuspension: boolean;
+  /** Pièce papier originale exigée à remettre au secrétariat (étape 3). */
+  justificatifOriginalRequis: boolean;
   /** Convocation automatique au conseil de discipline (école : oui ; LMD : non). */
   autoConvocation: boolean;
   /** Seuils globaux du profil école uniquement (comptage GLOBAL). */
@@ -111,7 +113,17 @@ export const JUSTIFICATIFS_RECEVABLES: Record<string, string> = {
   CONVOCATION_OFFICIELLE: "Convocation officielle",
 };
 
-const REGLE_CM: RegleModalite = {
+const REGLE_CM_ECOLE: RegleModalite = {
+  suivi: true,
+  obligatoire: true,
+  tolerance: null,
+  sanction: "AUCUNE",
+  resultatDefaillant: false,
+  delaiJustifH: null,
+  delaiJustif: "HEURES",
+};
+
+const REGLE_CM_LMD: RegleModalite = {
   suivi: false, // suivi facultatif : non comptabilisé par défaut
   obligatoire: false,
   tolerance: null,
@@ -170,12 +182,15 @@ const REGLE_EXAMEN: RegleModalite = {
 /**
  * Politique par défaut du profil école : comportement actuel inchangé
  * (comptage global, seuils 2/3/5, conseil de discipline à 5).
+ * Les modalités ne servent qu'à décrire le profil ; le comptage école
+ * reste global (`ABSENCES_RULES` ci-dessus), jamais par ECUE.
  */
 export const POLITIQUE_ECOLE_INGENIEUR: PolitiqueAbsences = {
   comptage: "GLOBAL",
-  modalites: { CM: REGLE_CM, TD: REGLE_TD, TP: REGLE_TP, CC: REGLE_CC, EXAMEN: REGLE_EXAMEN },
+  modalites: { CM: { ...REGLE_CM_ECOLE }, TD: REGLE_TD, TP: REGLE_TP, CC: REGLE_CC, EXAMEN: REGLE_EXAMEN },
   justificatifsRecevables: [],
   boursierSuspension: false,
+  justificatifOriginalRequis: false,
   autoConvocation: true,
   seuilsGlobaux: { jaune: 2, orange: 3, rouge: 5, conseil: 5 },
 };
@@ -191,9 +206,10 @@ export const POLITIQUE_ECOLE_INGENIEUR: PolitiqueAbsences = {
  */
 export const POLITIQUE_UNIVERSITE_LMD: PolitiqueAbsences = {
   comptage: "PAR_ECUE",
-  modalites: { CM: REGLE_CM, TD: REGLE_TD, TP: REGLE_TP, CC: REGLE_CC, EXAMEN: REGLE_EXAMEN },
+  modalites: { CM: { ...REGLE_CM_LMD }, TD: REGLE_TD, TP: REGLE_TP, CC: REGLE_CC, EXAMEN: REGLE_EXAMEN },
   justificatifsRecevables: Object.keys(JUSTIFICATIFS_RECEVABLES),
   boursierSuspension: true,
+  justificatifOriginalRequis: false,
   autoConvocation: false,
 };
 
@@ -282,6 +298,10 @@ export function resoudrePolitiqueAbsences(
     justificatifsRecevables: justificatifs.length ? justificatifs : base.justificatifsRecevables,
     boursierSuspension:
       typeof s.boursierSuspension === "boolean" ? s.boursierSuspension : base.boursierSuspension,
+    justificatifOriginalRequis:
+      typeof s.justificatifOriginalRequis === "boolean"
+        ? s.justificatifOriginalRequis
+        : base.justificatifOriginalRequis,
     autoConvocation:
       typeof s.autoConvocation === "boolean" ? s.autoConvocation : base.autoConvocation,
     seuilsGlobaux: base.seuilsGlobaux,

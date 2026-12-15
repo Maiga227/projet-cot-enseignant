@@ -34,6 +34,8 @@ import type {
   StatutAbsenceLmd,
 } from "@/lib/absences-rules";
 import { TableScroller } from "@/components/table-scroller";
+import { JustificatifsField, type Justificatif } from "./justificatifs";
+import { deposerJustificatifLmdAction } from "@/app/actions-lmd";
 
 export type AbsenceLmdView = AbsenceView & {
   /** Modalité LMD (CM/TD/TP/CC/EXAMEN) ; null si inconnue. */
@@ -44,6 +46,12 @@ export type AbsenceLmdView = AbsenceView & {
   echeanceJustif: string | null;
   /** Délai dépassé selon le serveur. */
   delaiDepasse: boolean;
+  /** Délai de justification de la modalité (h), pour les textes de la fenêtre. */
+  delaiH: number | null;
+  /** Texte sous « Pièces justificatives » (étape 3), délai inclus. */
+  textePieces: string;
+  /** « Original à remettre au secrétariat sous {délai} h » si le réglage l'exige. */
+  texteOriginal: string | null;
 };
 
 type Filter = "ALL" | "NON_JUSTIFIEE" | "EN_ATTENTE" | "JUSTIFIEE" | "REFUSEE";
@@ -135,7 +143,13 @@ const NOTE_GRISE =
   "Le seuil se compte par matière (ECUE) et par modalité, jamais globalement. " +
   "Les CM non suivis ne sont pas comptabilisés. Les données officielles restent celles de la scolarité.";
 
-// Mobile : Date + Matière dans une seule colonne (abs-lmd-colmat à 0 px),
+/** Motifs imposés de la fenêtre « Justifier » (étape 3). */
+const MOTIFS_LMD = [
+  { code: "CERTIFICAT_MEDICAL", label: "Maladie (certificat médical)" },
+  { code: "ACTE_DECES_PARENT_PROCHE", label: "Décès d'un proche (acte de décès)" },
+  { code: "CONVOCATION_OFFICIELLE", label: "Convocation officielle" },
+  { code: "AUTRE", label: "Autre (examiné par la scolarité)" },
+] as const;
 // Conséquence masquée (abs-lmd-colcons à 0 px). Tablette/ordinateur ≥ 768 px :
 // Date / Matière / Conséquence séparées (largeurs dans globals.css).
 const COLS = ["34%", "0px", "12%", "20%", "14%", "0px", "20%"];
@@ -186,6 +200,82 @@ export function AbsencesLmdView({
   const [showTopFade, setShowTopFade] = useState(false);
   const [showBottomFade, setShowBottomFade] = useState(false);
   const listRef = useRef<HTMLUListElement>(null);
+
+  // Fenêtre « Justifier » (étape 3) : même pattern que l'écran école.
+  const [justifyFor, setJustifyFor] = useState<AbsenceLmdView | null>(null);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [justMotif, setJustMotif] = useState<(typeof MOTIFS_LMD)[number]["code"]>(MOTIFS_LMD[0].code);
+  const [justComment, setJustComment] = useState("");
+  const [justFiles, setJustFiles] = useState<Justificatif[]>([]);
+  const [filesError, setFilesError] = useState<string | null>(null);
+  const [justError, setJustError] = useState<string | null>(null);
+  const [justSending, setJustSending] = useState(false);
+  const justSentKey = useRef("");
+
+  const clearJustFiles = () => {
+    setJustFiles((prev) => {
+      for (const f of prev) if (f.preview) URL.revokeObjectURL(f.preview);
+      return [];
+    });
+  };
+
+  useEffect(() => {
+    if (!justifyFor) return;
+    const t = setTimeout(() => setModalVisible(true), 10);
+    return () => clearTimeout(t);
+  }, [justifyFor]);
+
+  const fermerFenetreJustifier = () => {
+    if (justSending) return;
+    setModalVisible(false);
+    setTimeout(() => {
+      setJustifyFor(null);
+      setJustMotif(MOTIFS_LMD[0].code);
+      setJustComment("");
+      setFilesError(null);
+      setJustError(null);
+      clearJustFiles();
+    }, 280);
+  };
+
+  const ouvrirJustifier = (a: AbsenceLmdView) => {
+    clearJustFiles();
+    justSentKey.current = `${a.id}:${Date.now()}`;
+    setJustMotif(MOTIFS_LMD[0].code);
+    setJustComment("");
+    setFilesError(null);
+    setJustError(null);
+    setJustSending(false);
+    setJustifyFor(a);
+  };
+
+  const envoyerJustificatif = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!justifyFor || justSending) return;
+    if (justFiles.length === 0) {
+      setJustError("Ajoutez au moins une pièce justificative.");
+      return;
+    }
+    setJustSending(true);
+    setJustError(null);
+    try {
+      const fd = new FormData();
+      fd.set("absenceId", justifyFor.id);
+      fd.set("motifCode", justMotif);
+      for (const f of justFiles) fd.append("files", f.file, f.name);
+      const res = await deposerJustificatifLmdAction(fd);
+      if (res.success) {
+        setJustSending(false);
+        fermerFenetreJustifier();
+      } else {
+        setJustError(res.error ?? "L'envoi a échoué. Réessayez.");
+        setJustSending(false);
+      }
+    } catch {
+      setJustError("L'envoi a échoué. Réessayez.");
+      setJustSending(false);
+    }
+  };
 
   // Fermer le menu de filtre avec Échap.
   useEffect(() => {
@@ -478,7 +568,12 @@ export function AbsencesLmdView({
                     : `À justifier avant le ${formatEcheance(a.echeanceJustif)}`
                   : null;
               // Détail présent seulement s'il y a un message à déplier.
-              const aUnDetail = !!cheanceTexte || consequence !== "—";
+              const delaiDepasseTxt =
+                st === "NON_JUSTIFIEE" && a.delaiDepasse
+                  ? "Délai dépassé : contactez le secrétariat."
+                  : null;
+              const aUnDetail =
+                !!cheanceTexte || consequence !== "—" || !!delaiDepasseTxt || st === "REFUSEE";
               const estOuvert = !!ouverts[a.id];
               const titreFleche = estOuvert ? "Masquer le détail" : "Afficher le détail";
               const chevron = aUnDetail ? (
@@ -568,7 +663,7 @@ export function AbsencesLmdView({
                           type="button"
                           className="abs-lmd-just-open"
                           aria-label={`Justifier l'absence du ${shortDate(a.date)}`}
-                          title="Fenêtre de justification : étape 3"
+                          onClick={() => ouvrirJustifier(a)}
                         >
                           Justifier
                         </button>
@@ -595,6 +690,16 @@ export function AbsencesLmdView({
                           style={{ color: a.delaiDepasse ? "#B91C1C" : "#92400E", fontWeight: a.delaiDepasse ? 700 : 600 }}
                         >
                           {cheanceTexte}
+                        </span>
+                      ) : null}
+                      {delaiDepasseTxt ? (
+                        <span className="block" style={{ color: "#B91C1C", fontWeight: 700 }}>
+                          {delaiDepasseTxt}
+                        </span>
+                      ) : null}
+                      {st === "REFUSEE" ? (
+                        <span className="block" style={{ color: "#7F1D1D", fontWeight: 700 }}>
+                          Justificatif refusé par la scolarité. {a.reason ? a.reason : ""}
                         </span>
                       ) : null}
                       {consequence !== "—" ? (
@@ -641,6 +746,147 @@ export function AbsencesLmdView({
       <p className="page-foot abs-lmd-note noted px-4 pb-2 pt-2 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
         {NOTE_GRISE}
       </p>
+
+            {/* Fenêtre « Justifier » (étape 3) : même patron que l'école — glisse du haut sur mobile, fenêtre centrée sur ordinateur (globals.css), formulaire défilable, bouton fixe en bas. */}
+      {justifyFor ? (
+        <>
+          <div
+            className={`app-popup-backdrop fixed transition-opacity duration-300 ${modalVisible ? "opacity-100" : "opacity-0"}`}
+            style={{
+              zIndex: "var(--z-popup-backdrop)",
+              top: "calc(56px + env(safe-area-inset-top, 0px))",
+              bottom: 0,
+              left: "50%",
+              transform: "translateX(-50%)",
+              width: "100%",
+              maxWidth: "430px",
+              backgroundColor: "rgba(243,246,250,0.72)",
+            }}
+            onClick={() => fermerFenetreJustifier()}
+            aria-hidden="true"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="titre-justifier-lmd"
+            className="app-popup fixed left-0 right-0 mx-auto w-full max-w-[430px] transition-transform duration-[280ms] ease-out"
+            data-visible={modalVisible ? "true" : "false"}
+            style={{
+              zIndex: "var(--z-popup)",
+              top: "calc(56px + env(safe-area-inset-top, 0px))",
+              transform: modalVisible ? "translateY(0)" : "translateY(-100%)",
+            }}
+          >
+            <div
+              className="app-popup-card flex flex-col rounded-b-[20px] bg-white shadow-[0_14px_30px_rgba(27,79,143,0.28)]"
+              style={{ maxHeight: "calc(100dvh - 56px - env(safe-area-inset-top, 0px) - 24px)" }}
+            >
+              <div className="flex shrink-0 items-center justify-between px-[16px] pt-[8px]">
+                <h2 id="titre-justifier-lmd" className="text-[20px] font-bold text-[#111827]">
+                  Justifier l'absence
+                </h2>
+                <button
+                  type="button"
+                  onClick={fermerFenetreJustifier}
+                  aria-label="Fermer"
+                  disabled={justSending}
+                  className="flex h-[44px] w-[44px] items-center justify-center text-[20px] text-[#4B5563] disabled:opacity-50"
+                >
+                  ×
+                </button>
+              </div>
+
+              <p className="shrink-0 px-[16px] text-[13px] text-[#4B5563]">
+                {justifyFor.courseTitle} · {modaliteDe(justifyFor, typesSeance)} ·{" "}
+                {shortDate(justifyFor.date)}
+              </p>
+              {justifyFor.echeanceJustif ? (
+                <p className="shrink-0 px-[16px] pt-1 text-[13px] font-semibold text-[#92400E]">
+                  À justifier avant le {formatEcheance(justifyFor.echeanceJustif)}
+                </p>
+              ) : null}
+
+              <form onSubmit={envoyerJustificatif} className="mt-2 flex min-h-0 flex-1 flex-col">
+                <div className="page-scroll space-y-3 px-[16px]">
+                  <div>
+                    <label htmlFor="motif-lmd" className="mb-1 block text-[13px] font-semibold text-[#26313d]">
+                      Motif
+                    </label>
+                    <select
+                      id="motif-lmd"
+                      value={justMotif}
+                      disabled={justSending}
+                      onChange={(e) => setJustMotif(e.target.value as (typeof MOTIFS_LMD)[number]["code"])}
+                      className="h-[48px] w-full rounded-[10px] border-[1.5px] border-[#C5CFDC] bg-white px-3 text-[14px] text-[#111827]"
+                    >
+                      {MOTIFS_LMD.map((m) => (
+                        <option key={m.code} value={m.code}>{m.label}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="commentaire-lmd" className="mb-1 block text-[13px] font-semibold text-[#26313d]">
+                      Commentaire (facultatif)
+                    </label>
+                    <textarea
+                      id="commentaire-lmd"
+                      value={justComment}
+                      disabled={justSending}
+                      onChange={(e) => setJustComment(e.target.value)}
+                      rows={2}
+                      className="w-full rounded-[10px] border-[1.5px] border-[#C5CFDC] bg-white px-3 py-2 text-[14px] text-[#111827]"
+                    />
+                  </div>
+
+                  <JustificatifsField
+                    files={justFiles}
+                    onChange={setJustFiles}
+                    onError={setFilesError}
+                    disabled={justSending}
+                  />
+
+                  <p className="text-[12px] leading-snug text-[#5f7083]">{justifyFor.textePieces}</p>
+                  {justifyFor.texteOriginal ? (
+                    <p className="text-[12px] font-semibold leading-snug text-[#92400E]">
+                      {justifyFor.texteOriginal}
+                    </p>
+                  ) : null}
+
+                  {justFiles.length === 0 && (
+                    <p className="text-[12px] text-[#92400E]">
+                      Une pièce justificative est obligatoire.
+                    </p>
+                  )}
+                  {filesError && (
+                    <p className="text-[12px] font-semibold text-[#9B221A]" role="alert">
+                      {filesError}
+                    </p>
+                  )}
+                </div>
+
+                <div className="shrink-0 px-[16px] pb-[14px] pt-2">
+                  {justError && (
+                    <p role="alert" className="mb-2 rounded-lg bg-[#FCE8E6] px-3 py-2 text-[13px] text-[#9B221A]">
+                      {justError}
+                    </p>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={justSending || justFiles.length === 0}
+                    className="h-[48px] w-full rounded-[10px] bg-[#1B4F8F] text-[16px] font-semibold text-white disabled:opacity-65"
+                  >
+                    {justSending ? "Envoi…" : "Envoyer"}
+                  </button>
+                  <div className="app-popup-handle mt-2 flex justify-center">
+                    <span className="h-[4px] w-[40px] rounded-full bg-[#C5CFDC]" />
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }

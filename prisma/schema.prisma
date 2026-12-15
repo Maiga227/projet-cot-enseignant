@@ -34,6 +34,7 @@ model Student {
   notifications    Notification[]
   absences         Absence[]
   compteursAbsence CompteurAbsence[]
+  auditsJustificatifs AuditJustificatif[]
   convocations     Convocation[]
   sanctions        Sanction[]
   announcementReads AnnouncementRead[]
@@ -197,9 +198,30 @@ model Absence {
   pending       Boolean   @default(false)
   reason        String?
   student       Student   @relation(fields: [studentId], references: [id])
+  audits        AuditJustificatif[]
 
   @@index([studentId, date])
   @@index([studentId, ecueCode, modalite])
+}
+
+model AuditJustificatif {
+  id            String   @id @default(cuid())
+  absenceId     String
+  studentId     String
+  /** DEPOT | ACCEPTE | REFUSE (traitement LMD, étape 3). */
+  action        String
+  ancienStatut  String?
+  nouveauStatut String
+  /** Motif du dépôt ou du refus, selon l'action. */
+  motif         String?
+  /** Numéro d'étudiant (« étudiant ») ou « scolarité ». */
+  par           String
+  creeLe        DateTime @default(now())
+  absence       Absence  @relation(fields: [absenceId], references: [id], onDelete: Cascade)
+  student       Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([absenceId, creeLe])
+  @@index([studentId, creeLe])
 }
 
 model Convocation {

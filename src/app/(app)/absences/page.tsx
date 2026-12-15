@@ -6,7 +6,8 @@ import { getBrand } from "@/lib/brand";
 
 import { AbsencesView } from "./absences-view";
 import { AbsencesLmdView, type AbsenceLmdView } from "./absences-lmd-view";
-import { politiqueDepuisMarque, type CompteurEcueModalite, type ModaliteAbsence, type StatutAbsenceLmd } from "@/lib/absences-rules";
+import { politiqueDepuisMarque, echeanceJustification, type CompteurEcueModalite, type ModaliteAbsence, type StatutAbsenceLmd } from "@/lib/absences-rules";
+import { textePiecesLmd, texteOriginalLmd } from "@/lib/absences-lmd-traitement";
 import { db } from "@/lib/db";
 
 const MODALITES_LMD: ModaliteAbsence[] = ["CM", "TD", "TP", "CC", "EXAMEN"];
@@ -36,7 +37,6 @@ export default async function AbsencesPage() {
   // Le profil école garde l'écran et le comptage global inchangés.
   if (brand.profilEtablissement === "UNIVERSITE_LMD") {
     const politique = politiqueDepuisMarque(brand);
-    void politique;
     const [compteursBruts, absencesBrutes] = await Promise.all([
       db.compteurAbsence.findMany({ where: { studentId: student.id } }),
       db.absence.findMany({ where: { studentId: student.id }, orderBy: { date: "desc" } }),
@@ -63,22 +63,32 @@ export default async function AbsencesPage() {
         niveau: (c.niveau as CompteurEcueModalite["niveau"]) ?? "VERT",
       }));
     const parId = new Map(absences.map((a) => [a.id, a]));
+    const maintenant = new Date();
     const absencesLmd: AbsenceLmdView[] = absencesBrutes
       .map((r) => {
         const base = parId.get(r.id);
         if (!base) return null;
         const modalite = estModalite(r.modalite) ? r.modalite : null;
-        const compteur = modalite
-          ? compteurs.find((c) => c.ecueCode === (r.ecueCode ?? r.courseCode) && c.modalite === modalite)
-          : undefined;
         const regle = modalite ? politique.modalites[modalite] : null;
-        void regle;
+        // Échéance propre à CHAQUE absence (enregistrement + délai de la
+        // modalité, calculés par le serveur) — pas celle du compteur.
+        const echeance = regle ? echeanceJustification(r.enregistreeLe ?? r.date, regle) : null;
+        const statutLmd = estStatutLmd(r.statutLmd) ? r.statutLmd : null;
+        const delaiDepasse =
+          statutLmd === "NON_JUSTIFIEE" && echeance !== null
+            ? maintenant.getTime() > echeance.getTime()
+            : false;
         return {
           ...base,
           modalite,
-          statutLmd: estStatutLmd(r.statutLmd) ? r.statutLmd : null,
-          echeanceJustif: compteur?.echeanceJustif ? compteur.echeanceJustif.toISOString() : null,
-          delaiDepasse: compteur?.delaiDepasse ?? false,
+          statutLmd,
+          echeanceJustif: echeance ? echeance.toISOString() : null,
+          delaiDepasse,
+          delaiH: regle ? regle.delaiJustifH : null,
+          textePieces: textePiecesLmd(regle ? regle.delaiJustifH : null),
+          texteOriginal: politique.justificatifOriginalRequis
+            ? texteOriginalLmd(regle ? regle.delaiJustifH : null)
+            : null,
         };
       })
       .filter((x): x is AbsenceLmdView => x !== null);
