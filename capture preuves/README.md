@@ -1078,3 +1078,108 @@ seulement), et l'absence de tests automatisés enseignant. La
 fusion sur `main` reste une décision du coordinateur ; notre
 recommandation est de fusionner, la branche ayant 3 commits de
 retard = ce dossier de preuves.
+
+---
+
+## 11. Correctif visuel du 15 décembre 2026 (menu, séparateurs, pieds)
+
+Sur signalement du coordinateur (test visuel à 576 px dans le panneau),
+l'équipe de vérification a reproduit trois défauts sur la copie de
+`6e0eaa03`, puis les a corrigés dans le worktree `/tmp/teacher-fix`
+(détaché sur `6e0eaa03`). Le correctif part sur la branche
+`feat/teacher-space-foundations` pour relecture par l'équipe dev.
+
+### 11.1 Défauts reproduits (avant correctif)
+
+1. **Menu hamburger cassé sur téléphone.** Le panneau ouvert mesurait
+   320 × 209 px au lieu de toute la hauteur (572 px). Il flottait en haut
+   de l'écran, on ne voyait presque rien. Cause : le menu enseignant
+   était rendu dans la barre du haut, sans portail ; le conteneur
+   `.phone` a `overflow: hidden`, donc le panneau `fixed` restait
+   enfermé dans la coquille. L'étudiant, lui, rend son tiroir en portail
+   sous `<body>` (`nav-drawer.tsx`), hors de la coquille.
+2. **Séparateurs verticaux absents dans les tableaux enseignants.**
+   Après la colonne texte (.col-module : Matière, Nom, Prénom,
+   Formation), il n'y avait aucune ligne de séparation : pas de trait
+   entre Matière et Groupe, ni entre Matière et Modalité. Le matricule
+   (cellule `.num` centré) n'avait pas de séparateur non plus, il
+   paraissait « dispersé ». Cause : la règle de grille de
+   `.notes-table` exclut les cellules `.col-module`, et les cellules
+   centrées gardent la teinte claire `--grid: 0.09` (au lieu de
+   `0.16` dans l'en-tête) : presque invisible. Le tableau étudiant
+   Notes, lui, a ces séparateurs partout.
+3. **Pieds de page bloqués en haut.** Sur l'accueil, la liste et le
+   détail, le pied s'arrêtait au milieu de la page (bas à 492 px sur
+   un écran de 572 px) avec du vide dessous. Cause : `.app-main`
+   garde `padding-bottom: var(--bottom-clear)` = 80 px sur mobile,
+   pensé pour la barre du bas de l'étudiant ; l'enseignant n'a pas de
+   barre du bas, la réserve repoussait le pied vers le haut, et rien
+   ne collait le pied en bas.
+
+Capture du défaut : `22bis-defaut-menu-tableaux-pied-576.png`
+(liste ENS-DEMO-002 à 576 px : pas de séparateurs, pied en haut).
+
+### 11.2 Correctif appliqué (5 fichiers)
+
+- `src/app/enseignant/teacher-mobile-menu.tsx` — réécrit sur le
+  patron étudiant : panneau en portail sous `<body>`, `fixed`
+  pleine hauteur (`top: 0; bottom: 0`), voile `--z-scrim`, panneau
+  `--z-drawer`, fermeture Échap, focus piégé, fond `inert`
+  pendant l'ouverture, fermeture au changement de page et à
+  `min-width: 1024px`. En-tête : logo + nom de l'établissement +
+  bouton fermer 44 px ; liens « Tableau de bord » et
+  « Mes enseignements » ; déconnexion en bas du panneau (44 px),
+  donc accessible sur téléphone (cela lève aussi la réserve
+  §10.4.1 du §10).
+- `src/app/enseignant/teacher-app-shell.tsx` — classe
+  `teacher-shell` ajoutée à la coquille (`.phone.app-shell` →
+  `.phone.app-shell.teacher-shell`), pour scoper le CSS du pied.
+- `src/app/globals.css` — `.teacher-shell .app-main` sans réserve du
+  bas ; `.teacher-shell .page-foot { margin-top: auto }` en base et
+  dans le bloc `min-width: 768px`, pour coller le pied en bas de
+  l'écran. Limité à `.teacher-shell` : l'étudiant ne change pas.
+- `src/app/enseignant/enseignements/teacher-tables.module.css` —
+  séparateurs verticaux sur toutes les cellules des deux tableaux
+  enseignants (`box-shadow: inset 1px 0 0 var(--grid)`, `--grid`
+  forcé à `rgba(22, 45, 75, 0.16)` sur `thead th` et `tbody td`),
+  comme le tableau étudiant Notes ; fond `#dbe6f2` conservé sous les
+  en-têtes texte.
+- `src/app/enseignant/enseignements/teacher-tables.tsx` — la cellule
+  Groupe et la cellule Matricule perdent `.col-module`/`.num` :
+  cellules centrées avec séparateur, comme l'étudiant.
+
+### 11.3 Preuves après correctif (navigateur, 576 px)
+
+- **Menu ouvert** : panneau `aside[role="dialog"]` de 320 × 572 px
+  (pleine hauteur), `aria-expanded="true"`, fond `inert`, liens
+  « Tableau de bord » / « Mes enseignements », bouton
+  « Déconnexion » en bas. Échap ferme le panneau, retire `inert`
+  et rend le focus au bouton hamburger. Clic sur « Mes
+  enseignements » dans le panneau : navigation OK, panneau fermé.
+  Capture : `24-menu-mobile-enseignant-ouvert-576.png`.
+- **Liste des enseignements** : séparateur présent à gauche de
+  chaque cellule (ombre `rgba(22, 45, 75, 0.16)` mesurée sur les
+  6 cellules du corps de ligne), pied collé en bas
+  (bas du footer = 572 = bas de `.phone`). Capture :
+  `25-liste-enseignements-separateurs-pied-bas-576.png`.
+- **Détail d'un groupe** : colonnes Matricule (103 px) · Nom
+  (86 px) · Prénom (86 px) · Formation (155 px), séparateurs sur
+  les 5 cellules, pied en bas (572 = 572). Ligne :
+  `2403102 · Issoufou · Ibrahim · FAST — Licence 2 MPI`.
+  Capture : `23bis-detail-groupe-separateurs-576.png`.
+- **Non-régression étudiante** : connexion `2403101`
+  (`SchoolApp2026`) → `/tableau-de-bord`, coquille
+  `.phone.app-shell` sans `teacher-shell`,
+  `.app-main` garde `padding-bottom: 80px` : inchangée.
+- **Tests** : `npm test` 96/96, `npx tsc --noEmit` exit 0
+  (après correction du type `HTMLASideElement` →
+  `HTMLElement`), `npm run build` exit 0 (routes `/enseignant*`
+  présentes).
+
+### 11.4 Reste à confirmer par l'équipe dev
+
+Relire le correctif, le fusionner ou le reprendre dans son propre
+lot, puis re-vérifier sur navigateur à 1280 px et 375 px avant
+toute validation définitive. La réserve §10.4.1 (déconnexion
+inaccessible à 375 px) est levée par le nouveau panneau, sous
+réserve de cette re-vérification.
