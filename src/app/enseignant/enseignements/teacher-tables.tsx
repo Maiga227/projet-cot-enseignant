@@ -96,7 +96,7 @@ export function TeacherAssignmentsTable({ assignments }: { assignments: Assignme
         ))}
       </TableScroller>
       <footer className="page-foot flex flex-wrap items-center justify-center gap-2 border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6">
-        <p className="foot-note">Données fictives de développement · Périmètre issu des affectations.</p>
+        <p className="foot-note justify-center">Données fictives de développement · Périmètre issu des affectations.</p>
       </footer>
     </>
   );
@@ -253,7 +253,7 @@ export function TeacherGroupStudentsTable({ assignment, students }: { assignment
         ))}
       </TableScroller>
       <footer className="page-foot flex flex-wrap items-center justify-center gap-2 border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6">
-        <p className="foot-note">{assignment?.groupCode ?? "Groupe"} · {students.length} étudiant{students.length > 1 ? "s" : ""} · Données fictives de développement.</p>
+        <p className="foot-note justify-center">{assignment?.groupCode ?? "Groupe"} · {students.length} étudiant{students.length > 1 ? "s" : ""} · Données fictives de développement.</p>
       </footer>
     </>
   );
