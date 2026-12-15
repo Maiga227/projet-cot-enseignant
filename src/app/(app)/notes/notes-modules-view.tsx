@@ -103,7 +103,6 @@ export function NotesModulesView({ grades, year, semester, regles, formule }: Pr
     }));
     return modulesAffichage(lignes, regles);
   }, [grades, regles]);
-
   const resume = useMemo(() => resumeModules(modules), [modules]);
 
   // Légende générée depuis les décisions réellement activées.
@@ -280,7 +279,7 @@ export function NotesModulesView({ grades, year, semester, regles, formule }: Pr
           const chevron = multi ? (
             <button
               type="button"
-              className="mod-chevron"
+              className="mod-chevron-tr"
               aria-label={titreChevron}
               title={titreChevron}
               aria-expanded={estOuvert}
@@ -374,7 +373,6 @@ export function NotesModulesView({ grades, year, semester, regles, formule }: Pr
             <tr key={m.code}>
               <td className="col-module col-code">
                 <span className="mod-head">
-                  {chevron}
                   <span className="mod-head-txt">
                     <span className="block text-[0.6875rem] font-bold leading-tight text-[#16202b]">
                       {m.codeAffiche}
@@ -383,14 +381,15 @@ export function NotesModulesView({ grades, year, semester, regles, formule }: Pr
                       {titre}
                     </span>
                   </span>
+                  {chevron}
                 </span>
               </td>
               <td className="col-module col-matiere">
                 <span className="mod-head">
-                  {chevron}
                   <span className="mod-head-txt">
                     <span className="course-title block leading-snug text-[#26313d]">{titre}</span>
                   </span>
+                  {chevron}
                 </span>
               </td>
               {cellulesNotes({
@@ -457,7 +456,7 @@ export function NotesModulesView({ grades, year, semester, regles, formule }: Pr
         })}
       </TableScroller>
 
-      <div className="page-foot notes-foot notes-foot-res">
+      <div className="page-foot notes-foot notes-foot-thin">
         <p className="text-[0.75rem]">
           Moyenne du semestre :{" "}
           <strong className="text-[0.8125rem] text-[#16202b]">
@@ -473,7 +472,7 @@ export function NotesModulesView({ grades, year, semester, regles, formule }: Pr
       </div>
 
       <p
-        className="page-foot notes-legend-m px-2 py-1.5 text-center text-[0.625rem] leading-snug text-[#5f7083]"
+        className="page-foot notes-legend-m px-2 py-1 text-center text-[0.625rem] leading-snug text-[#5f7083]"
         aria-label="Légende des statuts"
       >
         {decisionsActivees.map((d, i) => (
@@ -485,7 +484,7 @@ export function NotesModulesView({ grades, year, semester, regles, formule }: Pr
         · Ord. = session ordinaire · Rat. = rattrapage
       </p>
 
-      <p className="page-foot notes-note-m px-4 pb-2 pt-2 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
+      <p className="page-foot lmd-note-thin notes-note-m px-4 pb-2 pt-2 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
         {noteGriseTexte}
         {regles.affichePonderations ? " Ord. = session ordinaire · Rat. = rattrapage." : ""}
       </p>

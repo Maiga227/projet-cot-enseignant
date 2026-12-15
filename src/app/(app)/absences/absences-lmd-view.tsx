@@ -12,10 +12,20 @@
  * et les textes imposés par le prompt. Les compteurs viennent du
  * serveur (étape 1, précalculés) ; rien n'est recalculé ici.
  * La fenêtre « Justifier » et son envoi serveur arrivent à l'étape 3 :
- * ici, le bouton ne fait que rester en place (pas de pop-up).
+ * ici, le bouton ne fait que rester en place (pas de pop-up). Il est en
+ * gras et bien visible quand le délai est encore ouvert ; gris et non
+ * cliquable quand le délai est dépassé.
+ *
+ * Ligne dépliable (correction visuelle) : les longs messages sous le
+ * type (« À justifier avant le… », « Délai dépassé », conséquence)
+ * débordaient de la colonne Type. La flèche est en haut à droite de
+ * la cellule Date & Matière (et de la cellule Matière sur tablette et
+ * ordinateur, comme les deux cellules des Notes) : un clic déplie une
+ * ligne de détail pleine largeur sous la ligne, un second clic la
+ * replie. S'il n'y a aucun détail, pas de flèche.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { AbsenceView } from "@/lib/adapter";
 import type {
   CompteurEcueModalite,
@@ -128,7 +138,7 @@ const NOTE_GRISE =
 // Mobile : Date + Matière dans une seule colonne (abs-lmd-colmat à 0 px),
 // Conséquence masquée (abs-lmd-colcons à 0 px). Tablette/ordinateur ≥ 768 px :
 // Date / Matière / Conséquence séparées (largeurs dans globals.css).
-const COLS = ["32%", "0px", "12%", "20%", "16%", "0px", "20%"];
+const COLS = ["34%", "0px", "12%", "20%", "14%", "0px", "20%"];
 
 function shortDate(iso: string): string {
   const d = new Date(iso);
@@ -169,6 +179,8 @@ export function AbsencesLmdView({
   typesSeance?: Record<string, string>;
 }) {
   const [filter, setFilter] = useState<Filter>("ALL");
+  // Lignes dépliées : clé = id de l'absence. Fermées par défaut.
+  const [ouverts, setOuverts] = useState<Record<string, boolean>>({});
   const [menuOpen, setMenuOpen] = useState(false);
   const [focusedIndex, setFocusedIndex] = useState(0);
   const [showTopFade, setShowTopFade] = useState(false);
@@ -252,9 +264,6 @@ export function AbsencesLmdView({
   const alerte = ALERTE[niveauMax];
 
   // Résumé : jamais de total global présenté comme un seuil.
-  const totalLignes = absences.length;
-  const nbCompteurs = compteurs.length;
-  const nbEnAttente = compteurs.reduce((s, c) => s + c.enAttente, 0);
 
   const IconeAlerte = () => {
     const color = alerte.text;
@@ -436,8 +445,8 @@ export function AbsencesLmdView({
               </th>
               <th scope="col">Type</th>
               <th scope="col">Statut</th>
-              <th scope="col" aria-label="Absences comptées sur la tolérance, par matière et par modalité">
-                Cumul / Seuil
+              <th scope="col" className="abs-lmd-cumul" aria-label="Absences comptées sur la tolérance, par matière et par modalité">
+                Cumul
               </th>
               <th scope="col" className="abs-lmd-colcons">
                 <span className="abs-lmd-colcons-txt">Conséquence</span>
@@ -468,34 +477,52 @@ export function AbsencesLmdView({
                     ? "Délai dépassé"
                     : `À justifier avant le ${formatEcheance(a.echeanceJustif)}`
                   : null;
+              // Détail présent seulement s'il y a un message à déplier.
+              const aUnDetail = !!cheanceTexte || consequence !== "—";
+              const estOuvert = !!ouverts[a.id];
+              const titreFleche = estOuvert ? "Masquer le détail" : "Afficher le détail";
+              const chevron = aUnDetail ? (
+                <button
+                  type="button"
+                  className="abs-lmd-chevron"
+                  aria-label={titreFleche}
+                  title={titreFleche}
+                  aria-expanded={estOuvert}
+                  onClick={() => setOuverts((prev) => ({ ...prev, [a.id]: !prev[a.id] }))}
+                >
+                  {estOuvert ? "▾" : "›"}
+                </button>
+              ) : null;
+              // Le justificatif est cliquable seulement si le délai est encore ouvert.
+              const peutJustifier = st === "NON_JUSTIFIEE" && !a.delaiDepasse;
               return (
-                <tr key={a.id}>
-                  <td className="col-module col-date" style={{ textAlign: "left", verticalAlign: "middle" }}>
-                    <span className="block font-bold text-[#16202b] tabular-nums">
-                      {shortDate(a.date)}
-                    </span>
-                    <span className="course-title abs-title-m mt-1 block leading-snug text-[#26313d]">
-                      {a.courseTitle}
-                    </span>
-                  </td>
-                  <td className="col-module abs-lmd-colmat" style={{ textAlign: "left", verticalAlign: "middle" }}>
-                    <span className="course-title block leading-snug text-[#26313d]">
-                      {a.courseTitle}
-                    </span>
-                  </td>
-                  <td style={{ textAlign: "center", verticalAlign: "middle" }}>
-                    <span className="block">{modaliteDe(a, typesSeance)}</span>
-                    {cheanceTexte ? (
-                      <span
-                        className="abs-lmd-echeance mt-0.5 block text-[0.625rem] leading-tight"
-                        style={{ color: a.delaiDepasse ? "#B91C1C" : "#92400E", fontWeight: a.delaiDepasse ? 700 : 600 }}
-                      >
-                        {cheanceTexte}
+                <Fragment key={a.id}>
+                <tr>
+                  <td className="abs-lmd-cell-date" style={{ textAlign: "left" }}>
+                    <span className="abs-lmd-head">
+                      <span className="abs-lmd-head-txt">
+                        <span className="block font-bold text-[#16202b] tabular-nums">
+                          {shortDate(a.date)}
+                        </span>
+                        <span className="course-title abs-title-m mt-1 block leading-snug text-[#26313d]">
+                          {a.courseTitle}
+                        </span>
                       </span>
-                    ) : null}
-                    <span className="abs-lmd-cons-m mt-0.5 block text-[0.625rem] leading-tight text-[#7F1D1D]">
-                      {consequence !== "—" ? consequence : null}
+                      {chevron}
                     </span>
+                  </td>
+                  <td className="col-module abs-lmd-colmat abs-lmd-cell-mat" style={{ textAlign: "left" }}>
+                    <span className="abs-lmd-head">
+                      <span className="abs-lmd-head-txt">
+                        <span className="course-title block leading-snug text-[#26313d]">
+                          {a.courseTitle}
+                        </span>
+                      </span>
+                      {chevron}
+                    </span>
+                  </td>
+                  <td className="abs-lmd-col-type" style={{ textAlign: "center", verticalAlign: "middle" }}>
+                    <span className="block">{modaliteDe(a, typesSeance)}</span>
                   </td>
                   <td style={{ textAlign: "center", verticalAlign: "middle" }}>
                     <span
@@ -536,44 +563,60 @@ export function AbsencesLmdView({
                   </td>
                   <td style={{ textAlign: "center", verticalAlign: "middle" }}>
                     {st === "NON_JUSTIFIEE" ? (
-                      <span
-                        className="inline-flex items-center justify-center rounded-[8px] border-[1.5px] border-[#1B4F8F] bg-white px-2 text-[0.78125rem] font-semibold text-[#1B4F8F]"
-                        style={{ height: "32px", margin: "6px 0", lineHeight: 1 }}
-                        aria-label={`Justifier l'absence du ${shortDate(a.date)}`}
-                        title="Fenêtre de justification : étape 3"
-                      >
-                        Justifier
-                      </span>
+                      peutJustifier ? (
+                        <button
+                          type="button"
+                          className="abs-lmd-just-open"
+                          aria-label={`Justifier l'absence du ${shortDate(a.date)}`}
+                          title="Fenêtre de justification : étape 3"
+                        >
+                          Justifier
+                        </button>
+                      ) : (
+                        <span
+                          className="abs-lmd-just-closed"
+                          aria-label={`Justification impossible, délai dépassé, pour l'absence du ${shortDate(a.date)}`}
+                          title="Délai dépassé : justification impossible"
+                        >
+                          Justifier
+                        </span>
+                      )
                     ) : (
                       <span className="text-[#8d9aa8]">—</span>
                     )}
                   </td>
                 </tr>
+                {estOuvert ? (
+                  <tr className="abs-lmd-detail-row">
+                    <td colSpan={7} className="abs-lmd-detail-cell">
+                      {cheanceTexte ? (
+                        <span
+                          className="block"
+                          style={{ color: a.delaiDepasse ? "#B91C1C" : "#92400E", fontWeight: a.delaiDepasse ? 700 : 600 }}
+                        >
+                          {cheanceTexte}
+                        </span>
+                      ) : null}
+                      {consequence !== "—" ? (
+                        <span className="block" style={{ color: "#7F1D1D", fontWeight: 700 }}>
+                          {consequence}
+                        </span>
+                      ) : null}
+                    </td>
+                  </tr>
+                ) : null}
+                </Fragment>
               );
             })
           )}
         </TableScroller>
       )}
 
-      {/* Barre de résumé : par matière, jamais un total global */}
-      <div className="page-foot notes-foot footd flex flex-wrap items-baseline justify-between gap-3">
-        <p className="text-[0.75rem]">
-          <strong className="text-[0.8125rem] text-[#16202b]">
-            {totalLignes} absence{totalLignes > 1 ? "s" : ""}
-          </strong>{" "}
-          comptabilisée{totalLignes > 1 ? "s" : ""} par matière
-        </p>
-        <p className="text-[0.6875rem] font-semibold text-[#5f7083]">
-          {nbCompteurs} matière{compteurs.length > 1 ? "s" : ""} suivie{compteurs.length > 1 ? "s" : ""}
-          {nbEnAttente > 0 ? ` · ${nbEnAttente} en attente` : ""}
-        </p>
-      </div>
-
       {/* Bande d'alerte : priorité ROUGE > ORANGE > JAUNE > VERT */}
       <div
         role="status"
         aria-live="polite"
-        className="page-foot alertd grid px-4 py-3"
+        className="page-foot alertd abs-lmd-alert grid px-4 py-3"
         style={{
           backgroundColor: alerte.bg,
           color: alerte.text,
@@ -595,7 +638,7 @@ export function AbsencesLmdView({
         </span>
       </div>
 
-      <p className="page-foot noted px-4 pb-2 pt-2 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
+      <p className="page-foot abs-lmd-note noted px-4 pb-2 pt-2 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
         {NOTE_GRISE}
       </p>
     </div>

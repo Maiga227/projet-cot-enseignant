@@ -2770,3 +2770,134 @@ th.entete-v {
     text-align: center;
   }
 }
+
+/* LMD absences : ligne dépliable (flèche en haut à droite de la cellule
+   Date & Matière, et de la cellule Matière sur tablette et ordinateur,
+   comme les Notes). Le détail s’ouvre en pleine
+   largeur sous la ligne pour que les longs messages ne débordent plus.
+   La flèche n’apparaît que s’il y a un détail ; sinon le type reste seul. */
+.abs-lmd-col-type {
+  position: relative;
+}
+.abs-lmd-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+.abs-lmd-head-txt {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+/* Flèches visibles et en gras, en haut à droite de la cellule :
+   Absences LMD et Notes. Taille modérée (ni géante, ni minuscule) :
+   zone de clic 32×32 px, glyphes 1,125rem, marges négatives haut/bas
+   pour ne pas forcer la hauteur de la ligne. Le haut de la cellule
+   Date & Matière et Matière garde la flèche en haut à droite, comme
+   les cellules module des Notes. */
+.abs-lmd-cell-date,
+.abs-lmd-cell-mat {
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: manual;
+}
+/* Le nom de la matière passe à la ligne si le mot ne tient pas.
+   Il n’est jamais coupé au milieu d’un mot, sauf mot seul plus long
+   que la colonne. */
+.abs-lmd-cols .course-title {
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: manual;
+}
+.abs-lmd-chevron,
+.mod-chevron-tr {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  margin: -6px -4px -6px 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #1b4b82;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.abs-lmd-chevron:focus-visible,
+.mod-chevron-tr:focus-visible {
+  outline: 2px solid #1b4b82;
+  outline-offset: -2px;
+}
+.abs-lmd-detail-cell {
+  text-align: left;
+  white-space: normal;
+}
+.abs-lmd-detail-row td {
+  background-color: #f1f6fb;
+}
+/* Justifier : cliquable si le délai est ouvert, gris sinon.
+   Hauteur sobre, sans marge verticale, pour ne pas forcer la ligne. */
+.abs-lmd-just-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  margin: 0;
+  padding: 0 8px;
+  line-height: 1;
+  border: 1.5px solid #1b4f8f;
+  border-radius: 8px;
+  background: #fff;
+  color: #1b4f8f;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+.abs-lmd-just-closed {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  margin: 0;
+  padding: 0 8px;
+  line-height: 1;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #94a3b8;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+/* Bas de page allégé (Absences LMD et Notes LMD) : le tableau gagne
+   un peu de hauteur de visualisation, les notes restent lisibles. */
+.abs-lmd-alert {
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+}
+.abs-lmd-note,
+.lmd-note-thin {
+  padding-top: 4px !important;
+  padding-bottom: 6px !important;
+}
+.notes-foot-thin {
+  padding: 6px 16px;
+  line-height: 1.3;
+}
+@media (prefers-reduced-motion: reduce) {
+  .abs-lmd-chevron,
+  .mod-chevron-tr {
+    transition: none;
+  }
+}
