@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { TableScroller } from "@/components/table-scroller";
 import styles from "./teacher-tables.module.css";
 
@@ -137,7 +137,6 @@ function formationCourte(student: { program: string; level: string }): string {
 export function TeacherGroupStudentsTable({ assignment, students }: { assignment?: Assignment; students: Student[] }) {
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
-  const hadTyped = useRef(false);
   const normalizedQuery = query.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr");
   const filtered = useMemo(() => {
     if (!normalizedQuery) return students;
@@ -146,23 +145,10 @@ export function TeacherGroupStudentsTable({ assignment, students }: { assignment
     ].some((value) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr").includes(normalizedQuery)));
   }, [students, normalizedQuery]);
 
-  // Fermeture automatique quand la recherche est videe apres saisie.
-  // (hadTyped.current memorise qu'une saisie a eu lieu.)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (query !== "") hadTyped.current = true;
-    if (searchOpen && query === "" && hadTyped.current) {
-      setSearchOpen(false);
-      hadTyped.current = false;
-    }
-  }, [query, searchOpen]);
-
   function toggleSearch() {
     if (searchOpen) {
       setSearchOpen(false);
       setQuery("");
-      hadTyped.current = false;
     } else {
       setSearchOpen(true);
     }
@@ -172,14 +158,15 @@ export function TeacherGroupStudentsTable({ assignment, students }: { assignment
     <>
       {assignment ? (
         <header className="page-head border-b border-[var(--border)] bg-white px-4 py-3 sm:px-6">
-          <div className="flex items-center justify-between gap-3">
-            <Link href="/enseignant/enseignements" className="inline-flex min-h-11 items-center text-xs font-semibold text-[var(--brand)] underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand)]">← Mes enseignements</Link>
+          <Link href="/enseignant/enseignements" className="inline-flex min-h-11 items-center text-xs font-semibold text-[var(--brand)] underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand)]">← Mes enseignements</Link>
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <p className="eyebrow">Groupe pédagogique affecté</p>
             <button
               type="button"
               onClick={toggleSearch}
               aria-label={searchOpen ? "Fermer la recherche" : "Rechercher un étudiant"}
               aria-expanded={searchOpen}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--brand)] hover:bg-[var(--brand)]/10"
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md ${searchOpen ? "bg-[var(--brand)] text-white" : "text-[var(--brand)] hover:bg-[var(--brand)]/10"}`}
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" />
@@ -187,42 +174,40 @@ export function TeacherGroupStudentsTable({ assignment, students }: { assignment
               </svg>
             </button>
           </div>
-          <p className="eyebrow mt-1">Groupe pédagogique affecté</p>
           <h1 className="page-title mt-1 text-xl font-bold">{assignment.course.title}</h1>
           <p className="muted mt-1 text-sm">{assignment.course.code} · {assignment.groupCode} · {assignment.modality} · {assignment.academicYear ?? ""} / {assignment.semester ?? assignment.course?.semester ?? ""}</p>
-          {searchOpen && (
-            <label className="mt-3 block">
-              <span className="sr-only">Rechercher un étudiant</span>
-              <input
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Rechercher un étudiant"
-                aria-label="Rechercher un étudiant par matricule, nom ou prénom"
-                className="lg-input"
-                autoFocus
-              />
-            </label>
-          )}
         </header>
       ) : (
         <div className="page-head border-b border-[var(--border)] bg-white px-4 py-3 sm:px-6">
-          <label className="block">
-            <span className="sr-only">Rechercher un étudiant</span>
+          <p className="eyebrow">Groupe pédagogique affecté</p>
+        </div>
+      )}
+      {searchOpen && (
+        <div className="bg-white px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-2">
             <input
-              type="search"
+              type="text"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Rechercher un étudiant"
+              placeholder="Nom ou matricule"
               aria-label="Rechercher un étudiant par matricule, nom ou prénom"
               className="lg-input"
+              autoFocus
             />
-          </label>
+            <button
+              type="button"
+              onClick={() => { setSearchOpen(false); setQuery(""); }}
+              aria-label="Fermer la recherche"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--brand)] hover:bg-[var(--brand)]/10"
+            >
+              ×
+            </button>
+          </div>
         </div>
       )}
       <TableScroller
         cols={["21%", "27%", "27%", "25%", "0px"]}
-        className={`flex-1 min-h-0 ${styles.studentTable}`}
+        className={`flex-1 min-h-0 border-y border-[var(--border)] ${styles.studentTable}`}
         ariaLabel="Étudiants du groupe affecté"
         tableClassName="notes-table"
         tableStyle={{ width: "100%", tableLayout: "fixed" }}
@@ -236,13 +221,7 @@ export function TeacherGroupStudentsTable({ assignment, students }: { assignment
           </tr>
         }
       >
-        {filtered.length === 0 ? (
-          <tr>
-            <td colSpan={5} className={styles.emptyCell}>
-              {students.length === 0 ? "Aucun étudiant inscrit dans ce groupe." : "Aucun étudiant pour cette recherche."}
-            </td>
-          </tr>
-        ) : filtered.map((student) => (
+        {filtered.length === 0 ? null : filtered.map((student) => (
           <tr key={student.id}>
             <td className={styles.matriculeCell}>{student.studentNumber}</td>
             <td className="col-module">{student.lastName}</td>
@@ -252,8 +231,13 @@ export function TeacherGroupStudentsTable({ assignment, students }: { assignment
           </tr>
         ))}
       </TableScroller>
+      {filtered.length === 0 && (
+        <div className="px-4 py-6 text-center text-sm text-[#6b7b8c] sm:px-6">
+          {students.length === 0 ? "Aucun étudiant inscrit dans ce groupe." : "Aucun étudiant trouvé."}
+        </div>
+      )}
       <footer className="page-foot flex flex-wrap items-center justify-center gap-2 border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6">
-        <p className="foot-note justify-center">{assignment?.groupCode ?? "Groupe"} · {students.length} étudiant{students.length > 1 ? "s" : ""} · Données fictives de développement.</p>
+        <p className="foot-note justify-center">{assignment?.groupCode ?? "Groupe"} · {filtered.length} sur {students.length} étudiant(s) · Données fictives de développement.</p>
       </footer>
     </>
   );

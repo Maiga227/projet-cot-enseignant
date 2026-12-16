@@ -477,9 +477,13 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   --grid: rgba(22, 45, 75, 0.16);
 }
 
-.notes-table thead th:not(.col-module),
-.notes-table tbody td:not(.col-module) {
-  box-shadow: inset 1px 0 0 var(--grid);
+.notes-table thead th,
+.notes-table td {
+  border-right: 1px solid var(--border);
+}
+.notes-table thead th:last-child,
+.notes-table tbody td:last-child {
+  border-right: 0;
 }
 
 .notes-table tbody tr:last-child td {
@@ -519,9 +523,9 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   padding-left: 10px;
   padding-right: 4px;
   white-space: normal;
-  overflow-wrap: break-word;
-  word-break: normal;
-  hyphens: manual;
+  overflow-wrap: normal;
+  word-break: keep-all;
+  hyphens: none;
   vertical-align: top;
   background: #fff;
 }
@@ -540,6 +544,18 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 
 .notes-table tbody tr:nth-child(even) .col-module {
   background: #faf9f6;
+}
+
+/* Tableau enseignant : lignes moins hautes. */
+.teacher-notes tbody tr,
+.teacher-notes tbody tr td {
+  min-height: 36px;
+}
+.teacher-notes td {
+  padding: 4px 2px;
+}
+.teacher-notes thead th {
+  padding: 4px 2px;
 }
 
 /* Barre de moyenne du semestre */
@@ -2922,4 +2938,9 @@ th.entete-v {
   .mod-chevron-tr {
     transition: none;
   }
+}
+
+/* Feuille de notes enseignant (ENS-06.1) : hauteur de ligne adaptative, min 52 px. */
+.note-sheet tbody tr {
+  height: 52px;
 }

@@ -17,6 +17,13 @@
   vertical-align: middle;
   font-variant-numeric: normal !important;
 }
+
+.noResultCell {
+  text-align: center !important;
+  vertical-align: middle !important;
+  border-right: none !important;
+  box-shadow: none !important;
+}
 .openLink {
   display: inline-flex;
   min-height: 44px;
