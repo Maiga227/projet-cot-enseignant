@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
 import { requireTeacher } from "@/lib/teacher-session";
 import { getBrand } from "@/lib/brand";
 import { getTeacherAffiliation } from "@/lib/teacher-assignments";
+import { Avatar } from "@/components/avatar";
 import { TeacherAppShell } from "../teacher-app-shell";
 
 export const dynamic = "force-dynamic";
@@ -18,18 +18,23 @@ const GRADES: Record<string, string> = {
   CHARGE_DE_COURS: "Chargé de cours",
 };
 
-function valeurOuIndisponible(value: string | null | undefined) {
-  return value?.trim() ? value : "Non renseigné dans la source actuelle";
-}
+/* Même règle que le tableau de bord : « Pr. » pour les professeurs,
+   « Dr. » pour tous les autres grades et par défaut. */
+const TITRES: Record<string, string> = {
+  PROFESSEUR_TITULAIRE: "Pr.",
+  PROFESSEUR_AGREGE: "Pr.",
+  PROFESSEUR: "Pr.",
+  MAITRE_DE_CONFERENCES: "Dr.",
+  DOCTEUR_MAITRE_DE_CONFERENCES: "Dr.",
+  MAITRE_ASSISTANT: "Dr.",
+  DOCTEUR: "Dr.",
+  ASSISTANT: "Dr.",
+  CHARGE_DE_COURS: "Dr.",
+};
 
-function ProfileRow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="grid min-w-0 grid-cols-1 gap-1 border-b border-[var(--border)] py-3 sm:grid-cols-[minmax(180px,0.8fr)_minmax(0,1.2fr)] sm:items-start sm:gap-4">
-      <dt className="text-sm text-[#68798b]">{label}</dt>
-      <dd className="min-w-0 break-words text-sm font-semibold text-[#1c3552]">{children}</dd>
-    </div>
-  );
-}
+const INDISPONIBLE = "Non renseigné dans la source actuelle";
+
+type Row = { label: string; value: string; highlight?: boolean };
 
 export default async function TeacherProfilePage() {
   const teacher = await requireTeacher();
@@ -40,86 +45,109 @@ export default async function TeacherProfilePage() {
     brand.extra?.structure as never,
   );
 
+  const initials = `${teacher.firstName.charAt(0)}${teacher.lastName.charAt(0)}`.toUpperCase();
+  const fullName = `${teacher.firstName} ${teacher.lastName}`;
+
   const structure = brand.extra?.structure as { faculteNom?: string } | undefined;
   const faculteAffichee = structure?.faculteNom?.trim() || affiliation.faculte;
 
   const gradeCode = (teacher.gradeCode ?? "").trim().toUpperCase();
-  const grade = GRADES[gradeCode] ?? "Non renseigné dans la source actuelle";
+  const grade = GRADES[gradeCode] ?? INDISPONIBLE;
+  const titre = TITRES[gradeCode] ?? "Dr.";
   const accountStatus = teacher.accountStatus === "ACTIF" ? "Actif" : "Inactif";
+
+  const departements = affiliation.departements.length
+    ? affiliation.departements.join(" · ")
+    : affiliation.departement;
+
+  const rows: Row[] = [
+    { label: "Nom", value: teacher.lastName },
+    { label: "Prénom", value: teacher.firstName },
+    { label: "Matricule professionnel", value: teacher.teacherNumber },
+    { label: "Adresse professionnelle", value: teacher.email?.trim() || INDISPONIBLE },
+    { label: "Grade", value: grade },
+    { label: "Titre académique", value: titre },
+    { label: "Statut professionnel", value: "Non communiqué par la source actuelle" },
+    { label: "État du compte U-Connect", value: accountStatus },
+    { label: "Université", value: brand.schoolFullName },
+    { label: "Faculté", value: faculteAffichee?.trim() || INDISPONIBLE },
+    { label: "Département(s)", value: departements?.trim() || INDISPONIBLE },
+    { label: "Responsabilités administratives", value: "Non communiqué par la source actuelle" },
+  ];
 
   return (
     <TeacherAppShell teacher={teacher}>
-      <section className="page">
-        <header className="page-head shrink-0 border-b border-[var(--border)] bg-white px-4 py-4 sm:px-6">
-          <h1 className="text-xl font-bold text-[#1c3552]">Mon profil professionnel</h1>
-          <p className="muted mt-1 text-sm">Consultez les informations professionnelles associées à votre compte.</p>
-        </header>
-
-        <div className="page-scroll px-4 py-5 sm:px-6">
-          <div className="mx-auto w-full max-w-[1200px]">
-            <section aria-labelledby="profil-identite">
-              <h2 id="profil-identite" className="border-b border-[var(--border)] pb-3 text-base font-bold text-[#1c3552]">
-                Identité professionnelle
-              </h2>
-              <dl>
-                <ProfileRow label="Nom complet">{teacher.firstName} {teacher.lastName}</ProfileRow>
-                <ProfileRow label="Matricule professionnel">{teacher.teacherNumber}</ProfileRow>
-                <ProfileRow label="Adresse professionnelle">{valeurOuIndisponible(teacher.email)}</ProfileRow>
-                <ProfileRow label="Grade / titre académique">{grade}</ProfileRow>
-              </dl>
-            </section>
-
-            <section aria-labelledby="profil-situation" className="mt-8">
-              <h2 id="profil-situation" className="border-b border-[var(--border)] pb-3 text-base font-bold text-[#1c3552]">
-                Situation professionnelle
-              </h2>
-              <dl>
-                <ProfileRow label="Statut professionnel">
-                  Non communiqué par la source actuelle
-                </ProfileRow>
-                <ProfileRow label="État du compte U-Connect">
-                  {accountStatus} — état d’accès informatique uniquement ; il ne représente pas votre statut professionnel.
-                </ProfileRow>
-              </dl>
-            </section>
-
-            <section aria-labelledby="profil-rattachement" className="mt-8">
-              <h2 id="profil-rattachement" className="border-b border-[var(--border)] pb-3 text-base font-bold text-[#1c3552]">
-                Rattachement institutionnel
-              </h2>
-              <p className="muted mt-2 text-sm">
-                Les éléments ci-dessous sont indicatifs : ils sont issus des affectations pédagogiques de démonstration et ne constituent pas encore un rattachement institutionnel officiel.
-              </p>
-              <dl className="mt-1">
-                <ProfileRow label="Université">{brand.schoolFullName}</ProfileRow>
-                <ProfileRow label="Faculté">
-                  {valeurOuIndisponible(faculteAffichee)}
-                </ProfileRow>
-                <ProfileRow label="Département(s)">
-                  {affiliation.departements.length
-                    ? affiliation.departements.join(" · ")
-                    : valeurOuIndisponible(affiliation.departement)}
-                </ProfileRow>
-              </dl>
-            </section>
-
-            <section aria-labelledby="profil-responsabilites" className="mt-8">
-              <h2 id="profil-responsabilites" className="border-b border-[var(--border)] pb-3 text-base font-bold text-[#1c3552]">
-                Responsabilités administratives
-              </h2>
-              <p className="py-3 text-sm text-[#68798b]">
-                Aucune donnée de responsabilité administrative n’est disponible dans la source actuelle. Les fonctions telles que chef de département, chef de filière ou responsable de formation ne seront affichées qu’après confirmation par la plateforme centrale.
-              </p>
-            </section>
-
-            <p className="mt-8 border-t border-[var(--border)] pt-3 text-xs text-[#68798b]">
-              Ces informations sont consultables en lecture seule. Toute correction ou attribution relève de l’administration compétente et de la plateforme universitaire centrale.
+      <section className="page bg-white">
+        {/* En-tête fixe, une seule rangée : titre à gauche, avatar à droite */}
+        <div
+          className="page-head prof-head flex items-center justify-between px-4 pt-[14px]"
+          style={{ gap: 12, paddingBottom: 12 }}
+        >
+          <div className="min-w-0">
+            <h1 className="page-title" style={{ fontSize: 24, lineHeight: "28px" }}>Mon profil</h1>
+            <p
+              className="text-[13px] leading-snug text-[#4B5563]"
+              style={{ marginTop: 6, overflowWrap: "anywhere" }}
+            >
+              Données professionnelles en lecture seule
             </p>
           </div>
+          <Avatar
+            photoUrl={null}
+            initials={initials}
+            name={fullName}
+            size={56}
+            className="prof-avatar bg-[#1B4F8F] text-white"
+            style={{ fontSize: 20 }}
+          />
         </div>
-        <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6">
-          <p className="foot-note justify-center text-xs text-[#6b7b8c]">U-Connect · Espace professionnel enseignant</p>
-        </footer>
+
+        {/* Tableau clé/valeur : seule zone qui défile si l'écran est trop petit */}
+        <div
+          className="page-scroll border-y border-[var(--border)]"
+          style={{ flex: "0 1 auto", minHeight: 0, overflowY: "auto", overscrollBehavior: "none" }}
+        >
+          <ul>
+            {rows.map((row, idx) => (
+              <li
+                key={row.label}
+                className="prof-row flex min-h-[44px] items-center justify-between gap-4 px-4"
+                style={{
+                  backgroundColor: idx % 2 === 1 ? "#FAF8F3" : "#FFFFFF",
+                  paddingTop: 6,
+                  paddingBottom: 6,
+                }}
+              >
+                <span className="shrink-0 text-[13px] text-[#4B5563]">{row.label}</span>
+                <span
+                  className="text-right text-[14px] leading-snug"
+                  style={{
+                    fontWeight: row.highlight ? 700 : 500,
+                    color: row.highlight ? "#166534" : "#16202b",
+                    overflowWrap: "anywhere",
+                  }}
+                >
+                  {row.value}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {/* Bloc du bas fixe */}
+        <div className="page-foot prof-cta-block border-b border-[#D6DDE6] px-4 py-3" style={{ backgroundColor: "#EAF0F7" }}>
+          <p className="text-[14px] font-bold leading-[20px] text-[#16202b]">Informations en lecture seule</p>
+          <p className="mt-0.5 text-[13px] leading-[18px] text-[#3b4a59]">
+            Le statut professionnel et les responsabilités administratives seront affichés après
+            confirmation par la plateforme universitaire centrale. Toute correction relève de
+            l&apos;administration compétente.
+          </p>
+        </div>
+
+        <p className="page-foot prof-note px-4 pb-2 pt-2 text-[11px] leading-relaxed text-[#8d9aa8]">
+          Le rattachement affiché est indicatif : il provient des affectations pédagogiques de
+          démonstration. L&apos;état du compte U-Connect ne représente pas le statut professionnel.
+        </p>
       </section>
     </TeacherAppShell>
   );
