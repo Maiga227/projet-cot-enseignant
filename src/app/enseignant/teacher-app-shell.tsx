@@ -41,6 +41,7 @@ export async function TeacherAppShell({ teacher, children }: { teacher: TeacherI
           <nav aria-label="Navigation enseignant" className="nav-list-nav relative z-10 flex min-h-0 flex-1 flex-col px-3 py-4">
             <ul className="flex w-full flex-col gap-1">
               <li><Link href="/enseignant" className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-white hover:bg-white/10">Tableau de bord</Link></li>
+              <li><Link href="/enseignant/profil" className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-white hover:bg-white/10">Mon profil</Link></li>
               <li><Link href="/enseignant/enseignements" className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-white hover:bg-white/10">Mes enseignements</Link></li>
             </ul>
           </nav>
