@@ -5,7 +5,9 @@ Ce rapport résume tout le travail déjà fait et validé. **Rien n'est à impl�
 Date de rédaction : 15 décembre 2026.
 Dépôt : `git@github.com:abdomaigaa-ops/schoolapp.git`.
 Branche de travail : `feat/teacher-space-foundations`.
-Branche `main` et branche de travail sont alignées au commit `43feeefc`.
+Branche `main` alignée avec la branche de travail.
+
+> **Référence unique à retenir :** le dernier commit de `feat/teacher-space-foundations` (= `main`). Ne pas utiliser un ancien commit comme référence courante. Les anciennes références sont conservées dans le journal (§12) uniquement pour l'historique.
 
 ---
 
@@ -122,13 +124,28 @@ L'école reste inchangée : on ne change que les libellés, les règles, les sta
 
 ---
 
-## 12. Commits (poussés sur `feat/teacher-space-foundations` et `main`)
+## 12. Journal des références (historique)
 
-- `74ae9d7a`, `ed834a6f`, `1745a4b5`, `56860e82`, `603e686c`, `0ade6fa4`, `6ce14b54`, `280b5e95`, `2db99059`, `a5c401e4`, `a979d21c`, `fd531ccf`, `9c2e6b95`, `63111988`, `db37f9c4`, `43feeefc`.
-- Guides Next.js : dossier `docs/nextjs-local-guides/`, commité `e74970b7`, poussé branche + `main`.
+Toutes ces références sont poussées sur `feat/teacher-space-foundations` et `main`. **La référence courante est toujours le dernier commit de la branche** ; les lignes ci-dessous servent à comprendre l'évolution.
+
+| Référence | Contenu |
+| --- | --- |
+| `e74970b7` | Guides Next.js locaux (`docs/nextjs-local-guides/`) |
+| `e90b7f03` | Correction import bloquant connexion enseignant |
+| `74ae9d7a`, `ed834a6f`, `1745a4b5`, `56860e82`, `603e686c`, `0ade6fa4`, `6ce14b54`, `280b5e95`, `2db99059`, `a5c401e4` | Passes de vérification et corrections ENS-04/ENS-05, preuves |
+| `a979d21c` | Matricules étudiants à 5 chiffres, bas de page groupe affecté |
+| `fd531ccf` | Titre académique en sigle majuscule |
+| `9c2e6b95` | Sigle « Pr. » / « Dr. » (P/D majuscule, r minuscule) |
+| `63111988` | Pieds de page centrés, en-tête « U-Connect », sous-titre sans « U-Connect » |
+| `db37f9c4` | Centrage réel des pieds de page (`justify-center`) |
+| `43feeefc` | Logo retiré des en-têtes (sauf tiroir hamburger), deux lignes centrées |
+| `1cea1241` | Ajout de ce rapport final |
+| Dernier commit de la branche | Mise à jour du journal des références (ce fichier) |
+
+Autres repères :
 - Dossier `capture preuves/` créé, commité et poussé à chaque passe ; exception `.gitignore` (`!capture preuves/images/*.png`).
 - Captures : `48-tableau-bord-titre-professeur-1280.png`, `49-groupe-detail-recherche-icone-1280.png`.
-- État distant final : `main` = `feat/teacher-space-foundations` = `43feeefc`.
+- État distant : `main` = `feat/teacher-space-foundations`.
 
 ---
 
@@ -156,14 +173,14 @@ Dès que l'espace enseignant est complètement terminé, on jumelle en une seule
 
 ## 15. Fichiers clés
 
-- `/tmp/teacher-fix/src/app/enseignant/page.tsx` : titre `TITRES` en sigles `Pr.`/`Dr.`, sous-titre « Votre espace professionnel. », pied de page centré, footer « U-Connect · Espace professionnel enseignant ».
-- `/tmp/teacher-fix/src/app/enseignant/teacher-app-shell.tsx` : topbar nom centré, `brand.appName` affiché, logo retiré de l'en-tête.
-- `/tmp/teacher-fix/src/app/enseignant/enseignements/teacher-tables.tsx` : deux pieds de page centrés.
-- `/tmp/teacher-fix/src/lib/brand.ts` : `DEFAULT_BRAND.appName` = « U-Connect ».
-- `/tmp/teacher-fix/prisma/seed-uam.mjs` : matricules étudiants `ETU2400001`…`ETU2400009`, enseignants `ENS240001`/`ENS240002`, `gradeCode`.
-- `/tmp/teacher-fix/prisma/schema.prisma` : ajout `gradeCode String?` au modèle `Teacher`.
-- `/tmp/teacher-fix/src/lib/teacher-session.ts` : sélection `gradeCode` dans `getCurrentTeacher`.
-- `/tmp/teacher-fix/src/app/(app)/layout.tsx` : en-tête étudiant, logo retiré, texte centré.
+- `src/app/enseignant/page.tsx` : titre `TITRES` en sigles `Pr.`/`Dr.`, sous-titre « Votre espace professionnel. », pied de page centré, footer « U-Connect · Espace professionnel enseignant ».
+- `src/app/enseignant/teacher-app-shell.tsx` : topbar nom centré, `brand.appName` affiché, logo retiré de l'en-tête.
+- `src/app/enseignant/enseignements/teacher-tables.tsx` : deux pieds de page centrés.
+- `src/lib/brand.ts` : `DEFAULT_BRAND.appName` = « U-Connect ».
+- `prisma/seed-uam.mjs` : matricules étudiants `ETU2400001`…`ETU2400009`, enseignants `ENS240001`/`ENS240002`, `gradeCode`.
+- `prisma/schema.prisma` : ajout `gradeCode String?` au modèle `Teacher`.
+- `src/lib/teacher-session.ts` : sélection `gradeCode` dans `getCurrentTeacher`.
+- `src/app/(app)/layout.tsx` : en-tête étudiant, logo retiré, texte centré.
 
 ---
 

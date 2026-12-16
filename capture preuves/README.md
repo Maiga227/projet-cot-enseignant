@@ -1,5 +1,13 @@
 # Capture preuves — Vérification ENS-04 / ENS-05 (espace enseignant)
 
+> **Référence courante :** ce dossier est historique. Pour la référence
+> actuelle du projet, lire `docs/rapport-final-espace-enseignant.md` et
+> prendre le dernier commit de `feat/teacher-space-foundations` (= `main`).
+> Les commits cités ci-dessous sont d'anciennes passes, gardées pour
+> mémoire. Voir le journal des références dans le rapport (§12).
+
+
+
 > **Objet :** dossier de preuves à consulter tel quel. Chaque capture est
 > isolée, numérotée, avec ce qu'on y voit, ce qui a été essayé, et le
 > verdict. Le visuel fait foi : jugez sur les images.
