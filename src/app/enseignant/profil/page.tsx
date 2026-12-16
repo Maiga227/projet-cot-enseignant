@@ -19,7 +19,7 @@ const GRADES: Record<string, string> = {
 };
 
 /* Valeur affichée tant que la source ne fournit pas la donnée. */
-const TIRET = "-";
+const TIRET = "—";
 
 type Row = { label: string; value: string; highlight?: boolean };
 
