@@ -716,8 +716,9 @@ export function AbsencesLmdView({
       <div
         role="status"
         aria-live="polite"
-        className="page-foot alertd abs-lmd-alert grid px-4 py-3"
+        className="page-foot mt-auto alertd abs-lmd-alert grid px-4 py-3"
         style={{
+          marginTop: "auto",
           backgroundColor: alerte.bg,
           color: alerte.text,
           gridTemplateColumns: "20px 1fr auto",

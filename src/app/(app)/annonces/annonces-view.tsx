@@ -359,7 +359,8 @@ export function AnnoncesView({
 
       {/* Bas de page fixe : barre de résumé */}
       <div
-        className="page-foot flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-[var(--border)] bg-[#eef2f7] px-4 py-2.5 text-center sm:px-6"
+        className="page-foot mt-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-[var(--border)] bg-[#eef2f7] px-4 py-2.5 text-center sm:px-6"
+        style={{ marginTop: "auto" }}
       >
         <p className="text-[12px] text-[#26313d]">
           Total : {items.length} annonce{items.length > 1 ? "s" : ""} • {unreadTotal} non lue

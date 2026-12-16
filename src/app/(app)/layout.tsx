@@ -130,7 +130,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </header>
 
-      <main className="app-main">{children}</main>
+      <main className="app-main" style={{ paddingBottom: 0 }}>{children}</main>
     </div>
     </BrandProvider>
   );

@@ -191,7 +191,7 @@ export default async function DashboardPage() {
         )}
 
       </div>
-      <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6">
+      <footer className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6" style={{ marginTop: "auto" }}>
         <p className="foot-note justify-center text-xs text-[#6b7b8c]">
           {brand.appName} {brand.schoolName} © {new Date().getFullYear()} • {brand.legalLine}
         </p>

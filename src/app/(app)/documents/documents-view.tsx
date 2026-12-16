@@ -242,7 +242,7 @@ export function DocumentsView({
         </TableScroller>
       </section>
 
-      <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6">
+      <footer className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6" style={{ marginTop: "auto" }}>
         <p className="text-[0.75rem] text-[#26313d]">
           Total : <strong className="text-[0.8125rem] text-[#16202b]">{rows.length} demande{rows.length > 1 ? "s" : ""}</strong>
           {pending > 0 ? ` • ${pending} en attente` : ""}

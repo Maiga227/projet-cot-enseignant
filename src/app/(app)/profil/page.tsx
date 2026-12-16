@@ -105,7 +105,7 @@ export default async function ProfilePage() {
       </div>
 
       {/* Bloc du bas fixe */}
-            <div className="page-foot prof-cta-block border-t border-[#D6DDE6] px-4 py-3 text-center" style={{ backgroundColor: "#EAF0F7" }}>
+            <div className="page-foot mt-auto prof-cta-block border-t border-[#D6DDE6] px-4 py-3 text-center" style={{ marginTop: "auto", backgroundColor: "#EAF0F7" }}>
         <p className="text-[14px] font-bold leading-[20px] text-[#16202b]">Une donnée est incorrecte ?</p>
         <p className="mt-0.5 text-[13px] leading-[18px] text-[#3b4a59]">
           La correction se fait par la scolarité. Le message est pré-rempli avec votre numéro
