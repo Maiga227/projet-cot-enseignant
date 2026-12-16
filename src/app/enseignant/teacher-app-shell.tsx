@@ -43,6 +43,7 @@ export async function TeacherAppShell({ teacher, children }: { teacher: TeacherI
               <li><Link href="/enseignant" className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-white hover:bg-white/10">Tableau de bord</Link></li>
               <li><Link href="/enseignant/profil" className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-white hover:bg-white/10">Mon profil</Link></li>
               <li><Link href="/enseignant/enseignements" className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-white hover:bg-white/10">Mes enseignements</Link></li>
+              <li><Link href="/enseignant/notes" className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-white hover:bg-white/10">Notes et évaluations</Link></li>
             </ul>
           </nav>
           <div className="relative z-10 mx-5 h-px shrink-0 bg-white/20" />
