@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { adapter, average } from "@/lib/adapter";
+import { adapter } from "@/lib/adapter";
 import { requireStudent } from "@/lib/session";
 import { DAYS_SHORT, formatYearLabel } from "@/lib/format";
 import { getBrand } from "@/lib/brand";
@@ -95,7 +95,6 @@ export default async function DashboardPage() {
   const year = years[0] ?? "2026/2027";
   const schedule = await adapter.getSchedule(student.id, year);
   const grades = await adapter.getGrades(student.id, year);
-  const stats = average(grades);
 
   const now = new Date();
   const todayIndex = (now.getDay() + 6) % 7;
@@ -182,18 +181,10 @@ export default async function DashboardPage() {
           </span>
         </Link>
 
-        {stats.average !== null && (
-          <p className="dash-average foot-note mt-2 shrink-0">
-            <span aria-hidden="true">ⓘ</span> Moyenne {semester} :{" "}
-            {stats.average.toFixed(2).replace(".", ",")}/20 · {stats.earnedCredits} crédits validés
-            sur {stats.totalCredits}
-          </p>
-        )}
-
       </div>
       <footer className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6" style={{ marginTop: "auto" }}>
         <p className="foot-note justify-center text-xs text-[#6b7b8c]">
-          {brand.appName} {brand.schoolName} © {new Date().getFullYear()} • {brand.legalLine}
+          {brand.appName} {brand.schoolName} © {new Date().getFullYear()}
         </p>
       </footer>
     </div>

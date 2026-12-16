@@ -185,7 +185,9 @@ Toutes ces références sont poussées sur `feat/teacher-space-foundations` et `
 | `10c30565` | Profil enseignant : bandeau et note supprimés, lignes retirées, tirets `-`, pied de page centré |
 | `d419bec0` | Profil enseignant : tiret long `—` pour les données non fournies |
 | `340f7bce` | Deux-points sur les libellés des profils enseignant et étudiant + rapport |
-| Dernier commit de la branche | Pieds de page de l'espace étudiant harmonisés avec l'enseignant (collés en bas, centrés, notes inutiles retirées) |
+| `23101ec3` | Pieds de page de l'espace étudiant harmonisés avec l'enseignant (collés en bas, centrés, notes inutiles retirées) |
+| `87f0786b` | Ancrage en bas des pieds de page étudiants garanti (mt-auto explicite, sans marge basse) |
+| Dernier commit de la branche | Tableau de bord étudiant : moyenne retirée, pied « U-Connect Université Abdou Moumouni © 2026 » sans CNDP ; alertes Absences et Sanctions centrées |
 
 Autres repères :
 - Dossier `capture preuves/` créé, commité et poussé à chaque passe ; exception `.gitignore` (`!capture preuves/images/*.png`).

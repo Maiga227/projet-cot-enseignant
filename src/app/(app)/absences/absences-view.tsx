@@ -586,28 +586,27 @@ export function AbsencesView({
       <div
         role="status"
         aria-live="polite"
-        className="page-foot alertd grid px-4 py-3"
+        className="page-foot alertd flex flex-col items-center justify-center gap-1 px-4 py-3 text-center"
         style={{
           backgroundColor: levelStyle[level].bg,
           color: levelStyle[level].text,
-          gridTemplateColumns: "20px 1fr auto",
-          columnGap: "10px",
-          alignItems: "start",
         }}
       >
-        <span className="mt-px shrink-0">
-          <IconeAlerte />
+        <span className="flex items-start justify-center gap-2">
+          <span className="mt-px shrink-0">
+            <IconeAlerte />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[13px] font-bold leading-[18px]">{alerte.titre}</span>
+            <span className="block text-[13px] leading-[18px]">
+              {alerte.detail}
+              {pendingMention}
+            </span>
+            {level === "red" && (
+              <span className="mt-1 block text-[12px] leading-[18px]">{convocationLine}</span>
+            )}
+          </span>
         </span>
-        <div className="min-w-0 text-left">
-          <p className="text-[13px] font-bold leading-[18px]">{alerte.titre}</p>
-          <p className="text-[13px] leading-[18px]">
-            {alerte.detail}
-            {pendingMention}
-          </p>
-          {level === "red" && (
-            <p className="mt-1 text-[12px] leading-[18px]">{convocationLine}</p>
-          )}
-        </div>
         <span className="whitespace-nowrap text-[0.75rem] font-bold tabular-nums">
           {nonJustifiedCount} / {red}
         </span>

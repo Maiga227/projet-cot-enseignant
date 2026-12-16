@@ -633,13 +633,14 @@ export function SanctionsView({
       <div
         role="status"
         aria-live="polite"
-        className="page-foot alertd flex items-start gap-2 px-4 py-2.5"
+        className="page-foot alertd flex flex-col items-center justify-center gap-1 px-4 py-2.5 text-center"
         style={{
           backgroundColor: alert.bg,
           color: alert.text,
           minHeight: "48px",
         }}
       >
+        <span className="flex items-start justify-center gap-2">
         <span className="shrink-0 mt-0.5">
           {alert.level === "green" ? (
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -657,14 +658,15 @@ export function SanctionsView({
             </svg>
           )}
         </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[0.8125rem] font-semibold leading-snug">{alert.message}</p>
+        <span className="min-w-0">
+          <span className="block text-[0.8125rem] font-semibold leading-snug">{alert.message}</span>
           {upcomingCount > 1 && (
-            <p className="mt-0.5 text-[0.75rem] leading-snug">
+            <span className="mt-0.5 block text-[0.75rem] leading-snug">
               + {upcomingCount - 1} autre convocation{upcomingCount - 1 > 1 ? "s" : ""} à venir
-            </p>
+            </span>
           )}
-        </div>
+        </span>
+        </span>
         {hasAutoConvocation && (
           <Link
             href="/absences"
