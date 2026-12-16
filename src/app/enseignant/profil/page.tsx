@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { requireTeacher } from "@/lib/teacher-session";
 import { getBrand } from "@/lib/brand";
 import { getTeacherAffiliation } from "@/lib/teacher-assignments";
@@ -21,7 +22,7 @@ function valeurOuIndisponible(value: string | null | undefined) {
   return value?.trim() ? value : "Non renseigné dans la source actuelle";
 }
 
-function ProfileRow({ label, children }: { label: string; children: React.ReactNode }) {
+function ProfileRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid min-w-0 grid-cols-1 gap-1 border-b border-[var(--border)] py-3 sm:grid-cols-[minmax(180px,0.8fr)_minmax(0,1.2fr)] sm:items-start sm:gap-4">
       <dt className="text-sm text-[#68798b]">{label}</dt>
@@ -113,6 +114,9 @@ export default async function TeacherProfilePage() {
             </p>
           </div>
         </div>
+        <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6">
+          <p className="foot-note justify-center text-xs text-[#6b7b8c]">U-Connect · Espace professionnel enseignant</p>
+        </footer>
       </section>
     </TeacherAppShell>
   );
