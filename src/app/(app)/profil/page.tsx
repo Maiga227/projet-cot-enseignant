@@ -88,7 +88,7 @@ export default async function ProfilePage() {
                 paddingBottom: 6,
               }}
             >
-              <span className="shrink-0 text-[13px] text-[#4B5563]">{row.label}</span>
+              <span className="shrink-0 text-[13px] text-[#4B5563]">{row.label} :</span>
               <span
                 className="text-right text-[14px] leading-snug"
                 style={{

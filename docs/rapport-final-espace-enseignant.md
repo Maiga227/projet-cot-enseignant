@@ -56,6 +56,35 @@ L'école reste inchangée : on ne change que les libellés, les règles, les sta
 
 ---
 
+## 4.1 Profil (enseignant et étudiant) — finalisé
+
+- **Profil enseignant** (`/enseignant/profil`) repris exactement du modèle étudiant : mêmes classes (`page bg-white`, `page-head prof-head`, `page-scroll > ul > li.prof-row`, `prof-avatar`, `prof-cta-block`, `prof-mail`), même grille 2 colonnes sur ordinateur (≥ 1024 px), même avatar rond avec initiales.
+- Titre de page : « Mon profil » (identique au menu et à l'étudiant).
+- 9 lignes, libellé à gauche avec deux-points, valeur à droite :
+
+| Libellé affiché | Source |
+| --- | --- |
+| `Nom :` | `teacher.lastName` |
+| `Prénom :` | `teacher.firstName` |
+| `Matricule professionnel :` | `teacher.teacherNumber` |
+| `Adresse professionnelle :` | `teacher.email` |
+| `Grade :` | libellé complet du `gradeCode` (ex. « Professeur titulaire ») |
+| `Statut professionnel :` | non fourni par la plateforme centrale → `—` |
+| `Faculté :` | `getTeacherAffiliation().faculte` |
+| `Département(s) :` | `getTeacherAffiliation().departements` (ex. « Mathématiques ») |
+| `Responsabilités administratives :` | non fourni par la plateforme centrale → `—` |
+
+- Valeurs absentes : tiret long `—` (tiret cadratin), pas « non communiqué ».
+- Supprimés : bandeau « Informations en lecture seule », texte « Le rattachement affiché est indicatif… », lignes Titre académique, État du compte U-Connect, Université.
+- Pied de page centré identique à l'étudiant : « Une donnée est incorrecte ? » + bouton « Écrire à la scolarité » (`mailto:` vers `brand.contactScolarite.email`, objet `Correction de données – <matricule>`, corps pré-rempli avec le matricule professionnel).
+- **Profil étudiant** (`/profil`) : libellés avec deux-points aussi (`Nom :`, `Prénom :`, `Matricule :`, `Courriel :`, …). Aucun autre changement.
+- Décisions à conserver :
+  - **Grade** : on garde le libellé complet « Professeur titulaire » dans le profil. Le profil n'utilise pas le sigle « Pr. » (le sigle reste sur le tableau de bord et les listes, cf. §5).
+  - **Département** : on affiche « Mathématiques » et non « Département de mathématiques », car le libellé de la ligne est déjà « Département(s) : ». Idem pour les autres départements.
+- Vérifié : `npx tsc --noEmit` = 0, `npm test` = 96/96, navigateur 375 px (enseignant et étudiant) : aucun débordement horizontal, rendu conforme.
+
+---
+
 ## 5. Titre académique
 
 - Sigle devant le nom : « Pr. » pour les professeurs (P majuscule, r minuscule, point), « Dr. » (D majuscule, r minuscule, point) pour tous les autres grades.
@@ -63,6 +92,7 @@ L'école reste inchangée : on ne change que les libellés, les règles, les sta
 - Lu depuis `gradeCode` via la table `TITRES` (sigles).
 - Champ `gradeCode` nullable ajouté au modèle `Teacher` (Prisma) et à la session.
 - Vérifié au navigateur : « Bonjour, Pr. Moussa Garba ».
+- Dans le profil enseignant, le grade est affiché en libellé complet (« Professeur titulaire »), sans sigle (voir §4.1).
 
 ---
 
@@ -140,7 +170,11 @@ Toutes ces références sont poussées sur `feat/teacher-space-foundations` et `
 | `db37f9c4` | Centrage réel des pieds de page (`justify-center`) |
 | `43feeefc` | Logo retiré des en-têtes (sauf tiroir hamburger), deux lignes centrées |
 | `1cea1241` | Ajout de ce rapport final |
-| Dernier commit de la branche | Mise à jour du journal des références (ce fichier) |
+| `73f6b2e6` | Profil enseignant livré par l'équipe implémentation, vérifié et aligné sur `main` |
+| `a05d85f9` | Profil enseignant réécrit en tableau clé/valeur type étudiant (avatar, pied de page, note) |
+| `10c30565` | Profil enseignant : bandeau et note supprimés, lignes retirées, tirets `-`, pied de page centré |
+| `d419bec0` | Profil enseignant : tiret long `—` pour les données non fournies |
+| Dernier commit de la branche | Deux-points sur les libellés des profils enseignant et étudiant + mise à jour de ce rapport |
 
 Autres repères :
 - Dossier `capture preuves/` créé, commité et poussé à chaque passe ; exception `.gitignore` (`!capture preuves/images/*.png`).
@@ -151,7 +185,7 @@ Autres repères :
 
 ## 13. Points d'attention / non faits (à faire plus tard, sur demande)
 
-- Profil enseignant (y ranger faculté/département).
+- Profil enseignant : fait et validé (voir §4.1). Restent à venir de la plateforme centrale : statut professionnel et responsabilités administratives (affichés `—` en attendant).
 - Autres icônes du menu enseignant.
 - ENS-06 : workflow des notes (en conception seulement).
 - Tests automatisés enseignant (les 96 tests sont étudiants).
@@ -181,7 +215,10 @@ Dès que l'espace enseignant est complètement terminé, on jumelle en une seule
 - `prisma/schema.prisma` : ajout `gradeCode String?` au modèle `Teacher`.
 - `src/lib/teacher-session.ts` : sélection `gradeCode` dans `getCurrentTeacher`.
 - `src/app/(app)/layout.tsx` : en-tête étudiant, logo retiré, texte centré.
+- `src/app/enseignant/profil/page.tsx` : profil enseignant en tableau clé/valeur (`TIRET = "—"`, `rows` 9 lignes, `mailto` scolarité, pied de page centré).
+- `src/app/(app)/profil/page.tsx` : profil étudiant de référence (mêmes classes, libellés avec `:`).
+- `docs/enseignant/ENS-PROFIL-CONTRAT.md` : contrat de données du profil enseignant.
 
 ---
 
-Fin du rapport. Tout est commité et poussé. L'équipe réceptrice n'a rien à implémenter : elle peut continuer le travail à partir de l'état actuel.
+Fin du rapport. Tout est commité et poussé sur `feat/teacher-space-foundations` et `main`. L'équipe réceptrice n'a rien à refaire sur le profil : il est validé. Elle peut continuer le travail à partir de l'état actuel (prochaine étape : workflow des notes ENS-06).
