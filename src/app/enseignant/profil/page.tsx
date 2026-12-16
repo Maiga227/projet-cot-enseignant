@@ -40,6 +40,9 @@ export default async function TeacherProfilePage() {
     brand.extra?.structure as never,
   );
 
+  const structure = brand.extra?.structure as { faculteNom?: string } | undefined;
+  const faculteAffichee = structure?.faculteNom?.trim() || affiliation.faculte;
+
   const gradeCode = (teacher.gradeCode ?? "").trim().toUpperCase();
   const grade = GRADES[gradeCode] ?? "Non renseigné dans la source actuelle";
   const accountStatus = teacher.accountStatus === "ACTIF" ? "Actif" : "Inactif";
@@ -90,7 +93,7 @@ export default async function TeacherProfilePage() {
               <dl className="mt-1">
                 <ProfileRow label="Université">{brand.schoolFullName}</ProfileRow>
                 <ProfileRow label="Faculté">
-                  {valeurOuIndisponible(affiliation.faculte)}
+                  {valeurOuIndisponible(faculteAffichee)}
                 </ProfileRow>
                 <ProfileRow label="Département(s)">
                   {affiliation.departements.length
