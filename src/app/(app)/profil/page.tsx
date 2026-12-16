@@ -105,7 +105,7 @@ export default async function ProfilePage() {
       </div>
 
       {/* Bloc du bas fixe */}
-            <div className="page-foot prof-cta-block border-b border-[#D6DDE6] px-4 py-3" style={{ backgroundColor: "#EAF0F7" }}> 
+            <div className="page-foot prof-cta-block border-t border-[#D6DDE6] px-4 py-3 text-center" style={{ backgroundColor: "#EAF0F7" }}>
         <p className="text-[14px] font-bold leading-[20px] text-[#16202b]">Une donnée est incorrecte ?</p>
         <p className="mt-0.5 text-[13px] leading-[18px] text-[#3b4a59]">
           La correction se fait par la scolarité. Le message est pré-rempli avec votre numéro
@@ -113,7 +113,7 @@ export default async function ProfilePage() {
         </p>
         <a
           href={mailto}
-          className="prof-mail mt-3 flex h-[44px] w-full items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-[#1B4F8F] bg-white text-[14px] font-semibold text-[#1B4F8F]"
+          className="prof-mail mx-auto mt-3 flex h-[44px] w-full max-w-[420px] items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-[#1B4F8F] bg-white text-[14px] font-semibold text-[#1B4F8F]"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <rect x="3" y="5.5" width="18" height="13" rx="2" />
@@ -122,11 +122,6 @@ export default async function ProfilePage() {
           Écrire à la scolarité
         </a>
       </div>
-
-      <p className="page-foot prof-note px-4 pb-2 pt-2 text-[11px] leading-relaxed text-[#8d9aa8]">
-        La source officielle reste la scolarité. {/* Date de synchronisation affichée si la
-        plateforme la fournit (champ à brancher côté logiciel de gestion). */}
-      </p>
     </div>
   );
 }

@@ -267,6 +267,15 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   margin-top: auto;
 }
 
+/* Coquille etudiante : pas de barre du bas, donc pas de reserve en bas ;
+   le premier pied de page colle en bas de l'ecran, comme cote enseignant. */
+.student-shell .app-main {
+  padding-bottom: 0;
+}
+.student-shell .page-foot:not(.page-foot ~ .page-foot) {
+  margin-top: auto;
+}
+
 /* Racine d'écran : en-tête fixe, zone centrale, pied dans le flux. */
 .page {
   flex: 1 1 auto;

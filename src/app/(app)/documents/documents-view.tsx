@@ -242,19 +242,12 @@ export function DocumentsView({
         </TableScroller>
       </section>
 
-      <div className="page-foot px-4 pt-2">
-        <div className="docs-footd flex min-h-[44px] items-center border-y border-[var(--border)] bg-[#EAF0F7] px-3 py-2">
-          <p className="text-[12px] text-[#26313d]">
-            Total : <strong>{rows.length} demande{rows.length > 1 ? "s" : ""}</strong>
-            {pending > 0 ? ` • ${pending} en attente` : ""}
-          </p>
-        </div>
-        <p className="noted mt-1 pb-1 text-[11px] leading-relaxed text-[#5F6B7A]">
-          Les documents délivrés restent téléchargeables à tout moment. La date de
-          délivrance est celle de l&apos;émission d&apos;origine et ne change jamais. Les
-          données officielles restent celles de la scolarité.
+      <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6">
+        <p className="text-[0.75rem] text-[#26313d]">
+          Total : <strong className="text-[0.8125rem] text-[#16202b]">{rows.length} demande{rows.length > 1 ? "s" : ""}</strong>
+          {pending > 0 ? ` • ${pending} en attente` : ""}
         </p>
-      </div>
+      </footer>
 
       {open && (
         <>

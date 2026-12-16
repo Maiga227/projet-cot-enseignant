@@ -138,11 +138,6 @@ const NIVEAU_PRIORITE: Record<NiveauAlerte, number> = {
   ROUGE: 3,
 };
 
-/** Note grise imposée (étape 2) : comptage par matière, jamais global. */
-const NOTE_GRISE =
-  "Le seuil se compte par matière (ECUE) et par modalité, jamais globalement. " +
-  "Les CM non suivis ne sont pas comptabilisés. Les données officielles restent celles de la scolarité.";
-
 /** Motifs imposés de la fenêtre « Justifier » (étape 3). */
 const MOTIFS_LMD = [
   { code: "CERTIFICAT_MEDICAL", label: "Maladie (certificat médical)" },
@@ -742,10 +737,6 @@ export function AbsencesLmdView({
           {compteurs.filter((c) => c.consequence).length}
         </span>
       </div>
-
-      <p className="page-foot abs-lmd-note noted px-4 pb-2 pt-2 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
-        {NOTE_GRISE}
-      </p>
 
             {/* Fenêtre « Justifier » (étape 3) : même patron que l'école — glisse du haut sur mobile, fenêtre centrée sur ordinateur (globals.css), formulaire défilable, bouton fixe en bas. */}
       {justifyFor ? (

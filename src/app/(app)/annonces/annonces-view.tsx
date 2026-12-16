@@ -63,10 +63,8 @@ export function AnnoncesView({
   schoolName,
   academicYear,
   initial,
-  noteCiblee,
 }: {
   schoolName: string;
-  noteCiblee?: string;
   academicYear: string;
   initial: AnnouncementView[];
 }) {
@@ -361,8 +359,7 @@ export function AnnoncesView({
 
       {/* Bas de page fixe : barre de résumé */}
       <div
-        className="page-foot ann-foot flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[#D6DDE6] px-4 py-2.5"
-        style={{ backgroundColor: "#EAF0F7" }}
+        className="page-foot flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-[var(--border)] bg-[#eef2f7] px-4 py-2.5 text-center sm:px-6"
       >
         <p className="text-[12px] text-[#26313d]">
           Total : {items.length} annonce{items.length > 1 ? "s" : ""} • {unreadTotal} non lue
@@ -410,11 +407,6 @@ export function AnnoncesView({
           </button>
         </div>
       )}
-
-      <p className="page-foot ann-note px-4 pb-2 pt-2 text-[11px] leading-relaxed text-[#8d9aa8]">
-        Les annonces officielles sont publiées par la scolarité. Elles sont ciblées selon votre{" "}
-        {noteCiblee ?? "filière et votre niveau."}
-      </p>
 
       {/* Alerte temporaire 6 s : nouvelle annonce urgente (notification cloche) */}
       {toast && (

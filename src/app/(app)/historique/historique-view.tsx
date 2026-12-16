@@ -255,29 +255,18 @@ export function HistoriqueView({
       </section>
 
       {/* Bas de page : accès aux documents */}
-      <div className="page-foot px-4 pt-2">
-        <div className="hist-foot-d">
-          <div className="hist-total">
-            Total : <strong>{semesters.length} semestres</strong> • {validatedCount} validés
-          </div>
-          <p className="hist-foot-txt">
-            Besoin d&apos;un relevé de notes ou d&apos;une attestation d&apos;une année passée ? Ouvrez
-            l&apos;écran{" "}
-            <Link href="/documents" className="font-semibold text-[#1B4F8F]">
-              Documents ›
-            </Link>
-          </p>
-        </div>
-        <div className="hist-docsbar flex min-h-[44px] items-center justify-end border-y border-[var(--border)] bg-[#EAF0F7] px-3">
-          <Link
-            href="/documents"
-            className="text-[0.8125rem] font-semibold text-[#1B4F8F]"
-            style={{ minHeight: 32, display: "inline-flex", alignItems: "center" }}
-          >
-            Documents ›
-          </Link>
-        </div>
-      </div>
+      <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6">
+        <p className="text-[0.75rem] text-[#26313d]">
+          Total : <strong className="text-[0.8125rem] text-[#16202b]">{semesters.length} semestres</strong> • {validatedCount} validés
+        </p>
+        <Link
+          href="/documents"
+          className="mt-1 inline-flex items-center text-[0.8125rem] font-semibold text-[#1B4F8F]"
+          style={{ minHeight: 32 }}
+        >
+          Documents ›
+        </Link>
+      </footer>
 
       {toast && (
         <div

@@ -267,16 +267,6 @@ export function NotesView({
         })}
       </TableScroller>
 
-      <p
-        className="page-foot notes-legend-m px-2 py-1.5 text-center text-[0.625rem] leading-snug text-[#5f7083]"
-        aria-label="Légende des statuts"
-      >
-        <span style={{ color: "#166534", fontWeight: 700 }}>VO</span> = validé en session ordinaire ·{" "}
-        <span style={{ color: "#0E7490", fontWeight: 700 }}>VRAT</span> = validé au rattrapage ·{" "}
-        <span style={{ color: "#B91C1C", fontWeight: 700 }}>NV</span> = non validé · Ord. = session
-        ordinaire · Rat. = rattrapage
-      </p>
-
       {open && openMetric ? (
         <>
           <div

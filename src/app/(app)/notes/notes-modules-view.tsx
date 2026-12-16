@@ -20,8 +20,6 @@ const METRIC_LABEL: Record<StatsMetric, string> = {
 // Tablette et ordinateur : colonnes séparées (largeurs dans globals.css,
 // clés notes-cols).
 const COLS = ["27%", "0px", "9%", "9%", "10%", "10%", "10%", "12%", "0px", "13%"];
-const NOTE_GENERIC_LMD =
-  "Note finale selon les modalités de contrôle de chaque module (maquette de la formation). Les données officielles restent celles de la scolarité.";
 
 function note(value: number | null, digits: number, published: boolean): string {
   if (value === null) return published ? "—" : "…";
@@ -71,11 +69,9 @@ type Props = {
   semester: string;
   /** Règles résolues côté serveur (profil + configuration de la marque). */
   regles: ReglesNotation;
-  /** Texte de la formule affiché dans la note grise, généré depuis les règles. */
-  formule: string;
 };
 
-export function NotesModulesView({ grades, year, semester, regles, formule }: Props) {
+export function NotesModulesView({ grades, year, semester, regles }: Props) {
   const [ouverts, setOuverts] = useState<Record<string, boolean>>({});
   const [open, setOpen] = useState<Anchor | null>(null);
   const [statsByCourse, setStatsByCourse] = useState<Record<string, CourseStats>>({});
@@ -117,10 +113,6 @@ export function NotesModulesView({ grades, year, semester, regles, formule }: Pr
       ? [{ sigle: "DEF", libelle: "défaillant", color: "#7F1D1D" }]
       : []),
   ];
-  const legendeTexte = decisionsActivees.map((d) => `${d.sigle} : ${d.libelle}`).join(" · ");
-  const noteGriseTexte = regles.affichePonderations
-    ? `Note finale = ${formule} (session la plus favorable). La note du jury peut valider un module par compensation. Ord. = session ordinaire · Rat. = rattrapage. Les données officielles restent celles de la scolarité.`
-    : NOTE_GENERIC_LMD;
 
   useEffect(() => {
     if (!open) return;
@@ -456,8 +448,8 @@ export function NotesModulesView({ grades, year, semester, regles, formule }: Pr
         })}
       </TableScroller>
 
-      <div className="page-foot notes-foot notes-foot-thin">
-        <p className="text-[0.75rem]">
+      <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6">
+        <p className="text-[0.75rem] text-[#26313d]">
           Moyenne du semestre :{" "}
           <strong className="text-[0.8125rem] text-[#16202b]">
             {resume.moyenne === null ? "—" : resume.moyenne.toFixed(2)}
@@ -465,34 +457,20 @@ export function NotesModulesView({ grades, year, semester, regles, formule }: Pr
           / 20
           {resume.aDefaillant ? " (provisoire)" : ""}
         </p>
-        <p className="text-[0.6875rem] text-[#5f7083]">
+        <p className="mt-0.5 text-[0.75rem] text-[#5f6b7a]">
           {resume.valides} / {resume.total} modules validés
           {resume.creditsTotal > 0 ? ` · Crédits validés : ${resume.creditsValides} / ${resume.creditsTotal}` : ""}
         </p>
-      </div>
-
-      <p
-        className="page-foot notes-legend-m px-2 py-1 text-center text-[0.625rem] leading-snug text-[#5f7083]"
-        aria-label="Légende des statuts"
-      >
-        {decisionsActivees.map((d, i) => (
-          <span key={d.sigle}>
-            {i > 0 ? " · " : ""}
-            <span style={{ color: d.color, fontWeight: 700 }}>{d.sigle}</span> = {d.libelle}
-          </span>
-        ))}{" "}
-        · Ord. = session ordinaire · Rat. = rattrapage
-      </p>
-
-      <p className="page-foot lmd-note-thin notes-note-m px-4 pb-2 pt-2 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
-        {noteGriseTexte}
-        {regles.affichePonderations ? " Ord. = session ordinaire · Rat. = rattrapage." : ""}
-      </p>
-      <p className="page-foot notes-note-d text-[0.75rem] leading-relaxed text-[#8d9aa8]">
-        {regles.affichePonderations
-          ? `Note finale = ${formule} (session la plus favorable). ${legendeTexte}. La note du jury peut valider un module par compensation. Les données officielles restent celles de la scolarité.`
-          : `${NOTE_GENERIC_LMD} ${legendeTexte}.`}
-      </p>
+        <p className="mt-1 text-[0.6875rem] leading-snug text-[#6b7b8c]" aria-label="Légende des statuts">
+          {decisionsActivees.map((d, i) => (
+            <span key={d.sigle}>
+              {i > 0 ? " · " : ""}
+              <span style={{ color: d.color, fontWeight: 700 }}>{d.sigle}</span> = {d.libelle}
+            </span>
+          ))}{" "}
+          · Ord. = session ordinaire · Rat. = rattrapage
+        </p>
+      </footer>
 
       {open && openMetric ? (
         <>

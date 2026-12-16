@@ -567,19 +567,19 @@ export function AbsencesView({
       )}
 
       {/* Barre de résumé */}
-      <div className="page-foot notes-foot footd flex flex-wrap items-baseline justify-between gap-3">
-        <p className="text-[0.75rem]">
+      <div className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6">
+        <p className="text-[0.75rem] text-[#26313d]">
           Total :{" "}
           <strong className="text-[0.8125rem] text-[#16202b]">
             {totalSessions} séance{totalSessions > 1 ? "s" : ""}
           </strong>{" "}
           • {formatHours(totalMinutes)} d&apos;absence
+          {nonJustifiedCount > 0 && (
+            <span className="font-semibold text-[#B91C1C]">
+              {" "}• {nonJustifiedCount} non justifiée{nonJustifiedCount > 1 ? "s" : ""}
+            </span>
+          )}
         </p>
-        {nonJustifiedCount > 0 && (
-          <p className="text-[0.6875rem] font-semibold text-[#B91C1C]">
-            {nonJustifiedCount} non justifiée{nonJustifiedCount > 1 ? "s" : ""}
-          </p>
-        )}
       </div>
 
       {/* Bande d'alerte : une seule icône, colonnes alignées, aucun émoji */}
@@ -612,12 +612,6 @@ export function AbsencesView({
           {nonJustifiedCount} / {red}
         </span>
       </div>
-
-      <p className="page-foot noted px-4 pb-2 pt-2 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
-        Le cumul compte les absences par matière depuis le début du semestre. Les absences justifiées
-        ne comptent pas pour le conseil de discipline (à confirmer avec le règlement). Les données
-        officielles restent celles de la scolarité.
-      </p>
 
       {/* Toast : au-dessus de la marge basse commune */}
       {toast && (

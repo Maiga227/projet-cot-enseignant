@@ -127,6 +127,16 @@ L'école reste inchangée : on ne change que les libellés, les règles, les sta
 - Capitalisation « U-Connect » corrigée dans `src/lib/brand.ts` (`DEFAULT_BRAND.appName`).
 - Dernière correction : logo retiré de tous les en-têtes (tableau de bord enseignant, tableau de bord étudiant, pages de connexion) ; les deux lignes (« U-Connect » et nom de l'université) sont centrées. Le logo reste dans le tiroir hamburger (barre latérale) uniquement.
 
+### 9.1 Pieds de page de l'espace étudiant (harmonisés avec l'enseignant)
+
+- Même principe que l'enseignant : coquille `.student-shell`, `app-main` sans réserve basse de 80 px, premier pied de page collé en bas de l'écran (`margin-top: auto`), y compris sur mobile.
+- Style commun : bande `#eef2f7`, bordure haute, texte centré, petites tailles (comme `U-Connect · Espace professionnel enseignant`).
+- Informations conservées (utiles) : synthèses (moyenne, modules validés, crédits), totaux (séances, annonces, notifications, demandes, convocations/sanctions, semestres), légende des statuts de notes, alertes colorées (seuil d'absences, sanction active, annonce/notification importante non lue), bouton « Tout marquer comme lu », lien « Documents › ».
+- Informations supprimées (notes grises explicatives) : « Les données officielles restent celles de la scolarité », « Le cumul compte les absences… », « Annulée : séance annulée… », « Les annonces officielles sont publiées… », « Les notifications sont conservées 90 jours… », « Les documents délivrés restent téléchargeables… », « Besoin d'un relevé de notes… », « La source officielle reste la scolarité » (profil), note de démonstration de `/cours`.
+- Tableau de bord étudiant : ligne légale (U-Connect, université, CNDP) transformée en pied de page centré identique à l'enseignant.
+- Profil étudiant : bordure haute du bloc « Une donnée est incorrecte ? », bouton centré avec largeur maximale comme l'enseignant, note grise retirée.
+- Vérifié : `npx tsc --noEmit` = 0, `npm test` = 96/96, `npm run build` OK ; navigateur 375 / 576 / 1280 px sur les 10 écrans étudiants : pieds de page au bas exact de l'écran, aucun débordement horizontal, aucune régression des tableaux.
+
 ---
 
 ## 10. Comptes de test (seed UAM fictif)
@@ -174,7 +184,8 @@ Toutes ces références sont poussées sur `feat/teacher-space-foundations` et `
 | `a05d85f9` | Profil enseignant réécrit en tableau clé/valeur type étudiant (avatar, pied de page, note) |
 | `10c30565` | Profil enseignant : bandeau et note supprimés, lignes retirées, tirets `-`, pied de page centré |
 | `d419bec0` | Profil enseignant : tiret long `—` pour les données non fournies |
-| Dernier commit de la branche | Deux-points sur les libellés des profils enseignant et étudiant + mise à jour de ce rapport |
+| `340f7bce` | Deux-points sur les libellés des profils enseignant et étudiant + rapport |
+| Dernier commit de la branche | Pieds de page de l'espace étudiant harmonisés avec l'enseignant (collés en bas, centrés, notes inutiles retirées) |
 
 Autres repères :
 - Dossier `capture preuves/` créé, commité et poussé à chaque passe ; exception `.gitignore` (`!capture preuves/images/*.png`).

@@ -490,8 +490,8 @@ export function EmploiDuTempsView({
       )}
 
       {/* Barre de résumé */}
-      <div className="page-foot notes-foot edt-foot flex items-baseline justify-between gap-3 flex-wrap">
-        <p className="text-[0.75rem]">
+      <div className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6">
+        <p className="text-[0.75rem] text-[#26313d]">
           Total :{" "}
           <strong className="text-[0.8125rem] text-[#16202b]">
             {totalSessions} séance{totalSessions > 1 ? "s" : ""}
@@ -499,7 +499,7 @@ export function EmploiDuTempsView({
           • {formatHours(totalMinutes)} cette semaine
         </p>
         {hasChanges && (
-          <p className="text-[0.6875rem] text-[#5f7083]">
+          <p className="mt-0.5 text-[0.6875rem] text-[#5f7083]">
             {cancelledCount > 0 && (
               <>
                 <span className="inline-flex items-center gap-1 font-bold text-[#B91C1C]">
@@ -524,11 +524,6 @@ export function EmploiDuTempsView({
           </p>
         )}
       </div>
-
-      <p className="page-foot px-4 pb-2 pt-2 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
-        Annulée : séance annulée · Modifiée : horaire, salle ou type modifié. Les horaires officiels
-        restent ceux de la scolarité.
-      </p>
 
       {/* Alerte en direct (toast) */}
       {toast && (

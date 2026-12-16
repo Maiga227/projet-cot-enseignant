@@ -190,10 +190,12 @@ export default async function DashboardPage() {
           </p>
         )}
 
-        <p className="dash-legal shrink-0 pt-2 text-center text-[0.6875rem] leading-relaxed text-[#6B7280]">
+      </div>
+      <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6">
+        <p className="foot-note justify-center text-xs text-[#6b7b8c]">
           {brand.appName} {brand.schoolName} © {new Date().getFullYear()} • {brand.legalLine}
         </p>
-      </div>
+      </footer>
     </div>
   );
 }

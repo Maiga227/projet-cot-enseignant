@@ -45,17 +45,15 @@ export default async function HistoriquePage({
             Aucune année antérieure. Votre historique apparaîtra après votre première année.
           </p>
         </div>
-        <div className="page-foot px-4 pt-2">
-          <div className="flex min-h-[44px] items-center justify-end border-y border-[var(--border)] bg-[#EAF0F7] px-3">
-            <Link
-              href="/documents"
-              className="text-[0.8125rem] font-semibold text-[#1B4F8F]"
-              style={{ minHeight: 32, display: "inline-flex", alignItems: "center" }}
-            >
-              Documents ›
-            </Link>
-          </div>
-        </div>
+        <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6">
+          <Link
+            href="/documents"
+            className="inline-flex items-center text-[0.8125rem] font-semibold text-[#1B4F8F]"
+            style={{ minHeight: 32 }}
+          >
+            Documents ›
+          </Link>
+        </footer>
       </div>
     );
   }

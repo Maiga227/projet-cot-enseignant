@@ -53,7 +53,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <BrandProvider brand={brand}>
-    <div className="phone app-shell">
+    <div className="phone app-shell student-shell">
       <ShellScrollGuard />
       <aside className="app-sidebar brand-head">
         <NavList

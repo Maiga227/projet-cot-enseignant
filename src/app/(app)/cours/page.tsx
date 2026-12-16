@@ -61,10 +61,6 @@ export default async function CoursesPage() {
         </div>
       </div>
 
-      <p className="page-foot px-4 pb-2 text-xs leading-relaxed text-slate-500">
-        Les supports viendront de la plateforme de gestion de l&apos;université en phase 2. Les liens
-        sont désactivés dans cette version de démonstration.
-      </p>
     </div>
   );
 }

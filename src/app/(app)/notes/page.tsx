@@ -30,7 +30,7 @@ type VBrand = Awaited<ReturnType<typeof getBrand>>;
 
 import { NotesView } from "./notes-view";
 import { NotesModulesView } from "./notes-modules-view";
-import { reglesDepuisMarque, resumeSchemaNotation } from "@/lib/modules";
+import { reglesDepuisMarque } from "@/lib/modules";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
@@ -102,37 +102,30 @@ export default async function NotesPage({
           Aucune note publiée pour ce semestre.
         </p>
       ) : isLMD ? (
-        <NotesModulesView grades={grades} year={year} semester={semester} regles={regles} formule={resumeSchemaNotation(regles)} />
+        <NotesModulesView grades={grades} year={year} semester={semester} regles={regles} />
       ) : (
         <NotesView grades={grades} year={year} semester={semester} />
       )}
 
       {!isLMD ? (
-        <>
-          <div className="page-foot notes-foot notes-foot-res">
-            <p className="text-[0.75rem]">
-              Moyenne du semestre :{" "}
-              <strong className="text-[0.8125rem] text-[#16202b]">
-                {stats.average === null ? "—" : stats.average.toFixed(2)}
-              </strong>{" "}
-              / 20
-            </p>
-            <p className="text-[0.6875rem] text-[#5f7083]">
-              {stats.validated} / {grades.length} matières validées
-            </p>
-          </div>
-
-          <p className="page-foot notes-note-m px-4 pb-2 pt-2 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
-            Note finale = 40 % CC + 20 % TP + 40 % examen (session la plus favorable). La note du jury
-            peut valider un module par compensation. Ord. = session ordinaire · Rat. = rattrapage. Les
-            données officielles restent celles de la scolarité.
+        <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6">
+          <p className="text-[0.75rem] text-[#26313d]">
+            Moyenne du semestre :{" "}
+            <strong className="text-[0.8125rem] text-[#16202b]">
+              {stats.average === null ? "—" : stats.average.toFixed(2)}
+            </strong>{" "}
+            / 20
           </p>
-          <p className="page-foot notes-note-d text-[0.75rem] leading-relaxed text-[#8d9aa8]">
-            Note finale = 40 % CC + 20 % TP + 40 % examen (session la plus favorable). VO : validé en
-            session ordinaire · VRAT : validé au rattrapage · NV : non validé. La note du jury peut
-            valider un module par compensation. Les données officielles restent celles de la scolarité.
+          <p className="mt-0.5 text-[0.75rem] text-[#5f6b7a]">
+            {stats.validated} / {grades.length} matières validées
           </p>
-        </>
+          <p className="mt-1 text-[0.6875rem] leading-snug text-[#6b7b8c]" aria-label="Légende des statuts">
+            <span style={{ color: "#166534", fontWeight: 700 }}>VO</span> = validé en session ordinaire ·{" "}
+            <span style={{ color: "#0E7490", fontWeight: 700 }}>VRAT</span> = validé au rattrapage ·{" "}
+            <span style={{ color: "#B91C1C", fontWeight: 700 }}>NV</span> = non validé · Ord. = session
+            ordinaire · Rat. = rattrapage
+          </p>
+        </footer>
       ) : null}
     </div>
   );

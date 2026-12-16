@@ -614,19 +614,19 @@ export function SanctionsView({
       </section>
 
       {/* Barre de résumé */}
-      <div className="page-foot notes-foot footd flex items-baseline justify-between gap-3 flex-wrap">
-        <p className="text-[0.75rem]">
+      <div className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6">
+        <p className="text-[0.75rem] text-[#26313d]">
           Total :{" "}
           <strong className="text-[0.8125rem] text-[#16202b]">
             {convocationCount} convocation{convocationCount > 1 ? "s" : ""}
           </strong>{" "}
           • {sanctionCount} sanction{sanctionCount > 1 ? "s" : ""}
+          {upcomingCount > 0 && (
+            <span className="font-semibold" style={{ color: "#92400E" }}>
+              {" "}• {upcomingCount} à venir
+            </span>
+          )}
         </p>
-        {upcomingCount > 0 && (
-          <p className="text-[0.6875rem] font-semibold" style={{ color: "#92400E" }}>
-            {upcomingCount} à venir
-          </p>
-        )}
       </div>
 
       {/* Bande d'alerte */}
@@ -675,11 +675,6 @@ export function SanctionsView({
           </Link>
         )}
       </div>
-
-      <p className="page-foot noted px-4 pb-2 pt-2 text-[0.625rem] leading-relaxed text-[#8d9aa8]">
-        Toute convocation officielle est notifiée par email institutionnel. Les décisions officielles
-        restent celles de la scolarité.
-      </p>
 
       {toast && (
         <div
