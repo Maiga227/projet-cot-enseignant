@@ -2,7 +2,7 @@
 
 - Dépendances : ENS-01 à ENS-05 et ENS-05-A (contrat plateforme)
 - Profil : `UNIVERSITE_LMD`
-- Statut : spécification de conception ; aucune saisie ni transmission de note n'est encore livrée
+- Statut : ENS-06.1 dispose d'un aperçu d'interface fictif en lecture seule ; aucune consultation de données officielles, saisie ni transmission n'est encore livrée
 - Source des statuts : contrat communiqué par l'équipe plateforme .NET
 - Règle non négociable : la publication officielle reste exclusivement centrale
 
@@ -140,3 +140,19 @@ Aucun de ces sous-lots ne sera considéré comme validé sans tests automatisés
 - [ ] Les erreurs exposent un message neutre, le code stable et le traceId utile sans fuite de données.
 - [ ] Les tests de concurrence et d'idempotence passent.
 - [ ] L'équipe de vérification valide les captures et les tests.
+
+
+## 11. État d'implémentation — ENS-06.1 (premier socle visuel)
+
+Référence de travail : branche `feat/teacher-space-foundations`.
+
+Un premier écran protégé par `requireTeacher` est disponible à `/enseignant/notes`. Il est accessible depuis la navigation latérale et le tiroir mobile. Il présente une liste d'évaluations fictives ainsi qu'un aperçu de feuille de notes avec des identifiants d'étudiants explicitement fictifs et aucune valeur de note préremplie.
+
+Limites explicites de cette livraison :
+- les exemples sont codés comme données de présentation dans la page ; ils ne proviennent ni de Prisma ni de la plateforme centrale ;
+- aucune route API, action serveur, écriture, brouillon, transmission ou publication n'est ajoutée ;
+- aucune permission de consultation n'est supposée ou accordée par cet écran ; la page est uniquement protégée par la session enseignant ;
+- les données et les exemples doivent être remplacés par la lecture M07 dès que les permissions et DTO officiels sont confirmés ;
+- cette livraison est un support de validation visuelle et ne satisfait pas encore les critères métier de consultation réelle d'ENS-06.1.
+
+Aucune modification n'a été apportée au modèle `Grade` ni aux écrans étudiant, ENS-04 ou ENS-05.
