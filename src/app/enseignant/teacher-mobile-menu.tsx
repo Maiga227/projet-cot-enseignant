@@ -13,6 +13,7 @@ const links = [
   { href: "/enseignant", label: "Tableau de bord" },
   { href: "/enseignant/profil", label: "Mon profil" },
   { href: "/enseignant/enseignements", label: "Mes enseignements" },
+  { href: "/enseignant/notes", label: "Notes et évaluations" },
 ];
 
 type Props = {
@@ -39,8 +40,6 @@ export function TeacherMobileMenu({ affiliationLabel = null }: Props) {
     setOpen(false);
   }, [pathname]);
 
-  // A partir de l'ordinateur, le menu lateral permanent remplace le tiroir :
-  // on referme le tiroir si la fenetre s'elargit pendant qu'il est ouvert.
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 1024px)");
     const onChange = () => {
@@ -50,9 +49,6 @@ export function TeacherMobileMenu({ affiliationLabel = null }: Props) {
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
-  // Voile, Echap, focus piege, fond rendu inactif et defilement bloque
-  // pendant l'ouverture. Le panneau vit en portail sous <body>, hors de la
-  // barre du haut : il couvre donc toute la hauteur de l'ecran.
   useEffect(() => {
     if (!open) return;
 
