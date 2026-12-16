@@ -11,6 +11,7 @@ import { logoutTeacherAction } from "./actions";
 
 const links = [
   { href: "/enseignant", label: "Tableau de bord" },
+  { href: "/enseignant/profil", label: "Mon profil" },
   { href: "/enseignant/enseignements", label: "Mes enseignements" },
 ];
 
