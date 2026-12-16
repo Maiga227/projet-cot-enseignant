@@ -18,21 +18,8 @@ const GRADES: Record<string, string> = {
   CHARGE_DE_COURS: "Chargé de cours",
 };
 
-/* Même règle que le tableau de bord : « Pr. » pour les professeurs,
-   « Dr. » pour tous les autres grades et par défaut. */
-const TITRES: Record<string, string> = {
-  PROFESSEUR_TITULAIRE: "Pr.",
-  PROFESSEUR_AGREGE: "Pr.",
-  PROFESSEUR: "Pr.",
-  MAITRE_DE_CONFERENCES: "Dr.",
-  DOCTEUR_MAITRE_DE_CONFERENCES: "Dr.",
-  MAITRE_ASSISTANT: "Dr.",
-  DOCTEUR: "Dr.",
-  ASSISTANT: "Dr.",
-  CHARGE_DE_COURS: "Dr.",
-};
-
-const INDISPONIBLE = "Non renseigné dans la source actuelle";
+/* Valeur affichée tant que la source ne fournit pas la donnée. */
+const TIRET = "-";
 
 type Row = { label: string; value: string; highlight?: boolean };
 
@@ -52,9 +39,7 @@ export default async function TeacherProfilePage() {
   const faculteAffichee = structure?.faculteNom?.trim() || affiliation.faculte;
 
   const gradeCode = (teacher.gradeCode ?? "").trim().toUpperCase();
-  const grade = GRADES[gradeCode] ?? INDISPONIBLE;
-  const titre = TITRES[gradeCode] ?? "Dr.";
-  const accountStatus = teacher.accountStatus === "ACTIF" ? "Actif" : "Inactif";
+  const grade = GRADES[gradeCode] ?? TIRET;
 
   const departements = affiliation.departements.length
     ? affiliation.departements.join(" · ")
@@ -64,16 +49,25 @@ export default async function TeacherProfilePage() {
     { label: "Nom", value: teacher.lastName },
     { label: "Prénom", value: teacher.firstName },
     { label: "Matricule professionnel", value: teacher.teacherNumber },
-    { label: "Adresse professionnelle", value: teacher.email?.trim() || INDISPONIBLE },
+    { label: "Adresse professionnelle", value: teacher.email?.trim() || TIRET },
     { label: "Grade", value: grade },
-    { label: "Titre académique", value: titre },
-    { label: "Statut professionnel", value: "Non communiqué par la source actuelle" },
-    { label: "État du compte U-Connect", value: accountStatus },
-    { label: "Université", value: brand.schoolFullName },
-    { label: "Faculté", value: faculteAffichee?.trim() || INDISPONIBLE },
-    { label: "Département(s)", value: departements?.trim() || INDISPONIBLE },
-    { label: "Responsabilités administratives", value: "Non communiqué par la source actuelle" },
+    { label: "Statut professionnel", value: TIRET },
+    { label: "Faculté", value: faculteAffichee?.trim() || TIRET },
+    { label: "Département(s)", value: departements?.trim() || TIRET },
+    { label: "Responsabilités administratives", value: TIRET },
   ];
+
+  const subject = `Correction de données – ${teacher.teacherNumber}`;
+  const body = [
+    `Bonjour,`,
+    ``,
+    `Je suis ${fullName} (matricule professionnel ${teacher.teacherNumber}).`,
+    ``,
+    `Donnée à corriger : …`,
+    ``,
+    `Merci d'avance.`,
+  ].join("\n");
+  const mailto = `mailto:${brand.contactScolarite.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
   return (
     <TeacherAppShell teacher={teacher}>
@@ -134,20 +128,24 @@ export default async function TeacherProfilePage() {
           </ul>
         </div>
 
-        {/* Bloc du bas fixe */}
-        <div className="page-foot prof-cta-block border-b border-[#D6DDE6] px-4 py-3" style={{ backgroundColor: "#EAF0F7" }}>
-          <p className="text-[14px] font-bold leading-[20px] text-[#16202b]">Informations en lecture seule</p>
+        {/* Bloc du bas fixe : signalement d'une erreur, comme chez l'étudiant */}
+        <div className="page-foot prof-cta-block border-t border-[#D6DDE6] px-4 py-3 text-center" style={{ backgroundColor: "#EAF0F7" }}>
+          <p className="text-[14px] font-bold leading-[20px] text-[#16202b]">Une donnée est incorrecte ?</p>
           <p className="mt-0.5 text-[13px] leading-[18px] text-[#3b4a59]">
-            Le statut professionnel et les responsabilités administratives seront affichés après
-            confirmation par la plateforme universitaire centrale. Toute correction relève de
-            l&apos;administration compétente.
+            Signalez-la : elle sera corrigée par l&apos;administration compétente. Le message est
+            pré-rempli avec votre matricule professionnel.
           </p>
+          <a
+            href={mailto}
+            className="prof-mail mx-auto mt-3 flex h-[44px] w-full max-w-[420px] items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-[#1B4F8F] bg-white text-[14px] font-semibold text-[#1B4F8F]"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="5.5" width="18" height="13" rx="2" />
+              <path d="M3.6 7 12 12.8 20.4 7" />
+            </svg>
+            Écrire à la scolarité
+          </a>
         </div>
-
-        <p className="page-foot prof-note px-4 pb-2 pt-2 text-[11px] leading-relaxed text-[#8d9aa8]">
-          Le rattachement affiché est indicatif : il provient des affectations pédagogiques de
-          démonstration. L&apos;état du compte U-Connect ne représente pas le statut professionnel.
-        </p>
       </section>
     </TeacherAppShell>
   );
