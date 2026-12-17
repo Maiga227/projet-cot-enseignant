@@ -3,13 +3,54 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TableScroller } from "@/components/table-scroller";
 import { type DemoEvaluation, DEMO_STUDENTS } from "./demo-data";
+import { buildCsvModel, downloadCsv, maxCsvSizeBytes, type CsvPreview } from "@/lib/notes-csv";
 import {
-  analyzeCsv,
-  buildCsvModel,
-  downloadCsv,
-  maxCsvSizeBytes,
-  type CsvPreview,
-} from "@/lib/notes-csv";
+  describeImport,
+  formatTailleFichier,
+  messageEnvoiInterrompu,
+  messageFichierTropGros,
+  progressionEnPourcent,
+  type ImportPhase,
+  type ImportState,
+} from "@/lib/notes-import-state";
+
+type SelectedFile = { file: File; name: string; size: number; tooLarge: boolean };
+
+function IconDocument({ className = "" }: { className?: string }) {
+  return (
+    <svg className={className} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+      <polyline points="14 2 14 8 20 8" />
+    </svg>
+  );
+}
+
+function IconCheck({ className = "" }: { className?: string }) {
+  return (
+    <span className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#16a34a] text-white ${className}`}>
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
+    </span>
+  );
+}
+
+function IconAlert() {
+  return (
+    <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white">
+      !
+    </span>
+  );
+}
+
+function IconSpinner() {
+  return (
+    <span
+      className="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-[#cbd5e1] border-t-[var(--brand)]"
+      aria-hidden="true"
+    />
+  );
+}
 
 export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }) {
   const EVAL = evaluation ?? { code: "MAT3011", course: "Analyse numérique", evaluation: "Contrôle continu", id: "demo-eval-01", session: "Ordinaire", group: "MPI-2", students: 4 };
@@ -22,7 +63,7 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
     return init;
   });
   const [draftModalOpen, setDraftModalOpen] = useState(false);
-  const [modalOpen, setModalOpen] = useState(false);
+  const [transmitModalOpen, setTransmitModalOpen] = useState(false);
   const [transmitting, setTransmitting] = useState(false);
   const [locked, setLocked] = useState(false);
   const [savedDraft, setSavedDraft] = useState(false);
@@ -32,20 +73,30 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Import CSV state
-  const [importStep, setImportStep] = useState<"closed" | "import" | "preview" | "rejected">("closed");
-  const [selectedFile, setSelectedFile] = useState<{ name: string; size: number; text: string } | null>(null);
+  // Fenêtre « Importer des notes » : tout se passe dans la même fenêtre.
+  const [importOpen, setImportOpen] = useState(false);
+  const [phase, setPhase] = useState<ImportPhase>("choosing");
+  const [selectedFile, setSelectedFile] = useState<SelectedFile | null>(null);
+  const [progress, setProgress] = useState({ loaded: 0, total: 0, percent: 0 });
   const [preview, setPreview] = useState<CsvPreview | null>(null);
+  const [interrupted, setInterrupted] = useState<{ percent: number; message: string } | null>(null);
   const [confirmReplaceOpen, setConfirmReplaceOpen] = useState(false);
   const [importedNumbers, setImportedNumbers] = useState<Set<string>>(new Set());
   const [importedMessage, setImportedMessage] = useState<string | null>(null);
   const [isMd, setIsMd] = useState(false);
+  const xhrRef = useRef<XMLHttpRequest | null>(null);
+  const lastPercentRef = useRef(0);
   const importerButtonRef = useRef<HTMLButtonElement | null>(null);
   const importDialogRef = useRef<HTMLDivElement | null>(null);
   const confirmDialogRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => () => {
     if (draftTimer.current) clearTimeout(draftTimer.current);
+    if (xhrRef.current) {
+      const xhr = xhrRef.current;
+      xhrRef.current = null;
+      xhr.abort();
+    }
   }, []);
 
   useEffect(() => {
@@ -57,9 +108,9 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
   }, []);
 
   useEffect(() => {
-    const open = importStep === "import" || confirmReplaceOpen;
+    const open = importOpen || confirmReplaceOpen;
     if (!open) return;
-    const dialog = importStep === "import" ? importDialogRef.current : confirmDialogRef.current;
+    const dialog = importOpen ? importDialogRef.current : confirmDialogRef.current;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const focusableSelector = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
@@ -69,7 +120,7 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
     if (focusables.length > 0) focusables[0].focus();
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (importStep === "import") closeImport();
+        if (importOpen) closeImport();
         else setConfirmReplaceOpen(false);
         return;
       }
@@ -90,9 +141,10 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
     return () => {
       document.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = prevOverflow;
-      if (importStep === "import") importerButtonRef.current?.focus();
+      if (importOpen) importerButtonRef.current?.focus();
     };
-  }, [importStep, confirmReplaceOpen]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [importOpen, confirmReplaceOpen]);
 
   const normalizedQuery = query.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr");
   const filteredStudents = useMemo(() => {
@@ -159,25 +211,38 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
     setTransmitting(true);
     await new Promise((r) => setTimeout(r, 800));
     setTransmitting(false);
-    setModalOpen(false);
+    setTransmitModalOpen(false);
     setLocked(true);
   };
 
   const showWarnings = savedDraft && (missing.length > 0 || invalid.length > 0);
 
   // Import helpers
-  const openImport = () => {
-    setImportStep("import");
-    setSelectedFile(null);
-    setPreview(null);
-    setConfirmReplaceOpen(false);
+  const abortActiveUpload = () => {
+    const xhr = xhrRef.current;
+    xhrRef.current = null;
+    if (xhr) xhr.abort();
   };
 
-  const closeImport = () => {
-    setImportStep("closed");
+  function clearImport() {
+    setPhase("choosing");
     setSelectedFile(null);
+    setProgress({ loaded: 0, total: 0, percent: 0 });
     setPreview(null);
-    setConfirmReplaceOpen(false);
+    setInterrupted(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
+  function closeImport() {
+    abortActiveUpload();
+    setImportOpen(false);
+    clearImport();
+  }
+
+  const openImport = () => {
+    abortActiveUpload();
+    clearImport();
+    setImportOpen(true);
   };
 
   const downloadTemplate = () => {
@@ -185,37 +250,94 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
     downloadCsv(`${EVAL.code}_Controle-continu.csv`, content);
   };
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > maxCsvSizeBytes()) {
-      setSelectedFile({ name: file.name, size: file.size, text: "" });
-      return;
+  const openFilePicker = () => {
+    setPhase("choosing");
+    setPreview(null);
+    setInterrupted(null);
+    setProgress({ loaded: 0, total: 0, percent: 0 });
+    setSelectedFile(null);
+    const input = fileInputRef.current;
+    if (input) {
+      input.value = "";
+      input.click();
     }
-    const text = await file.text();
-    setSelectedFile({ name: file.name, size: file.size, text });
   };
 
-  const verifyFile = () => {
-    if (!selectedFile) return;
-    if (selectedFile.size > maxCsvSizeBytes()) {
-      setPreview({
-        fileName: selectedFile.name,
-        totalLines: 0,
-        ready: [],
-        rejected: [],
-        unchangedCount: DEMO_STUDENTS.length,
-        codeFeuille: null,
-        fileError: "Fichier trop gros (maximum 1 Mo).",
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPreview(null);
+    setInterrupted(null);
+    setPhase("choosing");
+    setSelectedFile({ file, name: file.name, size: file.size, tooLarge: file.size > maxCsvSizeBytes() });
+  };
+
+  const startUpload = () => {
+    if (!selectedFile || selectedFile.tooLarge) return;
+    const file = selectedFile.file;
+    abortActiveUpload();
+    setPreview(null);
+    setInterrupted(null);
+    setProgress({ loaded: 0, total: file.size, percent: 0 });
+    lastPercentRef.current = 0;
+    setPhase("uploading");
+
+    const xhr = new XMLHttpRequest();
+    xhrRef.current = xhr;
+    const form = new FormData();
+    form.append("evaluationId", EVAL.id);
+    form.append("statut", locked ? "verrouillee" : "brouillon");
+    form.append("fichier", file, file.name);
+
+    xhr.upload.onprogress = (ev) => {
+      if (xhrRef.current !== xhr || !ev.lengthComputable) return;
+      const percent = progressionEnPourcent(ev.loaded, ev.total);
+      lastPercentRef.current = percent;
+      setProgress({ loaded: ev.loaded, total: ev.total, percent });
+    };
+    xhr.upload.onload = () => {
+      if (xhrRef.current !== xhr) return;
+      lastPercentRef.current = 100;
+      setProgress({ loaded: 1, total: 1, percent: 100 });
+      setPhase("analyzing");
+    };
+    xhr.onload = () => {
+      if (xhrRef.current !== xhr) return;
+      xhrRef.current = null;
+      let body: { preview?: CsvPreview } | null = null;
+      try {
+        body = JSON.parse(xhr.responseText) as { preview?: CsvPreview };
+      } catch {
+        body = null;
+      }
+      if ((xhr.status === 200 || xhr.status === 422) && body?.preview) {
+        setPreview(body.preview);
+        setPhase("result");
+        return;
+      }
+      setInterrupted({ percent: 100, message: "L'analyse a échoué. Rien n'a été enregistré." });
+      setPhase("interrupted");
+    };
+    xhr.onerror = () => {
+      if (xhrRef.current !== xhr) return;
+      xhrRef.current = null;
+      setInterrupted({
+        percent: lastPercentRef.current,
+        message: messageEnvoiInterrompu(lastPercentRef.current),
       });
-      setImportStep("rejected");
-      return;
-    }
-    const studentNumbers = DEMO_STUDENTS.map((s) => s.number);
-    const p = analyzeCsv(selectedFile.text, codeFeuille, studentNumbers, selectedFile.name, selectedFile.size, locked);
-    setPreview(p);
-    if (p.fileError) setImportStep("rejected");
-    else setImportStep("preview");
+      setPhase("interrupted");
+    };
+    xhr.onabort = () => {
+      if (xhrRef.current === xhr) xhrRef.current = null;
+    };
+    xhr.open("POST", "/api/enseignant/notes/import-analysis");
+    xhr.send(form);
+  };
+
+  const cancelUpload = () => {
+    abortActiveUpload();
+    setProgress({ loaded: 0, total: 0, percent: 0 });
+    setPhase("choosing");
   };
 
   const affectedExisting = useMemo(() => {
@@ -224,16 +346,7 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
     return DEMO_STUDENTS.filter((s) => readySet.has(s.number.toLowerCase()) && grades[s.number].trim() !== "");
   }, [preview, grades]);
 
-  const applyImport = () => {
-    if (!preview) return;
-    if (affectedExisting.length > 0) {
-      setConfirmReplaceOpen(true);
-      return;
-    }
-    doApplyImport();
-  };
-
-  const doApplyImport = () => {
+  const applyNotes = () => {
     if (!preview) return;
     setGrades((g) => {
       const next = { ...g };
@@ -248,18 +361,229 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
       return student ? student.number : r.matricule;
     })));
     setImportedMessage(`${preview.ready.length} note${preview.ready.length > 1 ? "s" : ""} importée${preview.ready.length > 1 ? "s" : ""}. Vérifiez-les puis enregistrez. Rien n'est transmis.`);
-    setConfirmReplaceOpen(false);
-    closeImport();
   };
 
-  const formatSize = (size: number) => {
-    const ko = Math.max(1, Math.round(size / 1024));
-    return `${ko} Ko`;
+  const fillSheet = () => {
+    if (!preview || preview.ready.length === 0) return;
+    if (affectedExisting.length > 0) {
+      setImportOpen(false);
+      setConfirmReplaceOpen(true);
+      return;
+    }
+    applyNotes();
+    setImportOpen(false);
+    clearImport();
+  };
+
+  const cancelReplace = () => {
+    setConfirmReplaceOpen(false);
+    clearImport();
+  };
+
+  const confirmReplace = () => {
+    applyNotes();
+    setConfirmReplaceOpen(false);
+    clearImport();
+  };
+
+  const importState: ImportState = {
+    phase,
+    fileName: selectedFile?.name ?? null,
+    fileSize: selectedFile?.size ?? 0,
+    tooLarge: selectedFile?.tooLarge ?? false,
+    progress,
+    preview,
+    interrupted,
+  };
+  const desc = describeImport(importState, codeFeuille);
+
+  const handlePrimary = () => {
+    if (desc.primary.disabled) return;
+    if (desc.primary.action === "verify" || desc.primary.action === "retry") startUpload();
+    else if (desc.primary.action === "fill") fillSheet();
+    else if (desc.primary.action === "download-template") downloadTemplate();
+    else if (desc.primary.action === "cancel-upload") cancelUpload();
+  };
+
+  const handleSecondary = () => {
+    if (desc.secondary.action === "close") closeImport();
+    else if (desc.secondary.action === "cancel-upload") cancelUpload();
+    else if (desc.secondary.action === "change-file") openFilePicker();
+  };
+
+  const cardBase = "rounded-lg border px-3 py-3";
+  const cardNeutral = `${cardBase} border-[#dbe4ef] bg-[#f1f5fa]`;
+  const cardDanger = `${cardBase} border-red-200 bg-[#fef4f3]`;
+
+  const renderFileCard = () => {
+    if (!desc.fileName) return null;
+
+    if (desc.card === "result" || desc.card === "rejected") {
+      return (
+        <div className={`rounded-xl border px-4 py-4 ${desc.redCard ? "border-red-200 bg-[#fef4f3]" : "border-[#dbe4ef] bg-[#f1f5fa]"}`}>
+          <div className="flex items-start gap-3">
+            <IconDocument className="mt-0.5 shrink-0 text-[#1c5fa8]" />
+            <div className="min-w-0 flex-1">
+              <p className="break-words text-sm font-bold text-[#26313d]">{desc.fileName}</p>
+              <p className="mt-0.5 text-xs text-[#68798b]">{desc.fileMeta}</p>
+              {desc.card === "rejected" ? (
+                <>
+                  <p className="mt-2 flex items-center gap-1.5 text-sm font-bold text-red-600">
+                    <IconAlert /> Fichier non accepté
+                  </p>
+                  {desc.summary.reason?.kind === "other-sheet" ? (
+                    <p className="mt-2 text-sm leading-relaxed text-[#26313d]">
+                      Ce fichier est celui d'une autre feuille. Il porte le code{" "}
+                      <strong>{desc.summary.reason.fileCode}</strong>. Cette feuille est{" "}
+                      <strong>{desc.summary.reason.sheetCode}</strong>.
+                    </p>
+                  ) : (
+                    <p className="mt-2 text-sm leading-relaxed text-[#26313d]">{desc.summary.reason?.text}</p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-[#16a34a]">
+                    <IconCheck /> {desc.statusLine}
+                  </p>
+                  {desc.summary.headline && (
+                    <p className="mt-2 text-sm font-bold text-[#26313d]">{desc.summary.headline}</p>
+                  )}
+                  {desc.summary.unchanged && (
+                    <p className="mt-0.5 text-xs text-[#68798b]">{desc.summary.unchanged}</p>
+                  )}
+                  {desc.summary.emptyPhrase && (
+                    <p className="mt-1 text-xs text-[#68798b]">{desc.summary.emptyPhrase}</p>
+                  )}
+                  {desc.summary.rejectedList.length > 0 && (
+                    <>
+                      <div
+                        className="mt-3 max-h-[150px] overflow-y-auto border-t border-[#dbe4ef]"
+                        aria-label="Lignes refusées"
+                      >
+                        {desc.summary.rejectedList.map((r, i) => (
+                          <div key={`${r.line}-${i}`} className="border-b border-[#e2e8f0] py-2.5 last:border-b-0">
+                            <p className="break-words text-[13px] font-bold text-[#26313d]">
+                              Ligne {r.line} · {r.matricule}
+                            </p>
+                            <p className="mt-0.5 break-words text-[13px] text-red-600">{r.reason}</p>
+                          </div>
+                        ))}
+                      </div>
+                      <p className="mt-2 text-xs text-[#68798b]">{desc.summary.rejectedPhrase}</p>
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (desc.card === "uploading") {
+      return (
+        <div className={cardNeutral}>
+          <div className="flex items-start gap-3">
+            <IconDocument className="mt-0.5 shrink-0 text-[#1c5fa8]" />
+            <div className="min-w-0 flex-1">
+              <p className="break-words text-sm font-bold text-[#26313d]">{desc.fileName}</p>
+              <p className="mt-0.5 text-xs text-[#68798b]">{desc.fileMeta}</p>
+              <div
+                className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#d7e2ef]"
+                role="progressbar"
+                aria-label="Progression de l'envoi"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={desc.progressPercent ?? 0}
+              >
+                <div
+                  className="h-full rounded-full bg-[var(--brand)] transition-[width] duration-150"
+                  style={{ width: `${desc.progressPercent ?? 0}%` }}
+                />
+              </div>
+            </div>
+            {desc.showCancelInCard && (
+              <button
+                type="button"
+                onClick={cancelUpload}
+                aria-label="Annuler l'envoi"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#68798b] hover:bg-white"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    if (desc.card === "analyzing") {
+      return (
+        <div className={cardNeutral}>
+          <div className="flex items-start gap-3">
+            <IconDocument className="mt-0.5 shrink-0 text-[#1c5fa8]" />
+            <div className="min-w-0 flex-1">
+              <p className="break-words text-sm font-bold text-[#26313d]">{desc.fileName}</p>
+              <p className="mt-0.5 text-xs text-[#68798b]">{desc.fileMeta}</p>
+              <div className="mt-2 h-1.5 w-full rounded-full bg-[#16a34a]" />
+              <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-[#16a34a]">
+                <IconCheck /> Envoi terminé
+              </p>
+              <p className="mt-1.5 flex items-center gap-2 text-xs font-semibold text-[var(--brand)]">
+                <IconSpinner /> Analyse du fichier en cours…
+              </p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (desc.card === "interrupted") {
+      return (
+        <div className={cardDanger}>
+          <div className="flex items-start gap-3">
+            <IconDocument className="mt-0.5 shrink-0 text-[#1c5fa8]" />
+            <div className="min-w-0 flex-1">
+              <p className="break-words text-sm font-bold text-[#26313d]">{desc.fileName}</p>
+              <p className="mt-1 text-xs leading-relaxed text-red-600">{desc.interruptedMessage}</p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // chosen / too-large
+    return (
+      <div className={desc.card === "too-large" ? cardDanger : cardNeutral}>
+        <div className="flex items-start gap-3">
+          <IconDocument className="mt-0.5 shrink-0 text-[#1c5fa8]" />
+          <div className="min-w-0 flex-1">
+            <p className="break-words text-sm font-bold text-[#26313d]">{desc.fileName}</p>
+            <p className="mt-0.5 text-xs text-[#68798b]">{desc.fileMeta}</p>
+            {desc.tooLargeMessage && (
+              <p className="mt-1 text-xs leading-relaxed text-red-600">{desc.tooLargeMessage}</p>
+            )}
+          </div>
+          {desc.showChangeInCard && (
+            <button
+              type="button"
+              onClick={openFilePicker}
+              className="shrink-0 text-sm font-semibold text-[var(--brand)]"
+            >
+              Changer
+            </button>
+          )}
+        </div>
+      </div>
+    );
   };
 
   return (
     <>
-      {(importStep === "closed" || importStep === "import") && (
       <header className="page-head border-b border-[var(--border)] bg-white px-4 py-3 sm:px-6">
         <h1 className="page-title text-xl font-bold">Aperçu d’une feuille de notes</h1>
         <p className="muted mt-1 text-sm">
@@ -316,291 +640,128 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
           </button>
         </div>
       </header>
-      )}
 
-      {(importStep === "closed" || importStep === "import") && (
-        <>
-          <div className="page-scroll min-h-0 flex-1 px-4 py-4 sm:px-6">
-            <div className="mx-auto w-full max-w-[1200px]">
+      <div className="page-scroll min-h-0 flex-1 px-4 py-4 sm:px-6">
+        <div className="mx-auto w-full max-w-[1200px]">
 
-              <TableScroller
-                cols={isMd
-                  ? ["calc(13ch + 36px)", "calc((100% - (13ch + 36px) - 120px) / 2)", "calc((100% - (13ch + 36px) - 120px) / 2)", "120px"]
-                  : ["calc(13ch + 20px)", "calc((100% - (13ch + 20px) - 76px) / 2)", "calc((100% - (13ch + 20px) - 76px) / 2)", "76px"]}
-                ariaLabel="Feuille de notes"
-                tableClassName="notes-table note-sheet"
-                className="border-y border-[var(--border)] -mx-4 sm:-mx-6 !w-[calc(100%+2rem)] sm:!w-[calc(100%+3rem)]"
-                head={
-                  <tr>
-                    <th scope="col" style={{ paddingLeft: isMd ? "24px" : "12px", paddingRight: isMd ? "12px" : "8px" }}>Matricule</th>
-                    <th scope="col" className="col-module">Nom</th>
-                    <th scope="col" className="col-module">Prénom</th>
-                    <th scope="col" style={{ paddingLeft: "6px", paddingRight: isMd ? "24px" : "8px" }}>Note</th>
-                  </tr>
-                }
-              >
-                {filteredStudents.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="text-center text-sm text-[#6b7b8c] py-4">
-                      Aucun étudiant trouvé.
-                    </td>
-                  </tr>
-                ) : filteredStudents.map((student) => {
-                  const v = grades[student.number].trim();
-                  const isMissing = v === "";
-                  const isInvalid = !isMissing && !/^def$/i.test(v) && (Number.isNaN(Number(v.replace(",", "."))) || Number(v.replace(",", ".")) < 0 || Number(v.replace(",", ".")) > 20);
-                  let borderClass = "border-[var(--border)]";
-                  if (!locked && savedDraft) {
-                    if (isInvalid) borderClass = "border-red-500";
-                    else if (isMissing) borderClass = "border-amber-500";
-                  }
-                  const imported = importedNumbers.has(student.number);
-                  return (
-                    <tr key={student.number} style={{ height: 52 }}>
-                      <td className="text-center text-xs" style={{ whiteSpace: "nowrap", minWidth: "13ch", paddingLeft: isMd ? "24px" : "12px", paddingRight: isMd ? "12px" : "8px", boxSizing: "border-box" }}>{student.number}</td>
-                      <td className="col-module" style={{ whiteSpace: "normal", hyphens: "auto", overflowWrap: "break-word", wordBreak: "normal" }}>{student.lastName}</td>
-                      <td className="col-module" style={{ whiteSpace: "normal", hyphens: "auto", overflowWrap: "break-word", wordBreak: "normal" }}>{student.firstName}</td>
-                      <td className="text-center" style={{ paddingLeft: "6px", paddingRight: isMd ? "24px" : "8px" }}>
-                        <input
-                          ref={(el) => { inputRefs.current[student.number] = el; }}
-                          type="text"
-                          inputMode="decimal"
-                          disabled={locked}
-                          value={grades[student.number]}
-                          onChange={(e) =>
-                            setGrades((g) => ({ ...g, [student.number]: e.target.value }))
-                          }
-                          className={`w-full h-11 min-w-[60px] rounded border ${borderClass} px-1.5 py-1 text-center text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand)] disabled:bg-[#f0f4f8] ${imported ? "bg-[#dbeafe] text-[#1c3552]" : ""}`}
-                          aria-label={`Note de ${student.lastName} ${student.firstName}`}
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </TableScroller>
+          <TableScroller
+            cols={isMd
+              ? ["calc(13ch + 36px)", "calc((100% - (13ch + 36px) - 120px) / 2)", "calc((100% - (13ch + 36px) - 120px) / 2)", "120px"]
+              : ["calc(13ch + 20px)", "calc((100% - (13ch + 20px) - 76px) / 2)", "calc((100% - (13ch + 20px) - 76px) / 2)", "76px"]}
+            ariaLabel="Feuille de notes"
+            tableClassName="notes-table note-sheet"
+            className="border-y border-[var(--border)] -mx-4 sm:-mx-6 !w-[calc(100%+2rem)] sm:!w-[calc(100%+3rem)]"
+            head={
+              <tr>
+                <th scope="col" style={{ paddingLeft: isMd ? "24px" : "12px", paddingRight: isMd ? "12px" : "8px" }}>Matricule</th>
+                <th scope="col" className="col-module">Nom</th>
+                <th scope="col" className="col-module">Prénom</th>
+                <th scope="col" style={{ paddingLeft: "6px", paddingRight: isMd ? "24px" : "8px" }}>Note</th>
+              </tr>
+            }
+          >
+            {filteredStudents.length === 0 ? (
+              <tr>
+                <td colSpan={4} className="text-center text-sm text-[#6b7b8c] py-4">
+                  Aucun étudiant trouvé.
+                </td>
+              </tr>
+            ) : filteredStudents.map((student) => {
+              const v = grades[student.number].trim();
+              const isMissing = v === "";
+              const isInvalid = !isMissing && !/^def$/i.test(v) && (Number.isNaN(Number(v.replace(",", "."))) || Number(v.replace(",", ".")) < 0 || Number(v.replace(",", ".")) > 20);
+              let borderClass = "border-[var(--border)]";
+              if (!locked && savedDraft) {
+                if (isInvalid) borderClass = "border-red-500";
+                else if (isMissing) borderClass = "border-amber-500";
+              }
+              const imported = importedNumbers.has(student.number);
+              return (
+                <tr key={student.number} style={{ height: 52 }}>
+                  <td className="text-center text-xs" style={{ whiteSpace: "nowrap", minWidth: "13ch", paddingLeft: isMd ? "24px" : "12px", paddingRight: isMd ? "12px" : "8px", boxSizing: "border-box" }}>{student.number}</td>
+                  <td className="col-module" style={{ whiteSpace: "normal", hyphens: "auto", overflowWrap: "break-word", wordBreak: "normal" }}>{student.lastName}</td>
+                  <td className="col-module" style={{ whiteSpace: "normal", hyphens: "auto", overflowWrap: "break-word", wordBreak: "normal" }}>{student.firstName}</td>
+                  <td className="text-center" style={{ paddingLeft: "6px", paddingRight: isMd ? "24px" : "8px" }}>
+                    <input
+                      ref={(el) => { inputRefs.current[student.number] = el; }}
+                      type="text"
+                      inputMode="decimal"
+                      disabled={locked}
+                      value={grades[student.number]}
+                      onChange={(e) =>
+                        setGrades((g) => ({ ...g, [student.number]: e.target.value }))
+                      }
+                      className={`w-full h-11 min-w-[60px] rounded border ${borderClass} px-1.5 py-1 text-center text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand)] disabled:bg-[#f0f4f8] ${imported ? "bg-[#dbeafe] text-[#1c3552]" : ""}`}
+                      aria-label={`Note de ${student.lastName} ${student.firstName}`}
+                    />
+                  </td>
+                </tr>
+              );
+            })}
+          </TableScroller>
+        </div>
+      </div>
+
+      <div className="border-t border-[var(--border)] bg-white px-4 py-3 sm:px-6">
+        <div className="mx-auto w-full max-w-[1200px]">
+          {importedMessage && (
+            <div className="mb-3 flex w-full max-w-[520px] items-start gap-3 rounded-lg bg-[#1e293b] px-4 py-3 text-white shadow">
+              <span className="mt-0.5 text-green-400">✓</span>
+              <div className="text-sm">
+                <p className="font-bold">{importedMessage.split(".")[0]}.</p>
+                <p className="text-xs text-[#cbd5e1]">Vérifiez-les puis enregistrez. Rien n'est transmis.</p>
+              </div>
             </div>
-          </div>
-
-          <div className="border-t border-[var(--border)] bg-white px-4 py-3 sm:px-6">
-            <div className="mx-auto w-full max-w-[1200px]">
-              {importedMessage && (
-                <div className="mb-3 flex w-full max-w-[520px] items-start gap-3 rounded-lg bg-[#1e293b] px-4 py-3 text-white shadow">
-                  <span className="mt-0.5 text-green-400">✓</span>
-                  <div className="text-sm">
-                    <p className="font-bold">{importedMessage.split(".")[0]}.</p>
-                    <p className="text-xs text-[#cbd5e1]">Vérifiez-les puis enregistrez. Rien n'est transmis.</p>
-                  </div>
-                </div>
-              )}
-              {locked ? (
-                <p className="py-2 text-center text-sm font-semibold text-[#1c3552]">
-                  🔒 Notes transmises. Saisie verrouillée, en attente de validation.
-                </p>
-              ) : (
-                <>
-                  {showWarnings && (
-                    <div className="mb-2 space-y-0.5 text-center text-sm font-semibold">
-                      {invalid.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => focusFirst(invalid)}
-                          className="block w-full text-red-700"
-                        >
-                          ⛔ {invalid.length} note{invalid.length > 1 ? "s" : ""} invalide{invalid.length > 1 ? "s" : ""} · La note doit être entre 0 et 20.
-                        </button>
-                      )}
-                      {missing.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => focusFirst(missing)}
-                          className="block w-full text-amber-800"
-                        >
-                          ⚠ {missing.length} note{missing.length > 1 ? "s" : ""} manquante{missing.length > 1 ? "s" : ""} · Complétez-les pour transmettre.
-                        </button>
-                      )}
-                    </div>
+          )}
+          {locked ? (
+            <p className="py-2 text-center text-sm font-semibold text-[#1c3552]">
+              🔒 Notes transmises. Saisie verrouillée, en attente de validation.
+            </p>
+          ) : (
+            <>
+              {showWarnings && (
+                <div className="mb-2 space-y-0.5 text-center text-sm font-semibold">
+                  {invalid.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => focusFirst(invalid)}
+                      className="block w-full text-red-700"
+                    >
+                      ⛔ {invalid.length} note{invalid.length > 1 ? "s" : ""} invalide{invalid.length > 1 ? "s" : ""} · La note doit être entre 0 et 20.
+                    </button>
                   )}
-                  <div className="grid grid-cols-2 gap-3 md:flex md:justify-end md:gap-3">
+                  {missing.length > 0 && (
                     <button
                       type="button"
-                      onClick={handleSave}
-                      className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-white px-3 text-sm font-semibold text-[#1c3552] hover:bg-[#f0f4f8] md:w-auto md:min-w-[160px]"
+                      onClick={() => focusFirst(missing)}
+                      className="block w-full text-amber-800"
                     >
-                      Enregistrer
+                      ⚠ {missing.length} note{missing.length > 1 ? "s" : ""} manquante{missing.length > 1 ? "s" : ""} · Complétez-les pour transmettre.
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setModalOpen(true)}
-                      disabled={missing.length > 0 || invalid.length > 0}
-                      className="min-h-11 w-full rounded-lg bg-[#1c3552] px-3 text-sm font-semibold text-white hover:bg-[#162a40] disabled:cursor-not-allowed disabled:opacity-50 md:w-auto md:min-w-[160px]"
-                    >
-                      Transmettre
-                    </button>
-                  </div>
-                </>
+                  )}
+                </div>
               )}
-            </div>
-          </div>
-        </>
-      )}
-
-      {importStep === "preview" && preview && (
-        <div className="page-scroll min-h-0 flex-1 px-4 py-4 sm:px-6">
-          <div className="mx-auto w-full max-w-[var(--content-max)]">
-            <button
-              type="button"
-              onClick={closeImport}
-              className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-[var(--brand)]"
-            >
-              ← Retour à la feuille
-            </button>
-            <h2 className="text-lg font-bold text-[#1c3552]">Aperçu avant import</h2>
-            <p className="mt-1 text-sm text-[#68798b]">{preview.fileName} · {preview.totalLines} lignes lues</p>
-
-            {isMd ? (
-              <div className="-mx-4 sm:-mx-6 mt-4 w-[calc(100%+2rem)] sm:w-[calc(100%+3rem)] pl-6 flex flex-col gap-3 md:flex-row md:flex-wrap md:gap-10">
-                <div className="flex items-start gap-3">
-                  <span className="mt-1 h-3 w-3 shrink-0 rounded-full bg-green-500" />
-                  <div>
-                    <p className="text-sm font-bold text-[#26313d]">{preview.ready.length} note{preview.ready.length > 1 ? "s" : ""} prête{preview.ready.length > 1 ? "s" : ""} à être importée{preview.ready.length > 1 ? "s" : ""}</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <span className="mt-1 h-3 w-3 shrink-0 rounded-full bg-red-500" />
-                  <div>
-                    <p className="text-sm font-bold text-[#26313d]">{preview.rejected.length} ligne{preview.rejected.length > 1 ? "s" : ""} refusée{preview.rejected.length > 1 ? "s" : ""}</p>
-                    <p className="text-xs text-[#68798b]">Elles ne seront pas importées.</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <span className="mt-1 h-3 w-3 shrink-0 rounded-full bg-gray-400" />
-                  <div>
-                    <p className="text-sm font-bold text-[#26313d]">{preview.unchangedCount} étudiant{preview.unchangedCount > 1 ? "s" : ""} sans note valide</p>
-                    <p className="text-xs text-[#68798b]">Sa case reste inchangée.</p>
-                  </div>
-                </div>
+              <div className="grid grid-cols-2 gap-3 md:flex md:justify-end md:gap-3">
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-white px-3 text-sm font-semibold text-[#1c3552] hover:bg-[#f0f4f8] md:w-auto md:min-w-[160px]"
+                >
+                  Enregistrer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTransmitModalOpen(true)}
+                  disabled={missing.length > 0 || invalid.length > 0}
+                  className="min-h-11 w-full rounded-lg bg-[#1c3552] px-3 text-sm font-semibold text-white hover:bg-[#162a40] disabled:cursor-not-allowed disabled:opacity-50 md:w-auto md:min-w-[160px]"
+                >
+                  Transmettre
+                </button>
               </div>
-            ) : (
-              <div className="-mx-4 mt-4 w-[calc(100%+2rem)] pl-6">
-                <div className="flex flex-wrap items-center">
-                  {[
-                    { show: true, color: "bg-green-500", count: preview.ready.length, label: "Notes prêtes" },
-                    { show: preview.rejected.length > 0, color: "bg-red-500", count: preview.rejected.length, label: "Lignes refusées" },
-                    { show: preview.unchangedCount > 0, color: "bg-gray-400", count: preview.unchangedCount, label: "Sans note valide" },
-                  ].filter((c) => c.show).map((c, idx, arr) => (
-                    <div key={c.label} className="flex items-center">
-                      {idx > 0 && <span className="mx-3 h-6 w-px shrink-0 bg-gray-300" />}
-                      <div className="flex items-center gap-2">
-                        <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${c.color}`} />
-                        <div className="flex flex-col">
-                          <span className="text-[20px] font-bold leading-none text-[#26313d]">{c.count}</span>
-                          <span className="text-[12px] text-[#68798b]">{c.label}</span>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                {(preview.rejected.length > 0 || preview.unchangedCount > 0) && (
-                  <p className="mt-2 text-[12px] text-[#68798b]">
-                    {[preview.rejected.length > 0 ? "Les lignes refusées ne sont pas importées." : null, preview.unchangedCount > 0 ? "Les cases sans note valide restent inchangées." : null].filter(Boolean).join(" ")}
-                  </p>
-                )}
-              </div>
-            )}
-
-            {preview.rejected.length > 0 && (
-              <div className="mt-4">
-                <p className="text-xs font-bold uppercase text-[#68798b]">Lignes refusées</p>
-                <div className="-mx-4 sm:-mx-6 w-[calc(100%+2rem)] sm:w-[calc(100%+3rem)]">
-                <table className="data-table mt-2 w-full">
-                  <thead>
-                    <tr>
-                      <th style={{ paddingLeft: "24px" }}>Ligne</th>
-                      <th>Matricule</th>
-                      <th style={{ paddingRight: "24px" }}>Motif</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {preview.rejected.map((r, i) => (
-                      <tr key={i}>
-                        <td style={{ paddingLeft: "24px" }}>{r.line}</td>
-                        <td style={{ whiteSpace: "nowrap", minWidth: "13ch" }}>{r.matricule}</td>
-                        <td style={{ paddingRight: "24px" }}>{r.reason}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                </div>
-              </div>
-            )}
-
-            <div className="mt-6 flex flex-col gap-3 md:flex-row">
-              <button
-                type="button"
-                onClick={applyImport}
-                disabled={preview.ready.length === 0}
-                className="min-h-11 w-full rounded-lg bg-[#1c3552] px-3 text-sm font-semibold text-white hover:bg-[#162a40] disabled:cursor-not-allowed disabled:opacity-50 md:w-auto"
-              >
-                {preview.ready.length === 0 ? "Aucune note à importer." : `Remplir la feuille avec les ${preview.ready.length} note${preview.ready.length > 1 ? "s" : ""}`}
-              </button>
-              <button
-                type="button"
-                onClick={() => { setSelectedFile(null); setPreview(null); setImportStep("import"); }}
-                className="min-h-11 w-full rounded-lg border border-[var(--brand)] bg-white px-3 text-sm font-semibold text-[var(--brand)] hover:bg-[var(--brand)]/5 md:w-auto"
-              >
-                Choisir un autre fichier
-              </button>
-            </div>
-          </div>
+            </>
+          )}
         </div>
-      )}
-
-      {importStep === "rejected" && preview && (
-        <div className="page-scroll min-h-0 flex-1 px-4 py-4 sm:px-6">
-          <div className="mx-auto w-full max-w-[var(--content-max)]">
-            <button
-              type="button"
-              onClick={closeImport}
-              className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-[var(--brand)]"
-            >
-              ← Retour à la feuille
-            </button>
-            <h2 className="text-lg font-bold text-[#1c3552]">Fichier non accepté</h2>
-            <p className="mt-1 text-sm text-[#68798b]">{preview.fileName}</p>
-
-            <div className="mt-4 flex items-start gap-3">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-100 text-2xl text-red-600">!</span>
-              <div>
-                {preview.codeFeuille && preview.codeFeuille !== codeFeuille ? (
-                  <>
-                    <p className="text-sm font-bold text-[#26313d]">Ce fichier est celui d'une autre feuille.</p>
-                    <p className="mt-1 text-sm text-[#68798b]">Il porte le code {preview.codeFeuille}. Cette feuille est {codeFeuille}.</p>
-                  </>
-                ) : (
-                  <p className="text-sm font-bold text-[#26313d]">{preview.fileError}</p>
-                )}
-              </div>
-            </div>
-
-            <div className="mt-6 flex flex-col gap-3 md:flex-row">
-              <button
-                type="button"
-                onClick={downloadTemplate}
-                className="min-h-11 w-full rounded-lg bg-[#1c3552] px-3 text-sm font-semibold text-white hover:bg-[#162a40] md:w-auto"
-              >
-                Télécharger le bon modèle
-              </button>
-              <button
-                type="button"
-                onClick={() => { setSelectedFile(null); setPreview(null); setImportStep("import"); }}
-                className="min-h-11 w-full rounded-lg border border-[var(--brand)] bg-white px-3 text-sm font-semibold text-[var(--brand)] hover:bg-[var(--brand)]/5 md:w-auto"
-              >
-                Choisir un autre fichier
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      </div>
 
       <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6">
         <p className="foot-note justify-center text-xs text-[#6b7b8c]">
@@ -608,20 +769,28 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
         </p>
       </footer>
 
-      {/* Import modal */}
-      {importStep === "import" && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 px-0 md:items-center md:px-6" role="dialog" aria-modal="true">
-          <div ref={importDialogRef} className="w-full max-w-[430px] max-h-[90dvh] overflow-y-auto rounded-t-2xl bg-white p-5 shadow-lg md:max-w-[520px] md:rounded-2xl">
+      {/* Fenêtre « Importer des notes » */}
+      {importOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 px-0 md:items-center md:px-6"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="import-title"
+        >
+          <div
+            ref={importDialogRef}
+            className="max-h-[90dvh] w-full max-w-[430px] overflow-y-auto rounded-t-2xl bg-white p-5 shadow-lg md:max-w-[520px] md:rounded-2xl"
+          >
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-bold text-[#1c3552]">Importer des notes</h2>
+              <div className="min-w-0">
+                <h2 id="import-title" className="text-lg font-bold text-[#1c3552]">Importer des notes</h2>
                 <p className="mt-1 text-sm text-[#68798b]">{EVAL.code} · {EVAL.evaluation}</p>
               </div>
               <button
                 type="button"
                 onClick={closeImport}
                 aria-label="Fermer"
-                className="flex h-11 w-11 items-center justify-center rounded-md text-[#68798b] hover:bg-[#f0f4f8]"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[#68798b] hover:bg-[#f0f4f8]"
               >
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <line x1="18" y1="6" x2="6" y2="18" />
@@ -630,88 +799,79 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
               </button>
             </div>
 
-            <div className="mt-4 space-y-4">
-              <div className="flex gap-3">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-sm font-bold text-white">1</span>
-                <div className="flex-1">
-                  <p className="text-sm font-bold text-[#26313d]">Téléchargez le modèle</p>
-                  <p className="mt-1 text-xs text-[#68798b]">Il contient déjà vos {DEMO_STUDENTS.length} étudiants. Remplissez seulement la colonne « note ».</p>
-                  <button
-                    type="button"
-                    onClick={downloadTemplate}
-                    className="mt-2 inline-flex items-center gap-2 rounded-lg border border-[var(--brand)] bg-white px-3 py-2 text-sm font-semibold text-[var(--brand)] hover:bg-[var(--brand)]/5"
-                  >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <line x1="12" y1="5" x2="12" y2="19" />
-                      <polyline points="19 12 12 19 5 12" />
-                    </svg>
-                    Télécharger le modèle (.csv)
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex gap-3">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-sm font-bold text-white">2</span>
-                <div className="flex-1">
-                  <p className="text-sm font-bold text-[#26313d]">Importez le fichier rempli</p>
-                  <p className="mt-1 text-xs text-[#68798b]">Le fichier est seulement vérifié, rien n'est enregistré.</p>
-                  {!selectedFile && (
+            {desc.showSteps && (
+              <div className="mt-4 space-y-4">
+                <div className="flex gap-3">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-sm font-bold text-white">1</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold text-[#26313d]">Téléchargez le modèle</p>
+                    <p className="mt-1 text-xs text-[#68798b]">Il contient déjà vos {DEMO_STUDENTS.length} étudiants. Remplissez seulement la colonne « note ».</p>
                     <button
                       type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="mt-2 inline-flex items-center gap-2 rounded-lg border border-[var(--brand)] bg-white px-3 py-2 text-sm font-semibold text-[var(--brand)] hover:bg-[var(--brand)]/5"
+                      onClick={downloadTemplate}
+                      className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#cfd8e3] bg-white px-3 text-sm font-semibold text-[var(--brand)] hover:bg-[var(--brand)]/5"
                     >
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <line x1="12" y1="19" x2="12" y2="5" />
-                        <polyline points="5 12 12 5 19 12" />
+                        <line x1="12" y1="5" x2="12" y2="19" />
+                        <polyline points="19 12 12 19 5 12" />
                       </svg>
-                      Importer le fichier rempli
-                    </button>
-                  )}
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".csv,text/csv"
-                    className="hidden"
-                    onChange={handleFileChange}
-                  />
-                </div>
-              </div>
-
-              {selectedFile && (
-                <div className="rounded-lg border border-[var(--border)] bg-[#f0f4f8] px-3 py-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-[#26313d]">{selectedFile.name}</p>
-                      <p className="text-xs text-[#68798b]">{formatSize(selectedFile.size)} · prêt à vérifier</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => { setSelectedFile(null); if (fileInputRef.current) fileInputRef.current.value = ""; }}
-                      className="text-sm font-semibold text-[var(--brand)]"
-                    >
-                      Changer
+                      Télécharger le modèle (.csv)
                     </button>
                   </div>
                 </div>
-              )}
-            </div>
 
-            <div className="mt-5 space-y-2">
+                <div className="flex gap-3">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-sm font-bold text-white">2</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold text-[#26313d]">Importez le fichier rempli</p>
+                    {!selectedFile && (
+                      <button
+                        type="button"
+                        onClick={openFilePicker}
+                        className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#cfd8e3] bg-white px-3 text-sm font-semibold text-[var(--brand)] hover:bg-[var(--brand)]/5"
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <line x1="12" y1="19" x2="12" y2="5" />
+                          <polyline points="5 12 12 5 19 12" />
+                        </svg>
+                        Importer le fichier rempli
+                      </button>
+                    )}
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".csv,text/csv"
+                      className="hidden"
+                      aria-label="Choisir un fichier CSV"
+                      onChange={handleFileChange}
+                    />
+                    {selectedFile && <div className="mt-2">{renderFileCard()}</div>}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {!desc.showSteps && <div className="mt-4">{renderFileCard()}</div>}
+
+            <div className="mt-5 flex flex-col gap-2 md:flex-row md:items-center md:justify-end">
               <button
                 type="button"
-                onClick={verifyFile}
-                disabled={!selectedFile}
-                className={`min-h-11 w-full rounded-lg px-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 ${selectedFile ? "bg-[#1c3552] hover:bg-[#162a40]" : "bg-[#90a1b2]"}`}
+                onClick={handlePrimary}
+                disabled={desc.primary.disabled}
+                className={`order-1 min-h-11 w-full rounded-lg px-4 text-sm font-semibold md:order-2 md:w-auto ${
+                  desc.primary.disabled
+                    ? "cursor-not-allowed bg-[#94a3b3] text-white"
+                    : "bg-[#1c3552] text-white hover:bg-[#162a40]"
+                }`}
               >
-                Vérifier le fichier
+                {desc.primary.label}
               </button>
               <button
                 type="button"
-                onClick={closeImport}
-                className="w-full text-center text-sm font-semibold text-[var(--brand)]"
+                onClick={handleSecondary}
+                className="order-2 min-h-11 w-full rounded-lg px-4 text-sm font-semibold text-[var(--brand)] hover:bg-[#f0f4f8] md:order-1 md:w-auto md:border md:border-[var(--border)] md:bg-white"
               >
-                Annuler
+                {desc.secondary.label}
               </button>
             </div>
           </div>
@@ -719,7 +879,7 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
       )}
 
       {/* Transmit modal */}
-      {modalOpen && (
+      {transmitModalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
           role="dialog"
@@ -738,7 +898,7 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
             <div className="mt-4 grid grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => setModalOpen(false)}
+                onClick={() => setTransmitModalOpen(false)}
                 disabled={transmitting}
                 className="min-h-11 rounded-lg border border-[var(--border)] bg-white px-3 text-sm font-semibold text-[#1c3552] disabled:opacity-50"
               >
@@ -783,14 +943,14 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
             <div className="mt-4 flex flex-col gap-3 md:flex-row md:justify-end">
               <button
                 type="button"
-                onClick={() => setConfirmReplaceOpen(false)}
+                onClick={cancelReplace}
                 className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-white px-3 text-sm font-semibold text-[#1c3552] md:w-auto"
               >
                 Annuler
               </button>
               <button
                 type="button"
-                onClick={doApplyImport}
+                onClick={confirmReplace}
                 className="min-h-11 w-full rounded-lg bg-[#1c3552] px-3 text-sm font-semibold text-white md:w-auto"
               >
                 Remplacer
