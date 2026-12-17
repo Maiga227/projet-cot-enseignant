@@ -325,17 +325,17 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
 
               <TableScroller
                 cols={isMd
-                  ? ["13ch", "calc((100% - 13ch - 120px) / 2)", "calc((100% - 13ch - 120px) / 2)", "120px"]
-                  : ["13ch", "calc((100% - 13ch - 72px) / 2)", "calc((100% - 13ch - 72px) / 2)", "72px"]}
+                  ? ["calc(13ch + 36px)", "calc((100% - (13ch + 36px) - 120px) / 2)", "calc((100% - (13ch + 36px) - 120px) / 2)", "120px"]
+                  : ["calc(13ch + 20px)", "calc((100% - (13ch + 20px) - 76px) / 2)", "calc((100% - (13ch + 20px) - 76px) / 2)", "76px"]}
                 ariaLabel="Feuille de notes"
                 tableClassName="notes-table note-sheet"
                 className="border-y border-[var(--border)] -mx-4 sm:-mx-6 !w-[calc(100%+2rem)] sm:!w-[calc(100%+3rem)]"
                 head={
                   <tr>
-                    <th scope="col" style={{ paddingLeft: "24px" }}>Matricule</th>
+                    <th scope="col" style={{ paddingLeft: isMd ? "24px" : "12px", paddingRight: isMd ? "12px" : "8px" }}>Matricule</th>
                     <th scope="col" className="col-module">Nom</th>
                     <th scope="col" className="col-module">Prénom</th>
-                    <th scope="col" style={{ paddingRight: "24px" }}>Note</th>
+                    <th scope="col" style={{ paddingLeft: "6px", paddingRight: isMd ? "24px" : "8px" }}>Note</th>
                   </tr>
                 }
               >
@@ -357,10 +357,10 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
                   const imported = importedNumbers.has(student.number);
                   return (
                     <tr key={student.number} style={{ height: 52 }}>
-                      <td className="text-center text-xs" style={{ whiteSpace: "nowrap", minWidth: "13ch", paddingLeft: "24px" }}>{student.number}</td>
+                      <td className="text-center text-xs" style={{ whiteSpace: "nowrap", minWidth: "13ch", paddingLeft: isMd ? "24px" : "12px", paddingRight: isMd ? "12px" : "8px", boxSizing: "border-box" }}>{student.number}</td>
                       <td className="col-module" style={{ whiteSpace: "normal", hyphens: "auto", overflowWrap: "break-word", wordBreak: "normal" }}>{student.lastName}</td>
                       <td className="col-module" style={{ whiteSpace: "normal", hyphens: "auto", overflowWrap: "break-word", wordBreak: "normal" }}>{student.firstName}</td>
-                      <td className="text-center" style={{ paddingLeft: "6px", paddingRight: "24px" }}>
+                      <td className="text-center" style={{ paddingLeft: "6px", paddingRight: isMd ? "24px" : "8px" }}>
                         <input
                           ref={(el) => { inputRefs.current[student.number] = el; }}
                           type="text"
@@ -370,7 +370,7 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
                           onChange={(e) =>
                             setGrades((g) => ({ ...g, [student.number]: e.target.value }))
                           }
-                          className={`w-full h-10 rounded border ${borderClass} px-2 py-1 text-center text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand)] disabled:bg-[#f0f4f8] ${imported ? "bg-[#dbeafe] text-[#1c3552]" : ""}`}
+                          className={`w-full h-11 min-w-[60px] rounded border ${borderClass} px-1.5 py-1 text-center text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand)] disabled:bg-[#f0f4f8] ${imported ? "bg-[#dbeafe] text-[#1c3552]" : ""}`}
                           aria-label={`Note de ${student.lastName} ${student.firstName}`}
                         />
                       </td>
@@ -457,28 +457,56 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
             <h2 className="text-lg font-bold text-[#1c3552]">Aperçu avant import</h2>
             <p className="mt-1 text-sm text-[#68798b]">{preview.fileName} · {preview.totalLines} lignes lues</p>
 
-            <div className="-mx-4 sm:-mx-6 mt-4 w-[calc(100%+2rem)] sm:w-[calc(100%+3rem)] pl-6 flex flex-col gap-3 md:flex-row md:flex-wrap md:gap-10">
-              <div className="flex items-start gap-3">
-                <span className="mt-1 h-3 w-3 shrink-0 rounded-full bg-green-500" />
-                <div>
-                  <p className="text-sm font-bold text-[#26313d]">{preview.ready.length} note{preview.ready.length > 1 ? "s" : ""} prête{preview.ready.length > 1 ? "s" : ""} à être importée{preview.ready.length > 1 ? "s" : ""}</p>
+            {isMd ? (
+              <div className="-mx-4 sm:-mx-6 mt-4 w-[calc(100%+2rem)] sm:w-[calc(100%+3rem)] pl-6 flex flex-col gap-3 md:flex-row md:flex-wrap md:gap-10">
+                <div className="flex items-start gap-3">
+                  <span className="mt-1 h-3 w-3 shrink-0 rounded-full bg-green-500" />
+                  <div>
+                    <p className="text-sm font-bold text-[#26313d]">{preview.ready.length} note{preview.ready.length > 1 ? "s" : ""} prête{preview.ready.length > 1 ? "s" : ""} à être importée{preview.ready.length > 1 ? "s" : ""}</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <span className="mt-1 h-3 w-3 shrink-0 rounded-full bg-red-500" />
+                  <div>
+                    <p className="text-sm font-bold text-[#26313d]">{preview.rejected.length} ligne{preview.rejected.length > 1 ? "s" : ""} refusée{preview.rejected.length > 1 ? "s" : ""}</p>
+                    <p className="text-xs text-[#68798b]">Elles ne seront pas importées.</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <span className="mt-1 h-3 w-3 shrink-0 rounded-full bg-gray-400" />
+                  <div>
+                    <p className="text-sm font-bold text-[#26313d]">{preview.unchangedCount} étudiant{preview.unchangedCount > 1 ? "s" : ""} sans note valide</p>
+                    <p className="text-xs text-[#68798b]">Sa case reste inchangée.</p>
+                  </div>
                 </div>
               </div>
-              <div className="flex items-start gap-3">
-                <span className="mt-1 h-3 w-3 shrink-0 rounded-full bg-red-500" />
-                <div>
-                  <p className="text-sm font-bold text-[#26313d]">{preview.rejected.length} ligne{preview.rejected.length > 1 ? "s" : ""} refusée{preview.rejected.length > 1 ? "s" : ""}</p>
-                  <p className="text-xs text-[#68798b]">Elles ne seront pas importées.</p>
+            ) : (
+              <div className="-mx-4 mt-4 w-[calc(100%+2rem)] pl-6">
+                <div className="flex flex-wrap items-center">
+                  {[
+                    { show: true, color: "bg-green-500", count: preview.ready.length, label: "Notes prêtes" },
+                    { show: preview.rejected.length > 0, color: "bg-red-500", count: preview.rejected.length, label: "Lignes refusées" },
+                    { show: preview.unchangedCount > 0, color: "bg-gray-400", count: preview.unchangedCount, label: "Sans note valide" },
+                  ].filter((c) => c.show).map((c, idx, arr) => (
+                    <div key={c.label} className="flex items-center">
+                      {idx > 0 && <span className="mx-3 h-6 w-px shrink-0 bg-gray-300" />}
+                      <div className="flex items-center gap-2">
+                        <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${c.color}`} />
+                        <div className="flex flex-col">
+                          <span className="text-[20px] font-bold leading-none text-[#26313d]">{c.count}</span>
+                          <span className="text-[12px] text-[#68798b]">{c.label}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
+                {(preview.rejected.length > 0 || preview.unchangedCount > 0) && (
+                  <p className="mt-2 text-[12px] text-[#68798b]">
+                    {[preview.rejected.length > 0 ? "Les lignes refusées ne sont pas importées." : null, preview.unchangedCount > 0 ? "Les cases sans note valide restent inchangées." : null].filter(Boolean).join(" ")}
+                  </p>
+                )}
               </div>
-              <div className="flex items-start gap-3">
-                <span className="mt-1 h-3 w-3 shrink-0 rounded-full bg-gray-400" />
-                <div>
-                  <p className="text-sm font-bold text-[#26313d]">{preview.unchangedCount} étudiant{preview.unchangedCount > 1 ? "s" : ""} sans note valide</p>
-                  <p className="text-xs text-[#68798b]">Sa case reste inchangée.</p>
-                </div>
-              </div>
-            </div>
+            )}
 
             {preview.rejected.length > 0 && (
               <div className="mt-4">
@@ -496,7 +524,7 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
                     {preview.rejected.map((r, i) => (
                       <tr key={i}>
                         <td style={{ paddingLeft: "24px" }}>{r.line}</td>
-                        <td style={{ whiteSpace: "nowrap" }}>{r.matricule}</td>
+                        <td style={{ whiteSpace: "nowrap", minWidth: "13ch" }}>{r.matricule}</td>
                         <td style={{ paddingRight: "24px" }}>{r.reason}</td>
                       </tr>
                     ))}
@@ -513,7 +541,7 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
                 disabled={preview.ready.length === 0}
                 className="min-h-11 w-full rounded-lg bg-[#1c3552] px-3 text-sm font-semibold text-white hover:bg-[#162a40] disabled:cursor-not-allowed disabled:opacity-50 md:w-auto"
               >
-                Remplir la feuille avec les {preview.ready.length} note{preview.ready.length > 1 ? "s" : ""}
+                {preview.ready.length === 0 ? "Aucune note à importer." : `Remplir la feuille avec les ${preview.ready.length} note${preview.ready.length > 1 ? "s" : ""}`}
               </button>
               <button
                 type="button"
