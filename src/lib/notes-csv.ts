@@ -4,9 +4,19 @@ export type CsvRejectReason =
   | "note_hors_plage"
   | "note_illisible";
 
+export type CsvRejectMotif =
+  | "Matricule absent de cette feuille"
+  | "Matricule en double"
+  | "Note hors plage"
+  | "Note illisible";
+
 export type CsvRejectedLine = {
   line: number;
   matricule: string;
+  nom: string;
+  prenom: string;
+  noteLue: string;
+  motif: CsvRejectMotif;
   reason: string;
 };
 
@@ -20,6 +30,7 @@ export type CsvPreview = {
   totalLines: number;
   ready: CsvReadyNote[];
   rejected: CsvRejectedLine[];
+  rejectedCount: number;
   unchangedCount: number;
   codeFeuille: string | null;
   fileError: string | null;
@@ -27,6 +38,9 @@ export type CsvPreview = {
 
 const MAX_SIZE_BYTES = 1 * 1024 * 1024;
 const MAX_LINES = 2000;
+
+/** Nombre maximal de lignes refusées listées dans la fenêtre d'import. */
+export const MAX_REFUSED_LINES_LISTED = 2;
 
 export function maxCsvSizeBytes(): number {
   return MAX_SIZE_BYTES;
@@ -84,6 +98,7 @@ export function analyzeCsv(
     totalLines: 0,
     ready: [],
     rejected: [],
+    rejectedCount: 0,
     unchangedCount: studentNumbers.length,
     codeFeuille: null,
     fileError: null,
@@ -123,6 +138,8 @@ export function analyzeCsv(
   const idxMatricule = headerCols.findIndex((c) => c === "matricule");
   const idxNote = headerCols.findIndex((c) => c === "note");
   const idxCode = headerCols.findIndex((c) => c === "code_feuille");
+  const idxNom = headerCols.findIndex((c) => c === "nom");
+  const idxPrenom = headerCols.findIndex((c) => c === "prenom");
 
   if (idxMatricule === -1 || idxNote === -1) {
     base.fileError = "Colonne matricule ou note absente.";
@@ -134,16 +151,26 @@ export function analyzeCsv(
   }
 
   // First pass: collect rows
-  type Row = { physicalLine: number; cols: string[]; matricule: string; codeFeuille: string; noteRaw: string };
+  type Row = {
+    physicalLine: number;
+    cols: string[];
+    matricule: string;
+    nom: string;
+    prenom: string;
+    codeFeuille: string;
+    noteRaw: string;
+  };
   const rows: Row[] = [];
   for (let i = 1; i < nonEmptyIndices.length; i++) {
     const physicalLine = nonEmptyIndices[i] + 1;
     const line = allLines[nonEmptyIndices[i]];
     const cols = line.split(separator);
     const matricule = (cols[idxMatricule] ?? "").trim();
+    const nom = idxNom >= 0 ? (cols[idxNom] ?? "").trim() : "";
+    const prenom = idxPrenom >= 0 ? (cols[idxPrenom] ?? "").trim() : "";
     const codeFeuille = (cols[idxCode] ?? "").trim();
     const noteRaw = (cols[idxNote] ?? "").trim();
-    rows.push({ physicalLine, cols, matricule, codeFeuille, noteRaw });
+    rows.push({ physicalLine, cols, matricule, nom, prenom, codeFeuille, noteRaw });
   }
 
   // code_feuille validation
@@ -176,6 +203,10 @@ export function analyzeCsv(
       base.rejected.push({
         line: r.physicalLine,
         matricule: r.matricule,
+        nom: r.nom,
+        prenom: r.prenom,
+        noteLue: r.noteRaw,
+        motif: "Matricule absent de cette feuille",
         reason: "Ce matricule n'est pas dans cette feuille.",
       });
       continue;
@@ -184,20 +215,27 @@ export function analyzeCsv(
       base.rejected.push({
         line: r.physicalLine,
         matricule: r.matricule,
+        nom: r.nom,
+        prenom: r.prenom,
+        noteLue: r.noteRaw,
+        motif: "Matricule en double",
         reason: "Matricule en double.",
       });
       continue;
     }
     const noteResult = normalizeNote(r.noteRaw);
     if (!noteResult.ok) {
-      const reason =
-        noteResult.reason === "note_hors_plage"
-          ? `Note ${r.noteRaw} : elle doit être comprise entre 0 et 20.`
-          : `Note « ${r.noteRaw} » illisible.`;
+      const horsPlage = noteResult.reason === "note_hors_plage";
       base.rejected.push({
         line: r.physicalLine,
         matricule: r.matricule,
-        reason,
+        nom: r.nom,
+        prenom: r.prenom,
+        noteLue: r.noteRaw,
+        motif: horsPlage ? "Note hors plage" : "Note illisible",
+        reason: horsPlage
+          ? `Note ${r.noteRaw} : elle doit être comprise entre 0 et 20.`
+          : `Note « ${r.noteRaw} » illisible.`,
       });
       continue;
     }
@@ -209,6 +247,7 @@ export function analyzeCsv(
     readyMatricules.add(matKey);
   }
 
+  base.rejectedCount = base.rejected.length;
   base.unchangedCount = studentNumbers.length - readyMatricules.size;
   return base;
 }
@@ -231,8 +270,7 @@ export function buildCsvModel(
   return "\uFEFF" + [header, ...lines].join("\r\n") + "\r\n";
 }
 
-export function downloadCsv(filename: string, content: string): void {
-  const blob = new Blob([content], { type: "text/csv;charset=utf-8" });
+export function downloadCsvBlob(filename: string, blob: Blob): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -241,4 +279,8 @@ export function downloadCsv(filename: string, content: string): void {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+export function downloadCsv(filename: string, content: string): void {
+  downloadCsvBlob(filename, new Blob([content], { type: "text/csv;charset=utf-8" }));
 }

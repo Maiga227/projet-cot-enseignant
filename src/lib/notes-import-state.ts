@@ -1,4 +1,4 @@
-import type { CsvPreview } from "./notes-csv";
+import { MAX_REFUSED_LINES_LISTED, type CsvPreview } from "./notes-csv";
 
 export type ImportPhase = "choosing" | "uploading" | "analyzing" | "interrupted" | "result";
 
@@ -10,6 +10,7 @@ export type ImportState = {
   progress: { loaded: number; total: number; percent: number };
   preview: CsvPreview | null;
   interrupted: { percent: number; message: string } | null;
+  analysisId?: string | null;
 };
 
 export type ImportCardVariant =
@@ -34,6 +35,8 @@ export type ImportAction =
 
 export type ImportSummaryKind = "none" | "ok" | "problems" | "empty" | "rejected";
 
+export type ProblemsDisplay = "none" | "list" | "generic";
+
 export type ImportReason =
   | { kind: "other-sheet"; text: string; fileCode: string; sheetCode: string }
   | { kind: "text"; text: string }
@@ -46,10 +49,13 @@ export type ImportSummary = {
   emptyPhrase: string | null;
   rejectedPhrase: string | null;
   rejectedList: CsvPreview["rejected"];
+  problemsDisplay: ProblemsDisplay;
   showLinesRead: boolean;
   linesRead: number;
   reason: ImportReason;
 };
+
+export type ImportSecondary = { label: string; action: ImportAction } | null;
 
 export type ImportDescription = {
   card: ImportCardVariant;
@@ -64,11 +70,21 @@ export type ImportDescription = {
   showChangeInCard: boolean;
   showCancelInCard: boolean;
   primary: { label: string; disabled: boolean; action: ImportAction };
-  secondary: { label: string; action: ImportAction };
+  secondary: ImportSecondary;
+  showDownloadReport: boolean;
+  analysisId: string | null;
   summary: ImportSummary;
 };
 
 export const TAILLE_MAX_CSV = 1 * 1024 * 1024;
+
+export const MESSAGE_RAPPORT_EXPIRE = "Le rapport n'est plus disponible. Importez à nouveau le fichier.";
+export const MESSAGE_RAPPORT_ECHEC = "Le rapport n'a pas pu être téléchargé. Réessayez.";
+
+export function messageErreurRapport(statut: number | null): string {
+  if (statut === 410 || statut === 404) return MESSAGE_RAPPORT_EXPIRE;
+  return MESSAGE_RAPPORT_ECHEC;
+}
 
 export function formatTailleFichier(octets: number): string {
   if (octets >= 1024 * 1024) {
@@ -97,6 +113,7 @@ const EMPTY_SUMMARY: ImportSummary = {
   emptyPhrase: null,
   rejectedPhrase: null,
   rejectedList: [],
+  problemsDisplay: "none",
   showLinesRead: false,
   linesRead: 0,
   reason: null,
@@ -131,6 +148,8 @@ export function describeImport(state: ImportState, codeFeuille: string): ImportD
         showCancelInCard: false,
         primary: { label: "Télécharger le bon modèle", disabled: false, action: "download-template" },
         secondary: { label: "Changer de fichier", action: "change-file" },
+        showDownloadReport: false,
+        analysisId: null,
         summary: {
           ...EMPTY_SUMMARY,
           kind: "rejected",
@@ -147,31 +166,54 @@ export function describeImport(state: ImportState, codeFeuille: string): ImportD
     }
 
     const ready = preview.ready.length;
-    const rejected = preview.rejected;
+    const rejectedCount = preview.rejectedCount;
+    const generic = rejectedCount > MAX_REFUSED_LINES_LISTED;
+    const showList = rejectedCount > 0 && !generic;
     const notesLabel = `${ready} note${pluriel(ready, "", "s")} prête${pluriel(ready, "", "s")}`;
-    const lignesLabel = `${rejected.length} ligne${pluriel(rejected.length, "", "s")} refusée${pluriel(rejected.length, "", "s")}`;
+    const lignesLabel = `${rejectedCount} ligne${pluriel(rejectedCount, "", "s")} refusée${pluriel(rejectedCount, "", "s")}`;
     const linesRead = Math.max(0, preview.totalLines - 1);
+    const analysisId = state.analysisId ?? null;
 
     let headline: string;
     let unchanged: string | null = null;
     let rejectedPhrase: string | null = null;
     let emptyPhrase: string | null = null;
-    if (rejected.length > 0) {
+    if (rejectedCount > 0) {
       headline = `${notesLabel} · ${lignesLabel}`;
-      if (preview.unchangedCount > 0) {
-        unchanged =
-          preview.unchangedCount === 1
-            ? "1 étudiant sans note : sa case restera vide."
-            : `${preview.unchangedCount} étudiants sans note : leur case restera vide.`;
+      if (generic) {
+        // Message générique : aucune ligne listée, pas de ligne grise ni de phrase de liste.
+      } else {
+        if (preview.unchangedCount > 0) {
+          unchanged =
+            preview.unchangedCount === 1
+              ? "1 étudiant sans note : sa case restera vide."
+              : `${preview.unchangedCount} étudiants sans note : leur case restera vide.`;
+        }
+        rejectedPhrase =
+          rejectedCount === 1
+            ? "La ligne refusée ne sera pas importée."
+            : `Les ${rejectedCount} lignes refusées ne seront pas importées.`;
       }
-      rejectedPhrase =
-        rejected.length === 1
-          ? "La ligne refusée ne sera pas importée."
-          : `Les ${rejected.length} lignes refusées ne seront pas importées.`;
     } else {
       headline = `${notesLabel} à être importée${pluriel(ready, "", "s")}.`;
     }
     if (ready === 0) emptyPhrase = "Aucune note à importer.";
+
+    const primary = generic
+      ? { label: "Changer de fichier", disabled: false, action: "change-file" as const }
+      : {
+          label:
+            ready > 0
+              ? `Remplir la feuille avec les ${ready} note${pluriel(ready, "", "s")}`
+              : "Remplir la feuille",
+          disabled: ready === 0,
+          action: "fill" as const,
+        };
+    const secondary: ImportSecondary = generic
+      ? ready > 0
+        ? { label: "Remplir avec les notes valides", action: "fill" }
+        : null
+      : { label: "Changer de fichier", action: "change-file" };
 
     return {
       card: "result",
@@ -179,7 +221,7 @@ export function describeImport(state: ImportState, codeFeuille: string): ImportD
       redCard: false,
       fileName,
       fileMeta:
-        rejected.length > 0 && fileMeta
+        rejectedCount > 0 && fileMeta
           ? `${fileMeta} · ${linesRead} ligne${pluriel(linesRead, "", "s")} lue${pluriel(linesRead, "", "s")}`
           : fileMeta,
       progressPercent: null,
@@ -188,23 +230,19 @@ export function describeImport(state: ImportState, codeFeuille: string): ImportD
       interruptedMessage: null,
       showChangeInCard: false,
       showCancelInCard: false,
-      primary: {
-        label:
-          ready > 0
-            ? `Remplir la feuille avec les ${ready} note${pluriel(ready, "", "s")}`
-            : "Remplir la feuille",
-        disabled: ready === 0,
-        action: "fill",
-      },
-      secondary: { label: "Changer de fichier", action: "change-file" },
+      primary,
+      secondary,
+      showDownloadReport: generic && analysisId !== null,
+      analysisId,
       summary: {
-        kind: ready === 0 ? "empty" : rejected.length > 0 ? "problems" : "ok",
+        kind: ready === 0 ? "empty" : rejectedCount > 0 ? "problems" : "ok",
         headline,
         unchanged,
         emptyPhrase,
         rejectedPhrase,
-        rejectedList: rejected,
-        showLinesRead: rejected.length > 0,
+        rejectedList: showList ? preview.rejected.slice(0, MAX_REFUSED_LINES_LISTED) : [],
+        problemsDisplay: generic ? "generic" : showList ? "list" : "none",
+        showLinesRead: rejectedCount > 0,
         linesRead,
         reason: null,
       },
@@ -228,6 +266,8 @@ export function describeImport(state: ImportState, codeFeuille: string): ImportD
       showCancelInCard: true,
       primary: { label: "Envoi en cours…", disabled: true, action: "none" },
       secondary: { label: "Annuler l'envoi", action: "cancel-upload" },
+      showDownloadReport: false,
+      analysisId: null,
       summary: EMPTY_SUMMARY,
     };
   }
@@ -247,6 +287,8 @@ export function describeImport(state: ImportState, codeFeuille: string): ImportD
       showCancelInCard: false,
       primary: { label: "Analyse en cours…", disabled: true, action: "none" },
       secondary: { label: "Annuler", action: "close" },
+      showDownloadReport: false,
+      analysisId: null,
       summary: EMPTY_SUMMARY,
     };
   }
@@ -266,6 +308,8 @@ export function describeImport(state: ImportState, codeFeuille: string): ImportD
       showCancelInCard: false,
       primary: { label: "Réessayer l'envoi", disabled: false, action: "retry" },
       secondary: { label: "Annuler", action: "close" },
+      showDownloadReport: false,
+      analysisId: null,
       summary: EMPTY_SUMMARY,
     };
   }
@@ -286,6 +330,8 @@ export function describeImport(state: ImportState, codeFeuille: string): ImportD
       showCancelInCard: false,
       primary: { label: "Vérifier le fichier", disabled: true, action: "verify" },
       secondary: { label: "Annuler", action: "close" },
+      showDownloadReport: false,
+      analysisId: null,
       summary: EMPTY_SUMMARY,
     };
   }
@@ -305,6 +351,8 @@ export function describeImport(state: ImportState, codeFeuille: string): ImportD
       showCancelInCard: false,
       primary: { label: "Vérifier le fichier", disabled: true, action: "verify" },
       secondary: { label: "Annuler", action: "close" },
+      showDownloadReport: false,
+      analysisId: null,
       summary: EMPTY_SUMMARY,
     };
   }
@@ -323,6 +371,8 @@ export function describeImport(state: ImportState, codeFeuille: string): ImportD
     showCancelInCard: false,
     primary: { label: "Vérifier le fichier", disabled: false, action: "verify" },
     secondary: { label: "Annuler", action: "close" },
+    showDownloadReport: false,
+    analysisId: null,
     summary: EMPTY_SUMMARY,
   };
 }

@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { DEMO_EVALUATIONS, DEMO_STUDENTS } from "@/app/enseignant/notes/demo-data";
-import { analyzeCsv } from "@/lib/notes-csv";
+import { analyzeCsv, MAX_REFUSED_LINES_LISTED } from "@/lib/notes-csv";
+import { buildErrorReportFileName } from "@/lib/notes-error-report";
+import { importAnalysisStore } from "@/lib/notes-import-store";
 import { getCurrentTeacher } from "@/lib/teacher-session";
 
 /**
@@ -19,7 +21,7 @@ function problem(
 ) {
   return NextResponse.json(
     { type: "about:blank", title, status, code, detail, traceId, ...extra },
-    { status, headers: { "Content-Type": "application/problem+json" } },
+    { status, headers: { "Content-Type": "application/problem+json", "Cache-Control": "no-store" } },
   );
 }
 
@@ -70,5 +72,26 @@ export async function POST(request: NextRequest) {
     return problem(422, "FICHIER_NON_ACCEPTE", "Fichier non accepté", preview.fileError, traceId, { preview });
   }
 
-  return NextResponse.json({ preview }, { status: 200 });
+  // À partir du seuil, la liste n'est plus renvoyée : seule l'analyse serveur
+  // conserve les lignes pour générer le rapport d'erreurs à la demande.
+  if (preview.rejectedCount > MAX_REFUSED_LINES_LISTED) {
+    const reportFileName = buildErrorReportFileName(evaluation.code, evaluation.evaluation);
+    const analysis = importAnalysisStore.save({
+      teacherId: teacher.id,
+      evaluationId: evaluation.id,
+      sheetCode: codeFeuille,
+      fileName: fichier.name,
+      reportFileName,
+      rejected: preview.rejected,
+    });
+    return NextResponse.json(
+      { preview: { ...preview, rejected: [] }, analysisId: analysis.analysisId },
+      { status: 200, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  return NextResponse.json(
+    { preview, analysisId: null },
+    { status: 200, headers: { "Cache-Control": "no-store" } },
+  );
 }

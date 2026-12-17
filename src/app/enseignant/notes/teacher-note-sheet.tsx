@@ -3,11 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TableScroller } from "@/components/table-scroller";
 import { type DemoEvaluation, DEMO_STUDENTS } from "./demo-data";
-import { buildCsvModel, downloadCsv, maxCsvSizeBytes, type CsvPreview } from "@/lib/notes-csv";
+import { buildCsvModel, downloadCsv, downloadCsvBlob, maxCsvSizeBytes, type CsvPreview } from "@/lib/notes-csv";
 import {
   describeImport,
   formatTailleFichier,
   messageEnvoiInterrompu,
+  messageErreurRapport,
   messageFichierTropGros,
   progressionEnPourcent,
   type ImportPhase,
@@ -79,6 +80,9 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
   const [selectedFile, setSelectedFile] = useState<SelectedFile | null>(null);
   const [progress, setProgress] = useState({ loaded: 0, total: 0, percent: 0 });
   const [preview, setPreview] = useState<CsvPreview | null>(null);
+  const [analysisId, setAnalysisId] = useState<string | null>(null);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [reportBusy, setReportBusy] = useState(false);
   const [interrupted, setInterrupted] = useState<{ percent: number; message: string } | null>(null);
   const [confirmReplaceOpen, setConfirmReplaceOpen] = useState(false);
   const [importedNumbers, setImportedNumbers] = useState<Set<string>>(new Set());
@@ -229,6 +233,9 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
     setSelectedFile(null);
     setProgress({ loaded: 0, total: 0, percent: 0 });
     setPreview(null);
+    setAnalysisId(null);
+    setReportError(null);
+    setReportBusy(false);
     setInterrupted(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
@@ -253,6 +260,9 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
   const openFilePicker = () => {
     setPhase("choosing");
     setPreview(null);
+    setAnalysisId(null);
+    setReportError(null);
+    setReportBusy(false);
     setInterrupted(null);
     setProgress({ loaded: 0, total: 0, percent: 0 });
     setSelectedFile(null);
@@ -267,6 +277,9 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
     const file = e.target.files?.[0];
     if (!file) return;
     setPreview(null);
+    setAnalysisId(null);
+    setReportError(null);
+    setReportBusy(false);
     setInterrupted(null);
     setPhase("choosing");
     setSelectedFile({ file, name: file.name, size: file.size, tooLarge: file.size > maxCsvSizeBytes() });
@@ -277,6 +290,9 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
     const file = selectedFile.file;
     abortActiveUpload();
     setPreview(null);
+    setAnalysisId(null);
+    setReportError(null);
+    setReportBusy(false);
     setInterrupted(null);
     setProgress({ loaded: 0, total: file.size, percent: 0 });
     lastPercentRef.current = 0;
@@ -304,14 +320,16 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
     xhr.onload = () => {
       if (xhrRef.current !== xhr) return;
       xhrRef.current = null;
-      let body: { preview?: CsvPreview } | null = null;
+      let body: { preview?: CsvPreview; analysisId?: string | null } | null = null;
       try {
-        body = JSON.parse(xhr.responseText) as { preview?: CsvPreview };
+        body = JSON.parse(xhr.responseText) as { preview?: CsvPreview; analysisId?: string | null };
       } catch {
         body = null;
       }
       if ((xhr.status === 200 || xhr.status === 422) && body?.preview) {
         setPreview(body.preview);
+        setAnalysisId(body.analysisId ?? null);
+        setReportError(null);
         setPhase("result");
         return;
       }
@@ -338,6 +356,29 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
     abortActiveUpload();
     setProgress({ loaded: 0, total: 0, percent: 0 });
     setPhase("choosing");
+  };
+
+  const downloadErrorReport = async () => {
+    if (!analysisId || reportBusy) return;
+    setReportError(null);
+    setReportBusy(true);
+    try {
+      const url = `/api/enseignant/notes/${encodeURIComponent(EVAL.id)}/import-analysis/${encodeURIComponent(analysisId)}/errors.csv`;
+      const res = await fetch(url, { method: "GET", credentials: "same-origin", cache: "no-store" });
+      if (!res.ok) {
+        setReportError(messageErreurRapport(res.status));
+        return;
+      }
+      const blob = await res.blob();
+      const disposition = res.headers.get("Content-Disposition") ?? "";
+      const match = disposition.match(/filename="?([^";]+)"?/i);
+      const filename = match?.[1] ?? `${EVAL.code}_Controle-continu_erreurs.csv`;
+      downloadCsvBlob(filename, blob);
+    } catch {
+      setReportError(messageErreurRapport(null));
+    } finally {
+      setReportBusy(false);
+    }
   };
 
   const affectedExisting = useMemo(() => {
@@ -394,6 +435,7 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
     progress,
     preview,
     interrupted,
+    analysisId,
   };
   const desc = describeImport(importState, codeFeuille);
 
@@ -403,12 +445,15 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
     else if (desc.primary.action === "fill") fillSheet();
     else if (desc.primary.action === "download-template") downloadTemplate();
     else if (desc.primary.action === "cancel-upload") cancelUpload();
+    else if (desc.primary.action === "change-file") openFilePicker();
   };
 
   const handleSecondary = () => {
+    if (!desc.secondary) return;
     if (desc.secondary.action === "close") closeImport();
     else if (desc.secondary.action === "cancel-upload") cancelUpload();
     else if (desc.secondary.action === "change-file") openFilePicker();
+    else if (desc.secondary.action === "fill") fillSheet();
   };
 
   const cardBase = "rounded-lg border px-3 py-3";
@@ -447,7 +492,7 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
                     <IconCheck /> {desc.statusLine}
                   </p>
                   {desc.summary.headline && (
-                    <p className="mt-2 text-sm font-bold text-[#26313d]">{desc.summary.headline}</p>
+                    <p className="mt-2 break-words text-sm font-bold text-[#26313d]">{desc.summary.headline}</p>
                   )}
                   {desc.summary.unchanged && (
                     <p className="mt-0.5 text-xs text-[#68798b]">{desc.summary.unchanged}</p>
@@ -455,7 +500,7 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
                   {desc.summary.emptyPhrase && (
                     <p className="mt-1 text-xs text-[#68798b]">{desc.summary.emptyPhrase}</p>
                   )}
-                  {desc.summary.rejectedList.length > 0 && (
+                  {desc.summary.problemsDisplay === "list" && desc.summary.rejectedList.length > 0 && (
                     <>
                       <div
                         className="mt-3 max-h-[150px] overflow-y-auto border-t border-[#dbe4ef]"
@@ -470,13 +515,47 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
                           </div>
                         ))}
                       </div>
-                      <p className="mt-2 text-xs text-[#68798b]">{desc.summary.rejectedPhrase}</p>
+                      {desc.summary.rejectedPhrase && (
+                        <p className="mt-2 text-xs text-[#68798b]">{desc.summary.rejectedPhrase}</p>
+                      )}
                     </>
                   )}
                 </>
               )}
             </div>
           </div>
+          {desc.card === "result" && desc.summary.problemsDisplay === "generic" && (
+            <>
+              <div className="mt-3 rounded-lg border border-red-200 bg-[#fef4f3] px-3 py-3">
+                <p className="text-sm font-bold text-red-700">Votre fichier comporte plusieurs problèmes.</p>
+                <p className="mt-1 text-[13px] leading-relaxed text-[#26313d]">
+                  Trop de lignes sont refusées pour les afficher toutes. Corrigez le fichier, puis importez-le à nouveau.
+                </p>
+              </div>
+              {desc.showDownloadReport && (
+                <div className="mt-3">
+                  <button
+                    type="button"
+                    onClick={downloadErrorReport}
+                    disabled={reportBusy}
+                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-[#cfd8e3] bg-white px-3 py-2 text-sm font-semibold text-[var(--brand)] hover:bg-[var(--brand)]/5 disabled:opacity-60"
+                  >
+                    <svg className="shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                      <polyline points="7 10 12 15 17 10" />
+                      <line x1="12" y1="15" x2="12" y2="3" />
+                    </svg>
+                    <span className="min-w-0 text-center leading-snug">Télécharger le rapport des erreurs (.csv)</span>
+                  </button>
+                  {reportError && (
+                    <p className="mt-2 break-words text-xs text-red-600" role="alert">
+                      {reportError}
+                    </p>
+                  )}
+                </div>
+              )}
+            </>
+          )}
         </div>
       );
     }
@@ -866,13 +945,19 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
               >
                 {desc.primary.label}
               </button>
-              <button
-                type="button"
-                onClick={handleSecondary}
-                className="order-2 min-h-11 w-full rounded-lg px-4 text-sm font-semibold text-[var(--brand)] hover:bg-[#f0f4f8] md:order-1 md:w-auto md:border md:border-[var(--border)] md:bg-white"
-              >
-                {desc.secondary.label}
-              </button>
+              {desc.secondary && (
+                <button
+                  type="button"
+                  onClick={handleSecondary}
+                  className={`order-2 w-full rounded-lg px-4 text-sm font-semibold text-[var(--brand)] md:order-1 md:w-auto ${
+                    desc.secondary.action === "fill"
+                      ? "flex min-h-12 items-center justify-center border border-[var(--border)] bg-white hover:bg-[#f0f4f8] md:min-h-11"
+                      : "min-h-11 hover:bg-[#f0f4f8] md:border md:border-[var(--border)] md:bg-white"
+                  }`}
+                >
+                  {desc.secondary.label}
+                </button>
+              )}
             </div>
           </div>
         </div>
