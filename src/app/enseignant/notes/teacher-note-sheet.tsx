@@ -329,13 +329,13 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
                   : ["13ch", "calc((100% - 13ch - 72px) / 2)", "calc((100% - 13ch - 72px) / 2)", "72px"]}
                 ariaLabel="Feuille de notes"
                 tableClassName="notes-table note-sheet"
-                className="border-y border-[var(--border)] -mx-4 sm:-mx-6 md:mx-0 !w-[calc(100%+2rem)] sm:!w-[calc(100%+3rem)] md:!w-full"
+                className="border-y border-[var(--border)] -mx-4 sm:-mx-6 !w-[calc(100%+2rem)] sm:!w-[calc(100%+3rem)]"
                 head={
                   <tr>
-                    <th scope="col">Matricule</th>
+                    <th scope="col" style={{ paddingLeft: "24px" }}>Matricule</th>
                     <th scope="col" className="col-module">Nom</th>
                     <th scope="col" className="col-module">Prénom</th>
-                    <th scope="col">Note</th>
+                    <th scope="col" style={{ paddingRight: "24px" }}>Note</th>
                   </tr>
                 }
               >
@@ -357,10 +357,10 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
                   const imported = importedNumbers.has(student.number);
                   return (
                     <tr key={student.number} style={{ height: 52 }}>
-                      <td className="text-center text-xs" style={{ whiteSpace: "nowrap", minWidth: "13ch" }}>{student.number}</td>
+                      <td className="text-center text-xs" style={{ whiteSpace: "nowrap", minWidth: "13ch", paddingLeft: "24px" }}>{student.number}</td>
                       <td className="col-module" style={{ whiteSpace: "normal", hyphens: "auto", overflowWrap: "break-word", wordBreak: "normal" }}>{student.lastName}</td>
                       <td className="col-module" style={{ whiteSpace: "normal", hyphens: "auto", overflowWrap: "break-word", wordBreak: "normal" }}>{student.firstName}</td>
-                      <td className="text-center">
+                      <td className="text-center" style={{ paddingLeft: "6px", paddingRight: "24px" }}>
                         <input
                           ref={(el) => { inputRefs.current[student.number] = el; }}
                           type="text"
@@ -457,7 +457,7 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
             <h2 className="text-lg font-bold text-[#1c3552]">Aperçu avant import</h2>
             <p className="mt-1 text-sm text-[#68798b]">{preview.fileName} · {preview.totalLines} lignes lues</p>
 
-            <div className="mt-4 grid gap-3 lg:grid-cols-3">
+            <div className="-mx-4 sm:-mx-6 mt-4 w-[calc(100%+2rem)] sm:w-[calc(100%+3rem)] pl-6 flex flex-col gap-3 md:flex-row md:flex-wrap md:gap-10">
               <div className="flex items-start gap-3">
                 <span className="mt-1 h-3 w-3 shrink-0 rounded-full bg-green-500" />
                 <div>
@@ -483,24 +483,26 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
             {preview.rejected.length > 0 && (
               <div className="mt-4">
                 <p className="text-xs font-bold uppercase text-[#68798b]">Lignes refusées</p>
+                <div className="-mx-4 sm:-mx-6 w-[calc(100%+2rem)] sm:w-[calc(100%+3rem)]">
                 <table className="data-table mt-2 w-full">
                   <thead>
                     <tr>
-                      <th>Ligne</th>
+                      <th style={{ paddingLeft: "24px" }}>Ligne</th>
                       <th>Matricule</th>
-                      <th>Motif</th>
+                      <th style={{ paddingRight: "24px" }}>Motif</th>
                     </tr>
                   </thead>
                   <tbody>
                     {preview.rejected.map((r, i) => (
                       <tr key={i}>
-                        <td>{r.line}</td>
+                        <td style={{ paddingLeft: "24px" }}>{r.line}</td>
                         <td style={{ whiteSpace: "nowrap" }}>{r.matricule}</td>
-                        <td>{r.reason}</td>
+                        <td style={{ paddingRight: "24px" }}>{r.reason}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             )}
 

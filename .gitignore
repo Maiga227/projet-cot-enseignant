@@ -25,3 +25,5 @@ captures/
 
 # Preuves de verification enseignant : les captures du dossier "capture preuves" doivent etre versionnees
 !capture preuves/images/*.png
+!capture preuves/*.png
+!capture preuves/grand écran/*.png
