@@ -209,6 +209,7 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
 
   return (
     <>
+      {(importStep === "closed" || importStep === "import") && (
       <header className="page-head border-b border-[var(--border)] bg-white px-4 py-3 sm:px-6">
         <h1 className="page-title text-xl font-bold">Aperçu d’une feuille de notes</h1>
         <p className="muted mt-1 text-sm">
@@ -243,8 +244,9 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
           </button>
         </div>
       </header>
+      )}
 
-      {importStep === "closed" && (
+      {(importStep === "closed" || importStep === "import") && (
         <>
           <div className="page-scroll min-h-0 flex-1 px-4 py-4 sm:px-6">
             <div className="mx-auto w-full max-w-[1200px]">
@@ -546,13 +548,15 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
                 <div className="flex-1">
                   <p className="text-sm font-bold text-[#26313d]">Importez le fichier rempli</p>
                   <p className="mt-1 text-xs text-[#68798b]">Le fichier est seulement vérifié, rien n'est enregistré.</p>
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="mt-2 inline-flex items-center gap-2 rounded-lg border border-[var(--brand)] bg-white px-3 py-2 text-sm font-semibold text-[var(--brand)] hover:bg-[var(--brand)]/5"
-                  >
-                    ⬆ Importer le fichier rempli
-                  </button>
+                  {!selectedFile && (
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="mt-2 inline-flex items-center gap-2 rounded-lg border border-[var(--brand)] bg-white px-3 py-2 text-sm font-semibold text-[var(--brand)] hover:bg-[var(--brand)]/5"
+                    >
+                      ⬆ Importer le fichier rempli
+                    </button>
+                  )}
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -587,7 +591,7 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
                 type="button"
                 onClick={verifyFile}
                 disabled={!selectedFile}
-                className="min-h-11 w-full rounded-lg bg-[#90a1b2] px-3 text-sm font-semibold text-white hover:bg-[#7b8fa3] disabled:cursor-not-allowed disabled:opacity-50"
+                className={`min-h-11 w-full rounded-lg px-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 ${selectedFile ? "bg-[#1c3552] hover:bg-[#162a40]" : "bg-[#90a1b2]"}`}
               >
                 Vérifier le fichier
               </button>
