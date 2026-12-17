@@ -39,10 +39,60 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
   const [confirmReplaceOpen, setConfirmReplaceOpen] = useState(false);
   const [importedNumbers, setImportedNumbers] = useState<Set<string>>(new Set());
   const [importedMessage, setImportedMessage] = useState<string | null>(null);
+  const [isMd, setIsMd] = useState(false);
+  const importerButtonRef = useRef<HTMLButtonElement | null>(null);
+  const importDialogRef = useRef<HTMLDivElement | null>(null);
+  const confirmDialogRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => () => {
     if (draftTimer.current) clearTimeout(draftTimer.current);
   }, []);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const update = () => setIsMd(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    const open = importStep === "import" || confirmReplaceOpen;
+    if (!open) return;
+    const dialog = importStep === "import" ? importDialogRef.current : confirmDialogRef.current;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const focusableSelector = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+    const getFocusable = () =>
+      dialog ? Array.from(dialog.querySelectorAll<HTMLElement>(focusableSelector)).filter((el) => !el.hasAttribute("disabled")) : [];
+    const focusables = getFocusable();
+    if (focusables.length > 0) focusables[0].focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (importStep === "import") closeImport();
+        else setConfirmReplaceOpen(false);
+        return;
+      }
+      if (e.key !== "Tab" || !dialog) return;
+      const list = getFocusable();
+      if (list.length === 0) return;
+      const first = list[0];
+      const last = list[list.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = prevOverflow;
+      if (importStep === "import") importerButtonRef.current?.focus();
+    };
+  }, [importStep, confirmReplaceOpen]);
 
   const normalizedQuery = query.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr");
   const filteredStudents = useMemo(() => {
@@ -215,22 +265,44 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
         <p className="muted mt-1 text-sm">
           {EVAL.code} · {EVAL.course} · {EVAL.evaluation}
         </p>
-        <div className="mt-3 flex items-center justify-between gap-3">
+        <div className="mt-3 flex items-center justify-between gap-2 md:gap-4">
           <button
             type="button"
             onClick={toggleSearch}
             aria-label="Rechercher un étudiant"
             aria-expanded={searchOpen}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--brand)] hover:bg-[var(--brand)]/10"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--brand)] hover:bg-[var(--brand)]/10 md:hidden"
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="11" cy="11" r="7" />
               <line x1="21" y1="21" x2="16.65" y2="16.65" />
             </svg>
           </button>
+          <div className={`${searchOpen ? "flex" : "hidden"} md:flex min-w-[240px] max-w-[420px] flex-1 items-center gap-2`}>
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Nom ou matricule"
+              aria-label="Rechercher un étudiant par matricule, nom ou prénom"
+              className="lg-input"
+              autoFocus={searchOpen}
+            />
+            {searchOpen && (
+              <button
+                type="button"
+                onClick={() => { setSearchOpen(false); setQuery(""); }}
+                aria-label="Fermer la recherche"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--brand)] hover:bg-[var(--brand)]/10 md:hidden"
+              >
+                ×
+              </button>
+            )}
+          </div>
           <button
             type="button"
             onClick={openImport}
+            ref={importerButtonRef}
             aria-label="Importer des notes"
             className="flex min-h-[44px] shrink-0 items-center justify-center"
           >
@@ -250,35 +322,14 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
         <>
           <div className="page-scroll min-h-0 flex-1 px-4 py-4 sm:px-6">
             <div className="mx-auto w-full max-w-[1200px]">
-              {searchOpen && (
-                <div className="mb-3">
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                      placeholder="Nom ou matricule"
-                      aria-label="Rechercher un étudiant par matricule, nom ou prénom"
-                      className="lg-input"
-                      autoFocus
-                    />
-                    <button
-                      type="button"
-                      onClick={() => { setSearchOpen(false); setQuery(""); }}
-                      aria-label="Fermer la recherche"
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--brand)] hover:bg-[var(--brand)]/10"
-                    >
-                      ×
-                    </button>
-                  </div>
-                </div>
-              )}
 
               <TableScroller
-                cols={["76px", "calc((100% - 148px) / 2)", "calc((100% - 148px) / 2)", "72px"]}
+                cols={isMd
+                  ? ["13ch", "calc((100% - 13ch - 120px) / 2)", "calc((100% - 13ch - 120px) / 2)", "120px"]
+                  : ["13ch", "calc((100% - 13ch - 72px) / 2)", "calc((100% - 13ch - 72px) / 2)", "72px"]}
                 ariaLabel="Feuille de notes"
                 tableClassName="notes-table note-sheet"
-                className="border-y border-[var(--border)] -mx-4 sm:-mx-6 !w-[calc(100%+2rem)] sm:!w-[calc(100%+3rem)]"
+                className="border-y border-[var(--border)] -mx-4 sm:-mx-6 md:mx-0 !w-[calc(100%+2rem)] sm:!w-[calc(100%+3rem)] md:!w-full"
                 head={
                   <tr>
                     <th scope="col">Matricule</th>
@@ -306,7 +357,7 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
                   const imported = importedNumbers.has(student.number);
                   return (
                     <tr key={student.number} style={{ height: 52 }}>
-                      <td className="text-center text-xs" style={{ whiteSpace: "normal", overflowWrap: "break-word", wordBreak: "break-all", hyphens: "none" }}>{student.number}</td>
+                      <td className="text-center text-xs" style={{ whiteSpace: "nowrap", minWidth: "13ch" }}>{student.number}</td>
                       <td className="col-module" style={{ whiteSpace: "normal", hyphens: "auto", overflowWrap: "break-word", wordBreak: "normal" }}>{student.lastName}</td>
                       <td className="col-module" style={{ whiteSpace: "normal", hyphens: "auto", overflowWrap: "break-word", wordBreak: "normal" }}>{student.firstName}</td>
                       <td className="text-center">
@@ -319,7 +370,7 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
                           onChange={(e) =>
                             setGrades((g) => ({ ...g, [student.number]: e.target.value }))
                           }
-                          className={`w-16 rounded border ${borderClass} px-2 py-1 text-center text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand)] disabled:bg-[#f0f4f8] ${imported ? "bg-[#dbeafe] text-[#1c3552]" : ""}`}
+                          className={`w-full h-10 rounded border ${borderClass} px-2 py-1 text-center text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand)] disabled:bg-[#f0f4f8] ${imported ? "bg-[#dbeafe] text-[#1c3552]" : ""}`}
                           aria-label={`Note de ${student.lastName} ${student.firstName}`}
                         />
                       </td>
@@ -333,7 +384,7 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
           <div className="border-t border-[var(--border)] bg-white px-4 py-3 sm:px-6">
             <div className="mx-auto w-full max-w-[1200px]">
               {importedMessage && (
-                <div className="mb-3 flex items-start gap-3 rounded-lg bg-[#1e293b] px-4 py-3 text-white shadow">
+                <div className="mb-3 flex w-full max-w-[520px] items-start gap-3 rounded-lg bg-[#1e293b] px-4 py-3 text-white shadow">
                   <span className="mt-0.5 text-green-400">✓</span>
                   <div className="text-sm">
                     <p className="font-bold">{importedMessage.split(".")[0]}.</p>
@@ -369,11 +420,11 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
                       )}
                     </div>
                   )}
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-3 md:flex md:justify-end md:gap-3">
                     <button
                       type="button"
                       onClick={handleSave}
-                      className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-white px-3 text-sm font-semibold text-[#1c3552] hover:bg-[#f0f4f8]"
+                      className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-white px-3 text-sm font-semibold text-[#1c3552] hover:bg-[#f0f4f8] md:w-auto md:min-w-[160px]"
                     >
                       Enregistrer
                     </button>
@@ -381,7 +432,7 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
                       type="button"
                       onClick={() => setModalOpen(true)}
                       disabled={missing.length > 0 || invalid.length > 0}
-                      className="min-h-11 w-full rounded-lg bg-[#1c3552] px-3 text-sm font-semibold text-white hover:bg-[#162a40] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="min-h-11 w-full rounded-lg bg-[#1c3552] px-3 text-sm font-semibold text-white hover:bg-[#162a40] disabled:cursor-not-allowed disabled:opacity-50 md:w-auto md:min-w-[160px]"
                     >
                       Transmettre
                     </button>
@@ -395,7 +446,7 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
 
       {importStep === "preview" && preview && (
         <div className="page-scroll min-h-0 flex-1 px-4 py-4 sm:px-6">
-          <div className="mx-auto w-full max-w-[520px]">
+          <div className="mx-auto w-full max-w-[var(--content-max)]">
             <button
               type="button"
               onClick={closeImport}
@@ -406,7 +457,7 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
             <h2 className="text-lg font-bold text-[#1c3552]">Aperçu avant import</h2>
             <p className="mt-1 text-sm text-[#68798b]">{preview.fileName} · {preview.totalLines} lignes lues</p>
 
-            <div className="mt-4 space-y-3">
+            <div className="mt-4 grid gap-3 lg:grid-cols-3">
               <div className="flex items-start gap-3">
                 <span className="mt-1 h-3 w-3 shrink-0 rounded-full bg-green-500" />
                 <div>
@@ -432,30 +483,40 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
             {preview.rejected.length > 0 && (
               <div className="mt-4">
                 <p className="text-xs font-bold uppercase text-[#68798b]">Lignes refusées</p>
-                <ul className="mt-2 space-y-3">
-                  {preview.rejected.map((r, i) => (
-                    <li key={i}>
-                      <p className="text-sm font-semibold text-[#26313d]">Ligne {r.line} · {r.matricule}</p>
-                      <p className="text-sm text-red-600">{r.reason}</p>
-                    </li>
-                  ))}
-                </ul>
+                <table className="data-table mt-2 w-full">
+                  <thead>
+                    <tr>
+                      <th>Ligne</th>
+                      <th>Matricule</th>
+                      <th>Motif</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {preview.rejected.map((r, i) => (
+                      <tr key={i}>
+                        <td>{r.line}</td>
+                        <td style={{ whiteSpace: "nowrap" }}>{r.matricule}</td>
+                        <td>{r.reason}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
 
-            <div className="mt-6 space-y-3">
+            <div className="mt-6 flex flex-col gap-3 md:flex-row">
               <button
                 type="button"
                 onClick={applyImport}
                 disabled={preview.ready.length === 0}
-                className="min-h-11 w-full rounded-lg bg-[#1c3552] px-3 text-sm font-semibold text-white hover:bg-[#162a40] disabled:cursor-not-allowed disabled:opacity-50"
+                className="min-h-11 w-full rounded-lg bg-[#1c3552] px-3 text-sm font-semibold text-white hover:bg-[#162a40] disabled:cursor-not-allowed disabled:opacity-50 md:w-auto"
               >
                 Remplir la feuille avec les {preview.ready.length} note{preview.ready.length > 1 ? "s" : ""}
               </button>
               <button
                 type="button"
                 onClick={() => { setSelectedFile(null); setPreview(null); setImportStep("import"); }}
-                className="min-h-11 w-full rounded-lg border border-[var(--brand)] bg-white px-3 text-sm font-semibold text-[var(--brand)] hover:bg-[var(--brand)]/5"
+                className="min-h-11 w-full rounded-lg border border-[var(--brand)] bg-white px-3 text-sm font-semibold text-[var(--brand)] hover:bg-[var(--brand)]/5 md:w-auto"
               >
                 Choisir un autre fichier
               </button>
@@ -466,7 +527,7 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
 
       {importStep === "rejected" && preview && (
         <div className="page-scroll min-h-0 flex-1 px-4 py-4 sm:px-6">
-          <div className="mx-auto w-full max-w-[520px]">
+          <div className="mx-auto w-full max-w-[var(--content-max)]">
             <button
               type="button"
               onClick={closeImport}
@@ -477,23 +538,32 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
             <h2 className="text-lg font-bold text-[#1c3552]">Fichier non accepté</h2>
             <p className="mt-1 text-sm text-[#68798b]">{preview.fileName}</p>
 
-            <div className="mt-4 flex justify-center">
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-2xl text-red-600">!</span>
+            <div className="mt-4 flex items-start gap-3">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-100 text-2xl text-red-600">!</span>
+              <div>
+                {preview.codeFeuille && preview.codeFeuille !== codeFeuille ? (
+                  <>
+                    <p className="text-sm font-bold text-[#26313d]">Ce fichier est celui d'une autre feuille.</p>
+                    <p className="mt-1 text-sm text-[#68798b]">Il porte le code {preview.codeFeuille}. Cette feuille est {codeFeuille}.</p>
+                  </>
+                ) : (
+                  <p className="text-sm font-bold text-[#26313d]">{preview.fileError}</p>
+                )}
+              </div>
             </div>
-            <p className="mt-3 text-center text-sm font-bold text-[#26313d]">{preview.fileError}</p>
 
-            <div className="mt-6 space-y-3">
+            <div className="mt-6 flex flex-col gap-3 md:flex-row">
               <button
                 type="button"
                 onClick={downloadTemplate}
-                className="min-h-11 w-full rounded-lg bg-[#1c3552] px-3 text-sm font-semibold text-white hover:bg-[#162a40]"
+                className="min-h-11 w-full rounded-lg bg-[#1c3552] px-3 text-sm font-semibold text-white hover:bg-[#162a40] md:w-auto"
               >
                 Télécharger le bon modèle
               </button>
               <button
                 type="button"
                 onClick={() => { setSelectedFile(null); setPreview(null); setImportStep("import"); }}
-                className="min-h-11 w-full rounded-lg border border-[var(--brand)] bg-white px-3 text-sm font-semibold text-[var(--brand)] hover:bg-[var(--brand)]/5"
+                className="min-h-11 w-full rounded-lg border border-[var(--brand)] bg-white px-3 text-sm font-semibold text-[var(--brand)] hover:bg-[var(--brand)]/5 md:w-auto"
               >
                 Choisir un autre fichier
               </button>
@@ -510,8 +580,8 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
 
       {/* Import modal */}
       {importStep === "import" && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 px-0 sm:items-center sm:px-4">
-          <div className="w-full rounded-t-2xl bg-white p-5 shadow-lg sm:max-w-[520px] sm:rounded-2xl">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 px-0 md:items-center md:px-6" role="dialog" aria-modal="true">
+          <div ref={importDialogRef} className="w-full max-w-[430px] max-h-[90dvh] overflow-y-auto rounded-t-2xl bg-white p-5 shadow-lg md:max-w-[520px] md:rounded-2xl">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-lg font-bold text-[#1c3552]">Importer des notes</h2>
@@ -521,9 +591,12 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
                 type="button"
                 onClick={closeImport}
                 aria-label="Fermer"
-                className="flex h-9 w-9 items-center justify-center rounded-md text-[#68798b] hover:bg-[#f0f4f8]"
+                className="flex h-11 w-11 items-center justify-center rounded-md text-[#68798b] hover:bg-[#f0f4f8]"
               >
-                ×
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
               </button>
             </div>
 
@@ -538,7 +611,11 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
                     onClick={downloadTemplate}
                     className="mt-2 inline-flex items-center gap-2 rounded-lg border border-[var(--brand)] bg-white px-3 py-2 text-sm font-semibold text-[var(--brand)] hover:bg-[var(--brand)]/5"
                   >
-                    ⬇ Télécharger le modèle (.csv)
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <line x1="12" y1="5" x2="12" y2="19" />
+                      <polyline points="19 12 12 19 5 12" />
+                    </svg>
+                    Télécharger le modèle (.csv)
                   </button>
                 </div>
               </div>
@@ -554,7 +631,11 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
                       onClick={() => fileInputRef.current?.click()}
                       className="mt-2 inline-flex items-center gap-2 rounded-lg border border-[var(--brand)] bg-white px-3 py-2 text-sm font-semibold text-[var(--brand)] hover:bg-[var(--brand)]/5"
                     >
-                      ⬆ Importer le fichier rempli
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <line x1="12" y1="19" x2="12" y2="5" />
+                        <polyline points="5 12 12 5 19 12" />
+                      </svg>
+                      Importer le fichier rempli
                     </button>
                   )}
                   <input
@@ -663,24 +744,24 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
 
       {/* Replace confirmation modal */}
       {confirmReplaceOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-sm rounded-lg bg-white p-5 shadow-lg">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-5 md:px-6" role="dialog" aria-modal="true">
+          <div ref={confirmDialogRef} className="w-full max-w-[430px] rounded-lg bg-white p-5 shadow-lg md:max-w-[520px]">
             <h2 className="text-lg font-bold text-[#1c3552]">Remplacer les notes saisies ?</h2>
             <p className="mt-3 text-sm text-[#26313d]">
               {affectedExisting.length} note{affectedExisting.length > 1 ? "s" : ""} déjà saisie{affectedExisting.length > 1 ? "s" : ""} dans cette feuille sera{affectedExisting.length > 1 ? "ont" : ""} remplacée{affectedExisting.length > 1 ? "s" : ""} par celles du fichier : {affectedExisting.map((s) => `${s.lastName} ${s.firstName}`).join(" et ")}.
             </p>
-            <div className="mt-4 grid grid-cols-2 gap-3">
+            <div className="mt-4 flex flex-col gap-3 md:flex-row md:justify-end">
               <button
                 type="button"
                 onClick={() => setConfirmReplaceOpen(false)}
-                className="min-h-11 rounded-lg border border-[var(--border)] bg-white px-3 text-sm font-semibold text-[#1c3552]"
+                className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-white px-3 text-sm font-semibold text-[#1c3552] md:w-auto"
               >
                 Annuler
               </button>
               <button
                 type="button"
                 onClick={doApplyImport}
-                className="min-h-11 rounded-lg bg-[#1c3552] px-3 text-sm font-semibold text-white"
+                className="min-h-11 w-full rounded-lg bg-[#1c3552] px-3 text-sm font-semibold text-white md:w-auto"
               >
                 Remplacer
               </button>
