@@ -210,41 +210,38 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
   return (
     <>
       <header className="page-head border-b border-[var(--border)] bg-white px-4 py-3 sm:px-6">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="eyebrow">Espace enseignant</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={toggleSearch}
-              aria-label="Rechercher un étudiant"
-              aria-expanded={searchOpen}
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md ${searchOpen ? "bg-[var(--brand)] text-white" : "text-[var(--brand)] hover:bg-[var(--brand)]/10"}`}
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              onClick={openImport}
-              aria-label="Actions de la feuille de notes"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--brand)] hover:bg-[var(--brand)]/10"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <circle cx="12" cy="5" r="1.8" />
-                <circle cx="12" cy="12" r="1.8" />
-                <circle cx="12" cy="19" r="1.8" />
-              </svg>
-            </button>
-          </div>
-        </div>
-        <h1 className="page-title mt-1 text-xl font-bold">Aperçu d’une feuille de notes</h1>
+        <h1 className="page-title text-xl font-bold">Aperçu d’une feuille de notes</h1>
         <p className="muted mt-1 text-sm">
           {EVAL.code} · {EVAL.course} · {EVAL.evaluation}
         </p>
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={toggleSearch}
+            aria-label="Rechercher un étudiant"
+            aria-expanded={searchOpen}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--brand)] hover:bg-[var(--brand)]/10"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onClick={openImport}
+            aria-label="Importer des notes"
+            className="flex min-h-[44px] shrink-0 items-center justify-center"
+          >
+            <span className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#e8f1fd] px-3 text-[13px] font-semibold text-[#1c3552] hover:bg-[#dbe8fb]">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <line x1="12" y1="19" x2="12" y2="5" />
+                <polyline points="5 12 12 5 19 12" />
+              </svg>
+              Importer
+            </span>
+          </button>
+        </div>
       </header>
 
       {importStep === "closed" && (
