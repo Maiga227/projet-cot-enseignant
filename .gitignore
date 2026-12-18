@@ -27,3 +27,6 @@ captures/
 !capture preuves/images/*.png
 !capture preuves/*.png
 !capture preuves/grand écran/*.png
+
+# Base locale Prisma (artefact)
+prisma/prisma/
