@@ -46,20 +46,22 @@ export function EnTete({ statut, ouvertureLe, clotureLe, maintenant, titre }: Pr
         )}
       </div>
 
-      <p className="mt-0.5 text-[0.8125rem] leading-snug text-[#4B5563]">
-        Classement des vœux par ordre de préférence
-      </p>
+      <div className="mt-0.5 flex flex-col md:flex-row md:flex-wrap md:items-center md:gap-x-4">
+        <p className="text-[0.8125rem] leading-snug text-[#4B5563]">
+          Classement des vœux par ordre de préférence
+        </p>
 
-      <p className="mt-1 flex items-center gap-1 text-[0.75rem] leading-tight text-[#4B5563]">
-        <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true" className="shrink-0">
-          <rect x="3" y="4.5" width="14" height="13" rx="2" />
-          <path d="M3 8.5h14M7 2.5v4M13 2.5v4" />
-        </svg>
-        <span className="whitespace-nowrap">{formatPeriode(ouvertureLe, clotureLe)}</span>
-        <span className="whitespace-nowrap" style={{ color: reste.couleur }}>
-          · {reste.texte}
-        </span>
-      </p>
+        <p className="mt-1 flex items-center gap-1 text-[0.75rem] leading-tight text-[#4B5563] md:mt-0">
+          <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true" className="shrink-0">
+            <rect x="3" y="4.5" width="14" height="13" rx="2" />
+            <path d="M3 8.5h14M7 2.5v4M13 2.5v4" />
+          </svg>
+          <span className="whitespace-nowrap">{formatPeriode(ouvertureLe, clotureLe)}</span>
+          <span className="whitespace-nowrap" style={{ color: reste.couleur }}>
+            · {reste.texte}
+          </span>
+        </p>
+      </div>
     </header>
   );
 }

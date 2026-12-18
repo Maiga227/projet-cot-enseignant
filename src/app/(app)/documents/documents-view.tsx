@@ -167,7 +167,7 @@ export function DocumentsView({
         </p>
       </div>
 
-      <section className="docs-sec mt-1 flex min-h-0 flex-1 flex-col overflow-hidden px-4">
+      <section className="docs-sec mt-1 flex min-h-0 flex-1 flex-col overflow-hidden">
         <TableScroller
           cols={["42%", "0px", "16%", "18%", "24%"]}
           tableClassName="notes-table docs-table"
@@ -213,8 +213,10 @@ export function DocumentsView({
                 </span>
               </td>
               <td style={{ verticalAlign: "middle" }}>
-                <span className="doc-date block">{r.dateShort}</span>
-                <span className="doc-legend block">{r.dateLegend}</span>
+                <span className="doc-when block">
+                  <span className="doc-legend">{r.dateLegend}</span>{" "}
+                  <span className="doc-date">{r.dateShort}</span>
+                </span>
               </td>
               <td style={{ verticalAlign: "middle" }}>
                 {r.canDownload ? (

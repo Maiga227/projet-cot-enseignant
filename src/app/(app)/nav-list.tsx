@@ -62,19 +62,7 @@ export function NavList({
           >
             {brand.appName}
           </p>
-          <p
-            className="text-[13px] leading-tight text-white/85"
-            style={{
-              whiteSpace: "normal",
-              overflowWrap: "anywhere",
-              display: "-webkit-box",
-              WebkitBoxOrient: "vertical",
-              WebkitLineClamp: 2,
-              lineClamp: 2,
-            }}
-          >
-            {brand.schoolName}
-          </p>
+          <p className="drawer-brand-school text-[13px] leading-tight text-white/85">{brand.schoolName}</p>
         </div>
         <div className="flex items-center justify-end">
           {onClose && (

@@ -1,0 +1,300 @@
+{
+  "checks": [
+    {
+      "name": "A voit la matière vide",
+      "ok": true
+    },
+    {
+      "name": "A libellé Cours magistral",
+      "ok": true
+    },
+    {
+      "name": "A a créé ses dossiers",
+      "ok": true
+    },
+    {
+      "name": "B ouvre la même matière",
+      "ok": true
+    },
+    {
+      "name": "B voit Cours",
+      "ok": true
+    },
+    {
+      "name": "B libellé Chargé de TD",
+      "ok": true
+    },
+    {
+      "name": "Menu dossier d'un autre : Ouvrir seulement",
+      "ok": true,
+      "detail": [
+        "Ouvrir"
+      ]
+    },
+    {
+      "name": "B ne renomme pas le dossier de A (403)",
+      "ok": true,
+      "detail": 403
+    },
+    {
+      "name": "B ne supprime pas le dossier de A (403)",
+      "ok": true,
+      "detail": 403
+    },
+    {
+      "name": "B ne renomme pas le fichier de A (403)",
+      "ok": true,
+      "detail": 403
+    },
+    {
+      "name": "B ne supprime pas le fichier de A (403)",
+      "ok": true,
+      "detail": 403
+    },
+    {
+      "name": "B voit tous les ajouts de A",
+      "ok": true
+    },
+    {
+      "name": "B télécharge le fichier de A (200)",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "name": "Téléchargement conserve le nom",
+      "ok": true,
+      "detail": "attachment; filename=\"Enonce de la serie 1.pdf\"; filename*=UTF-8''%C3%89nonc%C3%A9%20de%20la%20s%C3%A9rie%201.pdf"
+    },
+    {
+      "name": "Contenu téléchargé identique",
+      "ok": true
+    },
+    {
+      "name": "C ouvre la même matière",
+      "ok": true
+    },
+    {
+      "name": "C a une seule matière",
+      "ok": true,
+      "detail": "U-Connect\n\nUniversité Abdou Moumouni\n\nOS\nSupport de cours\n\nEspace enseignant · 1 matière\n\nMAT-301-4\nAlgèbre linéaire\nChargé de TP\n\nU-Connect · Espace professionnel enseignant"
+    },
+    {
+      "name": "C libellé Chargé de TP",
+      "ok": true
+    },
+    {
+      "name": "C voit tout le contenu",
+      "ok": true
+    },
+    {
+      "name": "C voit le fichier de B",
+      "ok": true
+    },
+    {
+      "name": "C a ajouté où il voulait",
+      "ok": true
+    },
+    {
+      "name": "Plus de 4 dossiers à la racine",
+      "ok": true,
+      "detail": [
+        "Annales",
+        "Cours",
+        "Examens",
+        "Projets",
+        "Séries",
+        "TD - Groupe A",
+        "TP - Groupe 1"
+      ]
+    },
+    {
+      "name": "A voit les ajouts de B et C",
+      "ok": true,
+      "detail": [
+        "Annales",
+        "Cours",
+        "Examens",
+        "Projets",
+        "Séries",
+        "TD - Groupe A",
+        "TP - Groupe 1"
+      ]
+    },
+    {
+      "name": "Menu dossier de B : Ouvrir seulement",
+      "ok": true,
+      "detail": [
+        "Ouvrir"
+      ]
+    },
+    {
+      "name": "A ne renomme pas le dossier de B (403)",
+      "ok": true,
+      "detail": 403
+    },
+    {
+      "name": "A ne supprime pas le dossier de B (403)",
+      "ok": true,
+      "detail": 403
+    },
+    {
+      "name": "Retour depuis un dossier vers la racine",
+      "ok": true
+    },
+    {
+      "name": "Message exact de suppression bloquée",
+      "ok": true,
+      "detail": "Suppression impossible\n\nCe dossier contient des éléments ajoutés par d'autres enseignants.\n\nFermer"
+    },
+    {
+      "name": "API refuse la suppression bloquée (409)",
+      "ok": true,
+      "detail": {
+        "status": 409,
+        "data": {
+          "type": "about:blank",
+          "title": "Suppression impossible",
+          "status": 409,
+          "code": "SUPPRESSION_IMPOSSIBLE",
+          "detail": "Ce dossier contient des éléments ajoutés par d'autres enseignants.",
+          "traceId": "dabd5ef5-3c49-4abc-82a9-9ab48a607664"
+        },
+        "headers": {
+          "cache-control": "no-store",
+          "connection": "keep-alive",
+          "content-encoding": "gzip",
+          "content-type": "application/problem+json",
+          "date": "Thu, 17 Dec 2026 09:08:23 GMT",
+          "keep-alive": "timeout=5",
+          "transfer-encoding": "chunked",
+          "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding"
+        }
+      }
+    },
+    {
+      "name": "A ne modifie pas le fichier de C (403)",
+      "ok": true,
+      "detail": {
+        "patchC": 403,
+        "delC": 403
+      }
+    },
+    {
+      "name": "Menu fichier d'un autre : Télécharger seulement",
+      "ok": true,
+      "detail": [
+        "Télécharger"
+      ]
+    },
+    {
+      "name": "A télécharge le fichier de C",
+      "ok": true
+    },
+    {
+      "name": "A renomme son dossier",
+      "ok": true
+    },
+    {
+      "name": "Confirmation avec nombre d'éléments",
+      "ok": true,
+      "detail": "Supprimer « Temporaire » ?\n\nLe dossier et 1 élément seront supprimés pour tous.\n\nSupprimer\nAnnuler"
+    },
+    {
+      "name": "Suppression effective du dossier",
+      "ok": true
+    },
+    {
+      "name": "Suppression concurrente par API",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "name": "Message élément déjà supprimé",
+      "ok": true,
+      "detail": "Élément introuvable\n\nCet élément a déjà été supprimé. La liste a été mise à jour.\n\nFermer"
+    },
+    {
+      "name": "Erreur doublon dossier exacte",
+      "ok": true,
+      "detail": "Créer un dossier\n\nMATIÈRE\n\nAlgèbre linéaire — MAT-301-4\n\nVISIBLE PAR\n\nTous les étudiants de la matière\n\nNom du dossier\n\nUn dossier « Annales » existe déjà ici.\n\nCréer le dossier\nAnnuler"
+    },
+    {
+      "name": "API refuse nom vide (422)",
+      "ok": true,
+      "detail": 422
+    },
+    {
+      "name": "API refuse caractère interdit (422)",
+      "ok": true,
+      "detail": 422
+    },
+    {
+      "name": "API refuse plus de 60 caractères (422)",
+      "ok": true,
+      "detail": 422
+    },
+    {
+      "name": "API refuse doublon sans tenir compte de la casse (409)",
+      "ok": true,
+      "detail": {
+        "status": 409,
+        "data": {
+          "type": "about:blank",
+          "title": "Doublon",
+          "status": 409,
+          "code": "DOUBLON",
+          "detail": "Un dossier « ANNALES » existe déjà ici.",
+          "traceId": "27382097-f79c-4703-8bef-e761d9c9a1d9"
+        },
+        "headers": {
+          "cache-control": "no-store",
+          "connection": "keep-alive",
+          "content-encoding": "gzip",
+          "content-type": "application/problem+json",
+          "date": "Thu, 17 Dec 2026 09:08:31 GMT",
+          "keep-alive": "timeout=5",
+          "transfer-encoding": "chunked",
+          "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding"
+        }
+      }
+    },
+    {
+      "name": "Menu dossier accessible au clavier",
+      "ok": true,
+      "detail": [
+        "Ouvrir",
+        "Renommer",
+        "Supprimer"
+      ]
+    },
+    {
+      "name": "Appui long ouvre le menu",
+      "ok": true
+    },
+    {
+      "name": "Enseignant non affecté : page 404",
+      "ok": true,
+      "detail": 404
+    },
+    {
+      "name": "Enseignant non affecté : API 404",
+      "ok": true,
+      "detail": 404
+    },
+    {
+      "name": "Dossier inexistant : message clair",
+      "ok": true,
+      "detail": "U-Connect\n\nUniversité Abdou Moumouni\n\nMG\n‹ Mes matières\nSupport de cours\n\nEspace enseignant\n\nCe dossier n'existe plus. Vous êtes revenu à la racine de la matière.\n\nMAT-301-4\n\nAlgèbre linéaire\nCours magistral\nAnnales\nCours\nExamens\nProjets étudiants\nSéries\nTD - Groupe A\nTP - Groupe 1\n\nAppui long sur un dossier pour voir les actions.\n\nU-Connect · Espace professionnel enseignant"
+    },
+    {
+      "name": "Aucun débordement horizontal à 320",
+      "ok": true,
+      "detail": {
+        "sw": 320,
+        "iw": 320,
+        "body": 320
+      }
+    }
+  ],
+  "failed": 0
+}

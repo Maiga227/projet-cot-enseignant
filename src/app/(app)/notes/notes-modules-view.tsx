@@ -19,7 +19,7 @@ const METRIC_LABEL: Record<StatsMetric, string> = {
 // Mobile : Code + Matière dans une seule colonne (col-matiere masquée).
 // Tablette et ordinateur : colonnes séparées (largeurs dans globals.css,
 // clés notes-cols).
-const COLS = ["27%", "0px", "9%", "9%", "10%", "10%", "10%", "12%", "0px", "13%"];
+const COLS = ["25%", "0px", "9%", "9%", "9%", "9%", "8%", "12%", "0px", "19%"];
 
 function note(value: number | null, digits: number, published: boolean): string {
   if (value === null) return published ? "—" : "…";
@@ -45,7 +45,7 @@ function decisionAffiche(d: DecisionModule): { sigle: string; color: string; ari
   if (d === "VRAT") return { sigle: "VRAT", color: "#0E7490", aria: "Validé en session de rattrapage" };
   if (d === "VC") return { sigle: "VC", color: "#166534", aria: "Validé par compensation" };
   if (d === "NV") return { sigle: "NV", color: "#B91C1C", aria: "Non validé" };
-  if (d === "DEF") return { sigle: "DEF", color: "#7F1D1D", aria: "Défaillant" };
+  if (d === "DEF") return { sigle: "Absent", color: "#7F1D1D", aria: "Absent — rattrapage obligatoire" };
   return { sigle: "…", color: "#5F7083", aria: "En attente" };
 }
 
@@ -110,7 +110,7 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
       : []),
     { sigle: "NV", libelle: "non validé", color: "#B91C1C" },
     ...(regles.statutDefaillantActif
-      ? [{ sigle: "DEF", libelle: "défaillant", color: "#7F1D1D" }]
+      ? [{ sigle: "Absent", libelle: "rattrapage obligatoire", color: "#7F1D1D" }]
       : []),
   ];
 
@@ -281,10 +281,8 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
               {estOuvert ? "▾" : "›"}
             </button>
           ) : null;
-          const motifDef = n.motifDefaillant;
           const defBloc = n.decision === "DEF" ? (
             <span className="mod-def-bloc block text-[0.625rem] leading-tight">
-              {motifDef ? <span className="mod-def-motif block">{motifDef}</span> : null}
               {n.consigneDefaillant ? (
                 <span className="mod-def-consigne block">{n.consigneDefaillant}</span>
               ) : null}
@@ -297,25 +295,9 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
             const published = ligne.published;
             const clickable = (metric: StatsMetric) =>
               !published || (metric === "cc" ? ligne.cc !== null : metric === "tp" ? ligne.tp !== null : metric === "value" ? ligne.value !== null : metric === "retake" ? ligne.retake !== null : ligne.final !== null);
-            const openModule = () => {
-              if (clickable("final")) openPopover(ligne.courseCode, "final");
-            };
-            const onModuleKey = (e: ReactKeyboardEvent<HTMLTableCellElement>) => {
-              if (clickable("final") && (e.key === "Enter" || e.key === " ")) {
-                e.preventDefault();
-                openPopover(ligne.courseCode, "final");
-              }
-            };
-            const cellModule = clickable("final") ? cellClass : "";
             return (
               <tr key={m.code}>
-                <td
-                  className={`col-module col-code ${cellModule}`}
-                  onClick={openModule}
-                  role={clickable("final") ? "button" : undefined}
-                  tabIndex={clickable("final") ? 0 : undefined}
-                  onKeyDown={onModuleKey}
-                >
+                <td className="col-module col-code">
                   <span className="block text-[0.6875rem] font-bold leading-tight text-[#16202b]">
                     {m.codeAffiche}
                   </span>
@@ -323,13 +305,7 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
                     {titreCoupe(ligne.courseTitle)}
                   </span>
                 </td>
-                <td
-                  className={`col-module col-matiere ${cellModule}`}
-                  onClick={openModule}
-                  role={clickable("final") ? "button" : undefined}
-                  tabIndex={clickable("final") ? 0 : undefined}
-                  onKeyDown={onModuleKey}
-                >
+                <td className="col-module col-matiere">
                   <span className="course-title block leading-snug text-[#26313d]">{titreCoupe(ligne.courseTitle)}</span>
                 </td>
                 {cellulesNotes({
@@ -359,8 +335,15 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
             if (!vals.length || !publie) return null;
             return Math.round((vals.reduce((s, v) => s + v, 0) / vals.length) * 100) / 100;
           };
-          const clickableModule = (metric: StatsMetric) =>
-            metric === "final" ? n.finale !== null : false;
+          const clickableModule = (metric: StatsMetric) => {
+            if (!publie) return true;
+            if (metric === "final") return n.finale !== null;
+            if (metric === "cc") return moyenne("cc") !== null;
+            if (metric === "tp") return moyenne("tp") !== null;
+            if (metric === "value") return moyenne("value") !== null;
+            if (metric === "retake") return moyenne("retake") !== null;
+            return false;
+          };
           return [
             <tr key={m.code}>
               <td className="col-module col-code">
@@ -377,12 +360,7 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
                 </span>
               </td>
               <td className="col-module col-matiere">
-                <span className="mod-head">
-                  <span className="mod-head-txt">
-                    <span className="course-title block leading-snug text-[#26313d]">{titre}</span>
-                  </span>
-                  {chevron}
-                </span>
+                <span className="course-title block leading-snug text-[#26313d]">{titre}</span>
               </td>
               {cellulesNotes({
                 cc: moyenne("cc"),
@@ -435,7 +413,6 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
                         <Sigle d={det?.decision ?? "..."} />
                         {l.statutDefaillance === "DEFAILLANT" ? (
                           <span className="mod-def-bloc block text-[0.625rem] leading-tight">
-                            {l.motifDefaillance ? <span className="mod-def-motif block">{l.motifDefaillance}</span> : null}
                             <span className="mod-def-consigne block">Rattrapage obligatoire</span>
                           </span>
                         ) : null}

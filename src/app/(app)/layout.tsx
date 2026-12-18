@@ -3,7 +3,6 @@ import { requireStudent } from "@/lib/session";
 import { getUnreadCount } from "@/lib/notifications";
 import { NavDrawer } from "./nav-drawer";
 import { NavList } from "./nav-list";
-import { BrandLogo } from "@/components/brand-logo";
 import { BrandProvider } from "@/components/brand-provider";
 import { getBrand } from "@/lib/brand";
 import { vocabulaire } from "@/lib/vocabulaire";
@@ -11,6 +10,7 @@ import { structureEtudiant } from "@/lib/structure";
 import { Avatar } from "@/components/avatar";
 import { NotificationBadge } from "@/components/notification-badge";
 import { ShellScrollGuard } from "@/components/shell-scroll-guard";
+import { SidebarToggle } from "@/components/sidebar-toggle";
 import { etudiantCourant } from "@/features/choix-filiere/server/session";
 import { campagneActive } from "@/features/choix-filiere/server/repository";
 import { estConcerne, estOuverte } from "@/features/choix-filiere/domain/rules";
@@ -55,7 +55,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <BrandProvider brand={brand}>
     <div className="phone app-shell student-shell">
       <ShellScrollGuard />
-      <aside className="app-sidebar brand-head">
+      <aside id="menu-app" className="app-sidebar brand-head">
         <NavList
           program={enteteMenuLayout}
           semester="S3"
@@ -64,37 +64,25 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         />
       </aside>
       <header className="topbar brand-head">
-        <div className="topbar-trigger relative z-10 justify-self-start">
+        <div className="topbar-trigger relative z-10 flex items-center justify-self-start">
           <NavDrawer
             program={enteteMenuLayout}
             semester="S3"
             choixFiliereActif={choixFiliereActif}
           />
+          <SidebarToggle />
         </div>
 
         <div className="topbar-brand relative z-10 flex min-w-0 max-w-[min(44vw,240px)] items-center gap-2 justify-self-center text-center">
           <div className="min-w-0 leading-tight text-center">
             <p className="truncate text-[0.9375rem] font-bold">{brand.appName}</p>
-            <p
-              className="text-[0.6875rem] text-white/80"
-              title={brand.schoolName}
-              style={{
-                whiteSpace: "normal",
-                overflowWrap: "normal",
-                // Le nom complet passe sur deux lignes si la place manque
-                // (320 px) plutôt que d'être tronqué ou de décentrer le bloc.
-                display: "-webkit-box",
-                WebkitBoxOrient: "vertical",
-                WebkitLineClamp: 2,
-                lineClamp: 2,
-              }}
-            >
+            <p className="topbar-brand-school text-[0.6875rem] text-white/80" title={brand.schoolName}>
               {brand.schoolName}
             </p>
           </div>
         </div>
 
-        <div className="topbar-actions relative z-10 flex items-center justify-self-end">
+        <div className="topbar-actions relative z-10 flex items-center justify-self-end gap-2">
           <Link
             href="/notifications"
             data-bell-link=""
@@ -114,10 +102,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <NotificationBadge initialUnread={unread} />
           </Link>
 
+          <span className="hidden flex-col justify-center text-right text-xs leading-[1.25] text-white sm:flex">
+            <span className="whitespace-nowrap font-semibold">{fullName}</span>
+            <span className="whitespace-nowrap text-white/75">{student.studentNumber}</span>
+          </span>
+
           <Link
             href="/profil"
             aria-label={`Mon profil — ${fullName}`}
-            className="mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[0.6875rem] font-bold text-[var(--brand)]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[0.6875rem] font-bold text-[var(--brand)] ring-2 ring-white/30"
           >
             <Avatar
               photoUrl={student.photoUrl}

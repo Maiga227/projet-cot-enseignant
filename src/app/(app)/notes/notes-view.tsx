@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from "react";
+import type { CSSProperties } from "react";
 import { type GradeView, type CourseStats, type StatsMetric } from "@/lib/adapter";
 import { courseStatsAction } from "@/app/actions";
 import { TableScroller } from "@/components/table-scroller";
@@ -140,26 +140,10 @@ export function NotesView({
       >
         {grades.map((g) => {
           const published = g.published;
-          const moduleClickable = !published || g.final !== null;
-          const openModule = () => {
-            if (moduleClickable) openPopover(g.courseCode, "final");
-          };
-          const onModuleKey = (e: ReactKeyboardEvent<HTMLTableCellElement>) => {
-            if (moduleClickable && (e.key === "Enter" || e.key === " ")) {
-              e.preventDefault();
-              openPopover(g.courseCode, "final");
-            }
-          };
           const title = g.courseTitle.replace(/Thermodynamique/g, "Thermo\u00ADdynamique");
           return (
             <tr key={g.id}>
-              <td
-                className={`col-module col-code ${moduleClickable ? cellClass : ""}`}
-                onClick={openModule}
-                role={moduleClickable ? "button" : undefined}
-                tabIndex={moduleClickable ? 0 : undefined}
-                onKeyDown={onModuleKey}
-              >
+              <td className="col-module col-code">
                 <span className="block text-[0.6875rem] font-bold leading-tight text-[#16202b]">
                   {g.courseCode}
                 </span>
@@ -167,13 +151,7 @@ export function NotesView({
                   {title}
                 </span>
               </td>
-              <td
-                className={`col-module col-matiere ${moduleClickable ? cellClass : ""}`}
-                onClick={openModule}
-                role={moduleClickable ? "button" : undefined}
-                tabIndex={moduleClickable ? 0 : undefined}
-                onKeyDown={onModuleKey}
-              >
+              <td className="col-module col-matiere">
                 <span className="course-title block leading-snug text-[#26313d]">{title}</span>
               </td>
               <td

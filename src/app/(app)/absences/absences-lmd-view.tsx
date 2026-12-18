@@ -147,7 +147,7 @@ const MOTIFS_LMD = [
 ] as const;
 // Conséquence masquée (abs-lmd-colcons à 0 px). Tablette/ordinateur ≥ 768 px :
 // Date / Matière / Conséquence séparées (largeurs dans globals.css).
-const COLS = ["34%", "0px", "12%", "20%", "14%", "0px", "20%"];
+const COLS = ["36%", "0px", "11%", "18%", "13%", "0px", "22%"];
 
 function shortDate(iso: string): string {
   const d = new Date(iso);
@@ -602,13 +602,8 @@ export function AbsencesLmdView({
                     </span>
                   </td>
                   <td className="col-module abs-lmd-colmat abs-lmd-cell-mat" style={{ textAlign: "left" }}>
-                    <span className="abs-lmd-head">
-                      <span className="abs-lmd-head-txt">
-                        <span className="course-title block leading-snug text-[#26313d]">
-                          {a.courseTitle}
-                        </span>
-                      </span>
-                      {chevron}
+                    <span className="course-title block leading-snug text-[#26313d]">
+                      {a.courseTitle}
                     </span>
                   </td>
                   <td className="abs-lmd-col-type" style={{ textAlign: "center", verticalAlign: "middle" }}>

@@ -154,7 +154,7 @@ export function HistoriqueView({
       </div>
 
       {/* Un seul tableau des semestres antérieurs : l'intérieur seul défile. */}
-      <section className="hist-sec mt-1 flex min-h-0 flex-1 flex-col overflow-hidden px-4">
+      <section className="hist-sec mt-1 flex min-h-0 flex-1 flex-col overflow-hidden">
         <TableScroller
           cols={["36%", "0px", "20%", "0px", "20%", "24%"]}
           tableClassName="notes-table"
