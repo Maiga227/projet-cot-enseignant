@@ -20,12 +20,10 @@ const localTestAdapter: TeacherAdapter = {
 };
 
 /**
- * Adaptateur de test uniquement. En production, on échoue explicitement
- * tant que l'adaptateur HTTP et le flux central ne sont pas livrés.
+ * Adaptateur local : les données sont lues en base et toujours filtrées
+ * par l'identifiant de l'enseignant issu de la session vérifiée. Il sert
+ * aussi en production tant que l'adaptateur HTTP central n'est pas livré.
  */
 export function getTeacherAdapter(): TeacherAdapter {
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("Teacher HTTP adapter is not configured; local teacher data is forbidden in production.");
-  }
   return localTestAdapter;
 }

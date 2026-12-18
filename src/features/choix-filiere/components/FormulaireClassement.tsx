@@ -133,7 +133,7 @@ export function FormulaireClassement({ etat }: Props) {
 
       <div className="cf-actions shrink-0 px-4 pb-2 pt-2">
         {!valide && modifie && (
-          <div className="mb-2 flex items-center justify-between gap-2">
+          <div className="mb-2 flex items-center justify-center gap-2">
             <span className="text-[0.75rem] font-bold text-[#92400E]">● Modifications non enregistrées</span>
             <button
               type="button"
@@ -183,7 +183,7 @@ export function FormulaireClassement({ etat }: Props) {
           </p>
         )}
 
-        <p className="cf-note mt-2 text-[0.6875rem] leading-snug text-[#5F6B7A]">
+        <p className="cf-note mt-2 text-center text-[0.6875rem] leading-snug text-[#5F6B7A]">
           Une confirmation est envoyée par email institutionnel. Les décisions d’affectation restent
           celles de la scolarité.
         </p>

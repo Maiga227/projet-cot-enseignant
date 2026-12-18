@@ -27,20 +27,19 @@ export function TeacherAssignmentsTable({ assignments }: { assignments: Assignme
 
   return (
     <>
-      <header className="page-head border-b border-[var(--border)] bg-white px-4 py-3 sm:px-6">
-        <p className="eyebrow">Espace enseignant</p>
-        <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+      <header className="page-head border-b border-[var(--border)] bg-white px-4 py-2 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <div className="min-w-0">
-            <h1 className="page-title text-xl font-bold">Mes enseignements</h1>
-            <p className="muted mt-1 text-sm">Affectations actives attribuées à votre compte.</p>
+            <h1 className="page-title text-[1.125rem] font-bold leading-tight sm:text-[1.25rem]">Mes enseignements</h1>
+            <p className="muted text-[12px] leading-snug sm:text-[13px]">Affectations actives attribuées à votre compte.</p>
           </div>
-          <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-[#26313d]">
+          <label className="ml-auto flex items-center gap-2 text-sm font-medium text-[#26313d]">
             <span className="sr-only">Filtrer par modalité</span>
             <select
               value={modality}
               onChange={(event) => setModality(event.target.value as (typeof MODALITIES)[number])}
               aria-label="Filtrer par modalité"
-              className="min-h-11 rounded-lg border border-[var(--border)] bg-white px-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand)]"
+              className="h-9 rounded-lg border border-[var(--border)] bg-white px-2 text-[12px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand)]"
             >
               <option value="ALL">Toutes les modalités</option>
               <option value="CM">Cours magistral</option>
@@ -157,52 +156,63 @@ export function TeacherGroupStudentsTable({ assignment, students }: { assignment
   return (
     <>
       {assignment ? (
-        <header className="page-head border-b border-[var(--border)] bg-white px-4 py-3 sm:px-6">
-          <Link href="/enseignant/enseignements" className="inline-flex min-h-11 items-center text-xs font-semibold text-[var(--brand)] underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand)]">← Mes enseignements</Link>
-          <div className="mt-1 flex items-center justify-between gap-3">
-            <p className="eyebrow">Groupe pédagogique affecté</p>
-            <button
-              type="button"
-              onClick={toggleSearch}
-              aria-label={searchOpen ? "Fermer la recherche" : "Rechercher un étudiant"}
-              aria-expanded={searchOpen}
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md ${searchOpen ? "bg-[var(--brand)] text-white" : "text-[var(--brand)] hover:bg-[var(--brand)]/10"}`}
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-            </button>
+        <header className="page-head border-b border-[var(--border)] bg-white px-4 py-2 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <div className="min-w-0">
+              <Link href="/enseignant/enseignements" className="inline-flex items-center text-[12px] font-semibold leading-tight text-[var(--brand)] underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand)]">← Mes enseignements</Link>
+              <h1 className="page-title text-[1.125rem] font-bold leading-tight sm:text-[1.25rem]">{assignment.course.title}</h1>
+              <p className="muted text-[12px] leading-snug sm:text-[13px]">{assignment.course.code} · {assignment.groupCode} · {assignment.modality} · {assignment.academicYear ?? ""} / {assignment.semester ?? assignment.course?.semester ?? ""}</p>
+            </div>
+            <div className="ml-auto flex items-center gap-2">
+              <div className="hidden items-center md:flex">
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Nom ou matricule"
+                  aria-label="Rechercher un étudiant par matricule, nom ou prénom"
+                  className="lg-input !h-9 !w-[220px] !text-[13px]"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={toggleSearch}
+                aria-label={searchOpen ? "Fermer la recherche" : "Rechercher un étudiant"}
+                aria-expanded={searchOpen}
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md md:hidden ${searchOpen ? "bg-[var(--brand)] text-white" : "text-[var(--brand)] hover:bg-[var(--brand)]/10"}`}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+              </button>
+            </div>
           </div>
-          <h1 className="page-title mt-1 text-xl font-bold">{assignment.course.title}</h1>
-          <p className="muted mt-1 text-sm">{assignment.course.code} · {assignment.groupCode} · {assignment.modality} · {assignment.academicYear ?? ""} / {assignment.semester ?? assignment.course?.semester ?? ""}</p>
+          {searchOpen && (
+            <div className="mt-2 flex items-center gap-2 md:hidden">
+              <input
+                type="text"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Nom ou matricule"
+                aria-label="Rechercher un étudiant par matricule, nom ou prénom"
+                className="lg-input !h-9 !text-[13px]"
+                autoFocus
+              />
+              <button
+                type="button"
+                onClick={() => { setSearchOpen(false); setQuery(""); }}
+                aria-label="Fermer la recherche"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[var(--brand)] hover:bg-[var(--brand)]/10"
+              >
+                ×
+              </button>
+            </div>
+          )}
         </header>
       ) : (
-        <div className="page-head border-b border-[var(--border)] bg-white px-4 py-3 sm:px-6">
-          <p className="eyebrow">Groupe pédagogique affecté</p>
-        </div>
-      )}
-      {searchOpen && (
-        <div className="bg-white px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Nom ou matricule"
-              aria-label="Rechercher un étudiant par matricule, nom ou prénom"
-              className="lg-input"
-              autoFocus
-            />
-            <button
-              type="button"
-              onClick={() => { setSearchOpen(false); setQuery(""); }}
-              aria-label="Fermer la recherche"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--brand)] hover:bg-[var(--brand)]/10"
-            >
-              ×
-            </button>
-          </div>
+        <div className="page-head border-b border-[var(--border)] bg-white px-4 py-2 sm:px-6">
+          <p className="muted text-[12px]">Groupe pédagogique affecté</p>
         </div>
       )}
       <TableScroller

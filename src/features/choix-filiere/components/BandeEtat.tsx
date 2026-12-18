@@ -11,7 +11,7 @@ export function BandeEtat({ ton, children }: { ton: Ton; children: React.ReactNo
   return (
     <div
       role="status"
-      className="cf-bande flex items-start gap-2 px-4 py-2 text-[0.8125rem] leading-snug"
+      className="cf-bande flex items-start justify-center gap-2 px-4 py-2 text-center text-[0.8125rem] leading-snug"
       style={{ backgroundColor: c.fond, color: c.texte }}
     >
       {ton === "jaune" ? (

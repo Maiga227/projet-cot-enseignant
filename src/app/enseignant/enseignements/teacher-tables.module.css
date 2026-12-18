@@ -1,15 +1,19 @@
-.assignmentTable :global(col:nth-child(2)) { width: 0 !important; }
-.assignmentTable .codeColumn {
-  visibility: hidden;
-  padding-left: 0 !important;
-  padding-right: 0 !important;
+/* Colonnes masquees sur mobile : en display:none (pas de colonne a 0 px).
+   Elles reapparaissent a partir de 768 px. */
+.mobileHidden {
+  display: none !important;
 }
-.studentTable :global(col:nth-child(5)) { width: 0 !important; }
-.studentTable .levelColumn {
-  visibility: hidden;
-  padding-left: 0 !important;
-  padding-right: 0 !important;
+@media (max-width: 767px) {
+  .assignmentTable :global(col:nth-child(2)) {
+    display: none !important;
+    width: 0 !important;
+  }
+  .studentTable :global(col:nth-child(5)) {
+    display: none !important;
+    width: 0 !important;
+  }
 }
+
 .emptyCell {
   padding: 16px 10px !important;
   text-align: left !important;
@@ -24,9 +28,10 @@
   border-right: none !important;
   box-shadow: none !important;
 }
+
 .openLink {
   display: inline-flex;
-  min-height: 44px;
+  min-height: 32px;
   align-items: center;
   justify-content: center;
   border-radius: 8px;
@@ -42,156 +47,53 @@
   outline-offset: 2px;
 }
 .openLong { display: none; }
-@media (min-width: 768px) {
-  .assignmentTable :global(col:nth-child(1)) { width: 12% !important; }
-  .assignmentTable :global(col:nth-child(2)) { width: 9% !important; }
-  .assignmentTable :global(col:nth-child(3)) { width: 28% !important; }
-  .assignmentTable :global(col:nth-child(4)) { width: 16% !important; }
-  .assignmentTable :global(col:nth-child(5)) { width: 12% !important; }
-  .assignmentTable :global(col:nth-child(6)) { width: 23% !important; }
-  .assignmentTable .codeColumn {
-    visibility: visible;
-    padding-left: 2px !important;
-    padding-right: 2px !important;
-  }
-  .studentTable :global(col:nth-child(1)) { width: 16% !important; }
-  .studentTable :global(col:nth-child(2)) { width: 23% !important; }
-  .studentTable :global(col:nth-child(3)) { width: 23% !important; }
-  .studentTable :global(col:nth-child(4)) { width: 20% !important; }
-  .studentTable :global(col:nth-child(5)) { width: 18% !important; }
-  .studentTable .levelColumn {
-    visibility: visible;
-    padding-left: 10px !important;
-    padding-right: 4px !important;
-  }
-  .openShort { display: none; }
-  .openLong { display: inline; }
-}
-
-/* Separateurs verticaux, comme dans le tableau des notes de l'etudiant :
-   ligne a gauche de chaque cellule, apres les cellules texte (.col-module)
-   et avant les cellules centrees ; fond clair sous les cellules texte. */
-.assignmentTable :global(.notes-table) th,
-.assignmentTable :global(.notes-table) td,
-.studentTable :global(.notes-table) th,
-.studentTable :global(.notes-table) td {
-  box-shadow: inset 1px 0 0 var(--grid, rgba(22, 45, 75, 0.09));
-}
-.assignmentTable :global(.notes-table thead) th,
-.studentTable :global(.notes-table thead) th {
-  --grid: rgba(22, 45, 75, 0.16);
-}
-.assignmentTable :global(.notes-table tbody) td,
-.studentTable :global(.notes-table tbody) td {
-  --grid: rgba(22, 45, 75, 0.16);
-}
-.assignmentTable :global(.notes-table thead th.col-module),
-.studentTable :global(.notes-table thead th.col-module) {
-  background: #dbe6f2;
-}
-
-/* En-tetes centres et lignes alignees en haut, comme demande : plus de
-   matricule « tombe en bas » a cote des cellules texte en haut. */
-.assignmentTable :global(.notes-table thead th),
-.studentTable :global(.notes-table thead th) {
-  text-align: center !important;
-}
-.assignmentTable :global(.notes-table tbody td),
-.studentTable :global(.notes-table tbody td) {
-  vertical-align: top !important;
-}
-.assignmentTable :global(.notes-table tbody td.col-module),
-.studentTable :global(.notes-table tbody td.col-module) {
-  vertical-align: top !important;
-}
 
 /* Matricule : contenu centre. */
 .matriculeCell {
   text-align: center !important;
 }
 
-/* Lignes alternees, blanc puis gris-bleu clair, visibles sur les deux
-   tableaux de l'enseignant comme les lignes se prolongent. */
-.assignmentTable :global(.notes-table tbody tr:nth-child(even) td),
-.studentTable :global(.notes-table tbody tr:nth-child(even) td) {
-  background: #edf1f6;
+/* Lignes compactes, alignees au centre, comme une cellule normale. */
+.assignmentTable :global(.notes-table tbody td),
+.studentTable :global(.notes-table tbody td) {
+  padding-top: 6px;
+  padding-bottom: 6px;
+  vertical-align: middle !important;
+}
+.assignmentTable :global(.notes-table tbody tr) {
+  height: 42px;
 }
 
-/* Traits verticaux tires jusqu'en bas : le fond du scroller porte les
-   separateurs aux memes frontieres de colonnes que le tableau, donc ils
-   continuent dans l'espace vide sous les lignes au lieu de s'arreter.
-   Les cellules, opaques, gardent leur propre trait (box-shadow inset). */
-.assignmentTable :global(.tbl-body) {
-  background-color: #fff;
-  background-image: linear-gradient(to right,
-    transparent calc(12% - 1px), rgba(22, 45, 75, 0.16) calc(12% - 1px), rgba(22, 45, 75, 0.16) 12%, transparent 12%,
-    transparent calc(38% - 1px), rgba(22, 45, 75, 0.16) calc(38% - 1px), rgba(22, 45, 75, 0.16) 38%, transparent 38%,
-    transparent calc(64% - 1px), rgba(22, 45, 75, 0.16) calc(64% - 1px), rgba(22, 45, 75, 0.16) 64%, transparent 64%,
-    transparent calc(78% - 1px), rgba(22, 45, 75, 0.16) calc(78% - 1px), rgba(22, 45, 75, 0.16) 78%, transparent 78%);
-}
-.studentTable :global(.tbl-body) {
-  background-color: #fff;
-  background-image: linear-gradient(to right,
-    transparent calc(21% - 1px), rgba(22, 45, 75, 0.16) calc(21% - 1px), rgba(22, 45, 75, 0.16) 21%, transparent 21%,
-    transparent calc(48% - 1px), rgba(22, 45, 75, 0.16) calc(48% - 1px), rgba(22, 45, 75, 0.16) 48%, transparent 48%,
-    transparent calc(75% - 1px), rgba(22, 45, 75, 0.16) calc(75% - 1px), rgba(22, 45, 75, 0.16) 75%, transparent 75%);
-}
-@media (min-width: 768px) {
-  .assignmentTable :global(.tbl-body) {
-    background-image: linear-gradient(to right,
-      transparent calc(12% - 1px), rgba(22, 45, 75, 0.16) calc(12% - 1px), rgba(22, 45, 75, 0.16) 12%, transparent 12%,
-      transparent calc(21% - 1px), rgba(22, 45, 75, 0.16) calc(21% - 1px), rgba(22, 45, 75, 0.16) 21%, transparent 21%,
-      transparent calc(49% - 1px), rgba(22, 45, 75, 0.16) calc(49% - 1px), rgba(22, 45, 75, 0.16) 49%, transparent 49%,
-      transparent calc(65% - 1px), rgba(22, 45, 75, 0.16) calc(65% - 1px), rgba(22, 45, 75, 0.16) 65%, transparent 65%,
-      transparent calc(77% - 1px), rgba(22, 45, 75, 0.16) calc(77% - 1px), rgba(22, 45, 75, 0.16) 77%, transparent 77%);
-  }
-  .studentTable :global(.tbl-body) {
-    background-image: linear-gradient(to right,
-      transparent calc(16% - 1px), rgba(22, 45, 75, 0.16) calc(16% - 1px), rgba(22, 45, 75, 0.16) 16%, transparent 16%,
-      transparent calc(39% - 1px), rgba(22, 45, 75, 0.16) calc(39% - 1px), rgba(22, 45, 75, 0.16) 39%, transparent 39%,
-      transparent calc(62% - 1px), rgba(22, 45, 75, 0.16) calc(62% - 1px), rgba(22, 45, 75, 0.16) 62%, transparent 62%,
-      transparent calc(82% - 1px), rgba(22, 45, 75, 0.16) calc(82% - 1px), rgba(22, 45, 75, 0.16) 82%, transparent 82%);
-  }
+/* Ligne horizontale de fermeture sous la derniere ligne du tableau. */
+.assignmentTable :global(.notes-table tbody tr:last-child td),
+.studentTable :global(.notes-table tbody tr:last-child td) {
+  border-bottom: 1px solid var(--border) !important;
 }
 
-/* Meme modele que le tableau des notes de l'etudiant (globals.css :
-   .notes-table tbody tr:nth-child(even) td { background:#faf9f6 }). Les deux
-   tableaux enseignants reprennent donc exactement ces couleurs alternees :
-   blanc puis creme tres clair #faf9f6, peu contraste. */
+/* Lignes alternees, blanc puis creme tres clair, comme chez l'etudiant. */
 .assignmentTable :global(.notes-table tbody tr:nth-child(even) td),
 .studentTable :global(.notes-table tbody tr:nth-child(even) td) {
   background-color: #faf9f6;
 }
 
-/* Hauteur des lignes : le tableau du corps suit son contenu (comme chez
-   l'etudiant). On ne force que l'alternance des couleurs ci-dessus. */
-
-/* Colonnes masquees sur mobile : en display:none (pas visibility:hidden ni
-   colonne a 0 px). Mesure navigateur : une cellule a 0 px avec du texte
-   (« Licence 2 ») dans une table a largeur definie etire chaque ligne a
-   ~168 px ; retiree du flux, les lignes retombent a ~36-55 px et les
-   colonnes visibles gardent les largeurs de l'en-tete. Reapparaissent
-   a partir de 768 px, comme les autres colonnes masquees. */
-.mobileHidden {
-  display: none !important;
-}
 @media (min-width: 768px) {
   .mobileHidden {
     display: table-cell !important;
   }
-}
-
-/* Liste des enseignements, mobile : la colonne Code masquee prend 0 px dans
-   le colgroup mais sa cellule, retiree du flux, laisse la colonne Matiere a
-   0 px aussi (mesure navigateur : Matiere 0 px, lignes a 281/431 px). On
-   masque le <col> lui-meme sous 768 px : la Matiere retrouve ses 26 % et les
-   lignes leur hauteur normale. La cellule Code reste masquee (mobileHidden). */
-@media (max-width: 767px) {
-  .assignmentTable :global(col:nth-child(2)) {
-    display: none !important;
+  .assignmentTable :global(col:nth-child(1)) { width: 12% !important; }
+  .assignmentTable :global(col:nth-child(2)) { width: 9% !important; }
+  .assignmentTable :global(col:nth-child(3)) { width: 28% !important; }
+  .assignmentTable :global(col:nth-child(4)) { width: 16% !important; }
+  .assignmentTable :global(col:nth-child(5)) { width: 12% !important; }
+  .assignmentTable :global(col:nth-child(6)) { width: 23% !important; }
+  .studentTable :global(col:nth-child(1)) { width: 16% !important; }
+  .studentTable :global(col:nth-child(2)) { width: 23% !important; }
+  .studentTable :global(col:nth-child(3)) { width: 23% !important; }
+  .studentTable :global(col:nth-child(4)) { width: 20% !important; }
+  .studentTable :global(col:nth-child(5)) { width: 18% !important; }
+  .openShort { display: none; }
+  .openLong { display: inline; }
+  .assignmentTable :global(.notes-table tbody tr) {
+    height: 44px;
   }
-  .studentTable :global(col:nth-child(5)) {
-    display: none !important;
-  }
 }
-

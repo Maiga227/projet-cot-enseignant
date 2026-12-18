@@ -663,73 +663,85 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
 
   return (
     <>
-      <header className="page-head border-b border-[var(--border)] bg-white px-4 py-3 sm:px-6">
-        <h1 className="page-title text-xl font-bold">Aperçu d’une feuille de notes</h1>
-        <p className="muted mt-1 text-sm">
-          {EVAL.code} · {EVAL.course} · {EVAL.evaluation}
-        </p>
-        <div className="mt-3 flex items-center justify-between gap-2 md:gap-4">
-          <button
-            type="button"
-            onClick={toggleSearch}
-            aria-label="Rechercher un étudiant"
-            aria-expanded={searchOpen}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--brand)] hover:bg-[var(--brand)]/10 md:hidden"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
-          </button>
-          <div className={`${searchOpen ? "flex" : "hidden"} md:flex min-w-[240px] max-w-[420px] flex-1 items-center gap-2`}>
+      <header className="page-head border-b border-[var(--border)] bg-white px-4 py-2 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="min-w-0">
+            <h1 className="page-title text-[1.125rem] font-bold leading-tight sm:text-[1.25rem]">
+              Aperçu d’une feuille de notes
+            </h1>
+            <p className="muted text-[12px] leading-snug sm:text-[13px]">
+              {EVAL.code} · {EVAL.course} · {EVAL.evaluation}
+            </p>
+          </div>
+          <div className="ml-auto flex items-center gap-2">
+            <div className="hidden items-center md:flex">
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Nom ou matricule"
+                aria-label="Rechercher un étudiant par matricule, nom ou prénom"
+                className="lg-input !h-9 !w-[220px] !text-[13px]"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={toggleSearch}
+              aria-label="Rechercher un étudiant"
+              aria-expanded={searchOpen}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[var(--brand)] hover:bg-[var(--brand)]/10 md:hidden"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              onClick={openImport}
+              ref={importerButtonRef}
+              aria-label="Importer des notes"
+              className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#e8f1fd] px-2.5 text-[12px] font-semibold text-[#1c3552] hover:bg-[#dbe8fb]"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <line x1="12" y1="19" x2="12" y2="5" />
+                <polyline points="5 12 12 5 19 12" />
+              </svg>
+              <span className="hidden sm:inline">Importer des notes</span>
+              <span className="sm:hidden">Importer</span>
+            </button>
+          </div>
+        </div>
+        {searchOpen && (
+          <div className="mt-2 flex items-center gap-2 md:hidden">
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Nom ou matricule"
               aria-label="Rechercher un étudiant par matricule, nom ou prénom"
-              className="lg-input"
-              autoFocus={searchOpen}
+              className="lg-input !h-9 !text-[13px]"
+              autoFocus
             />
-            {searchOpen && (
-              <button
-                type="button"
-                onClick={() => { setSearchOpen(false); setQuery(""); }}
-                aria-label="Fermer la recherche"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--brand)] hover:bg-[var(--brand)]/10 md:hidden"
-              >
-                ×
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => { setSearchOpen(false); setQuery(""); }}
+              aria-label="Fermer la recherche"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[var(--brand)] hover:bg-[var(--brand)]/10"
+            >
+              ×
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={openImport}
-            ref={importerButtonRef}
-            aria-label="Importer des notes"
-            className="flex min-h-[44px] shrink-0 items-center justify-center"
-          >
-            <span className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#e8f1fd] px-3 text-[13px] font-semibold text-[#1c3552] hover:bg-[#dbe8fb]">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <line x1="12" y1="19" x2="12" y2="5" />
-                <polyline points="5 12 12 5 19 12" />
-              </svg>
-              Importer
-            </span>
-          </button>
-        </div>
+        )}
       </header>
 
-      <div className="page-scroll min-h-0 flex-1 px-4 py-4 sm:px-6">
-        <div className="mx-auto w-full max-w-[1200px]">
-
-          <TableScroller
+      <TableScroller
             cols={isMd
               ? ["calc(13ch + 36px)", "calc((100% - (13ch + 36px) - 120px) / 2)", "calc((100% - (13ch + 36px) - 120px) / 2)", "120px"]
               : ["calc(13ch + 20px)", "calc((100% - (13ch + 20px) - 76px) / 2)", "calc((100% - (13ch + 20px) - 76px) / 2)", "76px"]}
             ariaLabel="Feuille de notes"
             tableClassName="notes-table note-sheet"
-            className="border-y border-[var(--border)] -mx-4 sm:-mx-6 !w-[calc(100%+2rem)] sm:!w-[calc(100%+3rem)]"
+            className="flex-1 min-h-0 border-b border-[var(--border)]"
             head={
               <tr>
                 <th scope="col" style={{ paddingLeft: isMd ? "24px" : "12px", paddingRight: isMd ? "12px" : "8px" }}>Matricule</th>
@@ -756,11 +768,11 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
               }
               const imported = importedNumbers.has(student.number);
               return (
-                <tr key={student.number} style={{ height: 52 }}>
-                  <td className="text-center text-xs" style={{ whiteSpace: "nowrap", minWidth: "13ch", paddingLeft: isMd ? "24px" : "12px", paddingRight: isMd ? "12px" : "8px", boxSizing: "border-box" }}>{student.number}</td>
-                  <td className="col-module" style={{ whiteSpace: "normal", hyphens: "auto", overflowWrap: "break-word", wordBreak: "normal" }}>{student.lastName}</td>
-                  <td className="col-module" style={{ whiteSpace: "normal", hyphens: "auto", overflowWrap: "break-word", wordBreak: "normal" }}>{student.firstName}</td>
-                  <td className="text-center" style={{ paddingLeft: "6px", paddingRight: isMd ? "24px" : "8px" }}>
+                <tr key={student.number} style={{ height: 46 }}>
+                  <td className="text-center text-xs" style={{ whiteSpace: "nowrap", minWidth: "13ch", paddingTop: 4, paddingBottom: 4, paddingLeft: isMd ? "24px" : "12px", paddingRight: isMd ? "12px" : "8px", boxSizing: "border-box" }}>{student.number}</td>
+                  <td className="col-module" style={{ whiteSpace: "normal", hyphens: "auto", overflowWrap: "break-word", wordBreak: "normal", paddingTop: 4, paddingBottom: 4 }}>{student.lastName}</td>
+                  <td className="col-module" style={{ whiteSpace: "normal", hyphens: "auto", overflowWrap: "break-word", wordBreak: "normal", paddingTop: 4, paddingBottom: 4 }}>{student.firstName}</td>
+                  <td className="text-center" style={{ paddingTop: 4, paddingBottom: 4, paddingLeft: "6px", paddingRight: isMd ? "24px" : "8px" }}>
                     <input
                       ref={(el) => { inputRefs.current[student.number] = el; }}
                       type="text"
@@ -770,7 +782,7 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
                       onChange={(e) =>
                         setGrades((g) => ({ ...g, [student.number]: e.target.value }))
                       }
-                      className={`w-full h-11 min-w-[60px] rounded border ${borderClass} px-1.5 py-1 text-center text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand)] disabled:bg-[#f0f4f8] ${imported ? "bg-[#dbeafe] text-[#1c3552]" : ""}`}
+                      className={`h-9 w-full min-w-[60px] rounded border ${borderClass} px-1.5 py-0.5 text-center text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand)] disabled:bg-[#f0f4f8] ${imported ? "bg-[#dbeafe] text-[#1c3552]" : ""}`}
                       aria-label={`Note de ${student.lastName} ${student.firstName}`}
                     />
                   </td>
@@ -778,72 +790,67 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
               );
             })}
           </TableScroller>
-        </div>
-      </div>
 
-      <div className="border-t border-[var(--border)] bg-white px-4 py-3 sm:px-6">
-        <div className="mx-auto w-full max-w-[1200px]">
-          {importedMessage && (
-            <div className="mb-3 flex w-full max-w-[520px] items-start gap-3 rounded-lg bg-[#1e293b] px-4 py-3 text-white shadow">
-              <span className="mt-0.5 text-green-400">✓</span>
-              <div className="text-sm">
-                <p className="font-bold">{importedMessage.split(".")[0]}.</p>
-                <p className="text-xs text-[#cbd5e1]">Vérifiez-les puis enregistrez. Rien n'est transmis.</p>
+      <div className="border-t border-[var(--border)] bg-white px-4 py-2 sm:px-6">
+        <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-2 md:flex-row md:items-center md:justify-between">
+          <div className="min-w-0 flex-1">
+            {importedMessage && (
+              <div className="mb-1 flex w-full max-w-[520px] items-center gap-2 rounded-lg bg-[#1e293b] px-3 py-1.5 text-white shadow">
+                <span className="text-green-400">✓</span>
+                <p className="text-[12px] font-semibold leading-snug">{importedMessage}</p>
               </div>
+            )}
+            {locked ? (
+              <p className="text-center text-[13px] font-semibold text-[#1c3552] md:text-left">
+                🔒 Notes transmises. Saisie verrouillée, en attente de validation.
+              </p>
+            ) : showWarnings ? (
+              <div className="space-y-0.5 text-center text-[12px] font-semibold md:text-left">
+                {invalid.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => focusFirst(invalid)}
+                    className="block w-full text-red-700 md:w-auto"
+                  >
+                    ⛔ {invalid.length} note{invalid.length > 1 ? "s" : ""} invalide{invalid.length > 1 ? "s" : ""} · La note doit être entre 0 et 20.
+                  </button>
+                )}
+                {missing.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => focusFirst(missing)}
+                    className="block w-full text-amber-800 md:w-auto"
+                  >
+                    ⚠ {missing.length} note{missing.length > 1 ? "s" : ""} manquante{missing.length > 1 ? "s" : ""} · Complétez-les pour transmettre.
+                  </button>
+                )}
+              </div>
+            ) : null}
+          </div>
+          {!locked && (
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={handleSave}
+                className="h-8 flex-1 rounded-lg border border-[var(--border)] bg-white px-3 text-[12px] font-semibold text-[#1c3552] hover:bg-[#f0f4f8] md:flex-none md:min-w-[110px]"
+              >
+                Enregistrer
+              </button>
+              <button
+                type="button"
+                onClick={() => setTransmitModalOpen(true)}
+                disabled={missing.length > 0 || invalid.length > 0}
+                className="h-8 flex-1 rounded-lg bg-[#1c3552] px-3 text-[12px] font-semibold text-white hover:bg-[#162a40] disabled:cursor-not-allowed disabled:opacity-50 md:flex-none md:min-w-[110px]"
+              >
+                Transmettre
+              </button>
             </div>
           )}
-          {locked ? (
-            <p className="py-2 text-center text-sm font-semibold text-[#1c3552]">
-              🔒 Notes transmises. Saisie verrouillée, en attente de validation.
-            </p>
-          ) : (
-            <>
-              {showWarnings && (
-                <div className="mb-2 space-y-0.5 text-center text-sm font-semibold">
-                  {invalid.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => focusFirst(invalid)}
-                      className="block w-full text-red-700"
-                    >
-                      ⛔ {invalid.length} note{invalid.length > 1 ? "s" : ""} invalide{invalid.length > 1 ? "s" : ""} · La note doit être entre 0 et 20.
-                    </button>
-                  )}
-                  {missing.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => focusFirst(missing)}
-                      className="block w-full text-amber-800"
-                    >
-                      ⚠ {missing.length} note{missing.length > 1 ? "s" : ""} manquante{missing.length > 1 ? "s" : ""} · Complétez-les pour transmettre.
-                    </button>
-                  )}
-                </div>
-              )}
-              <div className="grid grid-cols-2 gap-3 md:flex md:justify-end md:gap-3">
-                <button
-                  type="button"
-                  onClick={handleSave}
-                  className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-white px-3 text-sm font-semibold text-[#1c3552] hover:bg-[#f0f4f8] md:w-auto md:min-w-[160px]"
-                >
-                  Enregistrer
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTransmitModalOpen(true)}
-                  disabled={missing.length > 0 || invalid.length > 0}
-                  className="min-h-11 w-full rounded-lg bg-[#1c3552] px-3 text-sm font-semibold text-white hover:bg-[#162a40] disabled:cursor-not-allowed disabled:opacity-50 md:w-auto md:min-w-[160px]"
-                >
-                  Transmettre
-                </button>
-              </div>
-            </>
-          )}
         </div>
       </div>
 
-      <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6">
-        <p className="foot-note justify-center text-xs text-[#6b7b8c]">
+      <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6">
+        <p className="foot-note justify-center text-[11px] leading-tight text-[#6b7b8c]">
           ENS-06.1 · Aperçu fictif en lecture seule · Aucune écriture
         </p>
       </footer>

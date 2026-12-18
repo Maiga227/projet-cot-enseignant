@@ -45,7 +45,7 @@ export function Avatar({
   return (
     <span
       className={`${base} flex items-center justify-center font-bold ${className}`}
-      style={{ ...dimension, fontSize: Math.max(10, Math.round(size * 0.31)), ...style }}
+      style={{ ...dimension, fontSize: Math.max(10, Math.round(size * 0.31)), lineHeight: 1, whiteSpace: "nowrap", ...style }}
       aria-hidden="true"
     >
       {initials}

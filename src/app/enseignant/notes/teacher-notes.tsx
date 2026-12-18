@@ -9,60 +9,76 @@ export function TeacherNotesTable() {
 
   return (
     <>
-      <header className="page-head border-b border-[var(--border)] bg-white px-4 py-3 sm:px-6">
-        <p className="eyebrow">Espace enseignant</p>
-        <h1 className="page-title mt-1 text-xl font-bold">Notes et évaluations</h1>
-        <p className="muted mt-1 text-sm">
-          Consultation des évaluations et aperçu des feuilles de notes.
-        </p>
+      <header className="page-head flex items-start justify-between gap-3 border-b border-[var(--border)] bg-white px-4 py-2 sm:px-6">
+        <div className="min-w-0">
+          <h1 className="page-title text-[1.25rem] font-bold leading-tight text-[#16202b] sm:text-[1.375rem]">
+            Notes et évaluations
+          </h1>
+          <p className="muted mt-0.5 text-[12px] leading-snug text-[#5f7083] sm:text-[13px]">
+            Consultation des évaluations et aperçu des feuilles de notes.
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-0.5 text-[11px] leading-tight text-[#68798b] sm:flex-row sm:items-center sm:gap-4 sm:text-[12px]">
+          <p className="whitespace-nowrap">Année : <strong className="font-semibold text-[#16202b]">2026/2027</strong></p>
+          <p className="whitespace-nowrap">Semestre : <strong className="font-semibold text-[#16202b]">Semestre 1</strong></p>
+        </div>
       </header>
 
-      <div className="page-scroll min-h-0 flex-1 px-4 py-4 sm:px-6">
-        <div className="mx-auto w-full max-w-[1200px]">
-          <div className="mb-3 grid grid-cols-1 gap-x-6 gap-y-2 border-y border-[var(--border)] py-3 text-sm sm:grid-cols-2">
-            <p><span className="text-[#68798b]">Année :</span> <strong>2026/2027</strong></p>
-            <p><span className="text-[#68798b]">Semestre :</span> <strong>Semestre 1</strong></p>
-          </div>
-
-          <TableScroller
-            cols={["18%", "24%", "22%", "18%", "18%"]}
-            ariaLabel="Évaluations"
-            tableClassName="notes-table teacher-notes"
-            className="border-y border-[var(--border)] -mx-4 sm:-mx-6 !w-[calc(100%+2rem)] sm:!w-[calc(100%+3rem)]"
-            head={
-              <tr>
-                <th scope="col">Code</th>
-                <th scope="col" className="col-module">Évaluation</th>
-                <th scope="col" className="col-module">Matière</th>
-                <th scope="col">Session</th>
-                <th scope="col">Cohorte</th>
-              </tr>
-            }
+      <TableScroller
+        cols={["16%", "22%", "24%", "16%", "17%", "5%"]}
+        ariaLabel="Évaluations"
+        tableClassName="notes-table teacher-notes"
+        className="flex-1 min-h-0 border-b border-[var(--border)]"
+        head={
+          <tr>
+            <th scope="col">Code</th>
+            <th scope="col" className="col-module">Évaluation</th>
+            <th scope="col" className="col-module">Matière</th>
+            <th scope="col">Session</th>
+            <th scope="col">Cohorte</th>
+            <th scope="col"><span className="sr-only">Ouvrir</span></th>
+          </tr>
+        }
+      >
+        {DEMO_EVALUATIONS.map((item) => (
+          <tr
+            key={item.id}
+            role="button"
+            tabIndex={0}
+            title={`Ouvrir la feuille de notes : ${item.code} · ${item.evaluation}`}
+            onClick={() => router.push(`/enseignant/notes/${item.id}`)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                router.push(`/enseignant/notes/${item.id}`);
+              }
+            }}
+            className="cursor-pointer hover:bg-[#eef2f7]"
           >
-            {DEMO_EVALUATIONS.map((item) => (
-              <tr
-                key={item.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => router.push(`/enseignant/notes/${item.id}`)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    router.push(`/enseignant/notes/${item.id}`);
-                  }
-                }}
-                className="cursor-pointer hover:bg-[#eef2f7]"
+            <td className="text-center text-xs font-semibold">{item.code}</td>
+            <td className="col-module font-semibold">{item.evaluation}</td>
+            <td className="col-module">{item.course}</td>
+            <td className="text-center !whitespace-normal">{item.session}</td>
+            <td className="text-center">{item.group}</td>
+            <td className="text-center">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#1B4B89"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="inline-block align-middle"
               >
-                <td className="text-center text-xs font-semibold">{item.code}</td>
-                <td className="col-module font-semibold">{item.evaluation}</td>
-                <td className="col-module">{item.course}</td>
-                <td className="text-center !whitespace-normal">{item.session}</td>
-                <td className="text-center">{item.group}</td>
-              </tr>
-            ))}
-          </TableScroller>
-        </div>
-      </div>
+                <polyline points="9 6 15 12 9 18" />
+              </svg>
+            </td>
+          </tr>
+        ))}
+      </TableScroller>
     </>
   );
 }

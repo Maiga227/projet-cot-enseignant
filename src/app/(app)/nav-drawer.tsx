@@ -109,7 +109,7 @@ export function NavDrawer({ program, semester, choixFiliereActif }: Props) {
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-white"
+        className="nav-drawer-trigger flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-white"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
           <path d="M4 7h16M4 12h16M4 17h16" />

@@ -72,16 +72,16 @@ export default async function TeacherProfilePage() {
   return (
     <TeacherAppShell teacher={teacher}>
       <section className="page bg-white">
-        {/* En-tête fixe, une seule rangée : titre à gauche, avatar à droite */}
+        {/* En-tête compact, une seule rangée : titre à gauche, avatar à droite */}
         <div
-          className="page-head prof-head flex items-center justify-between px-4 pt-[14px]"
-          style={{ gap: 12, paddingBottom: 12 }}
+          className="page-head prof-head flex items-center justify-between px-4"
+          style={{ gap: 10, paddingTop: 8, paddingBottom: 8 }}
         >
           <div className="min-w-0">
-            <h1 className="page-title" style={{ fontSize: 24, lineHeight: "28px" }}>Mon profil</h1>
+            <h1 className="page-title" style={{ fontSize: 21, lineHeight: "25px" }}>Mon profil</h1>
             <p
-              className="text-[13px] leading-snug text-[#4B5563]"
-              style={{ marginTop: 6, overflowWrap: "anywhere" }}
+              className="text-[12px] leading-snug text-[#4B5563]"
+              style={{ marginTop: 2, overflowWrap: "anywhere" }}
             >
               Données professionnelles en lecture seule
             </p>
@@ -90,9 +90,9 @@ export default async function TeacherProfilePage() {
             photoUrl={null}
             initials={initials}
             name={fullName}
-            size={56}
+            size={44}
             className="prof-avatar bg-[#1B4F8F] text-white"
-            style={{ fontSize: 20 }}
+            style={{ fontSize: 16 }}
           />
         </div>
 
@@ -128,23 +128,26 @@ export default async function TeacherProfilePage() {
           </ul>
         </div>
 
-        {/* Bloc du bas fixe : signalement d'une erreur, comme chez l'étudiant */}
-        <div className="page-foot prof-cta-block border-t border-[#D6DDE6] px-4 py-3 text-center" style={{ backgroundColor: "#EAF0F7" }}>
-          <p className="text-[14px] font-bold leading-[20px] text-[#16202b]">Une donnée est incorrecte ?</p>
-          <p className="mt-0.5 text-[13px] leading-[18px] text-[#3b4a59]">
-            Signalez-la : elle sera corrigée par l&apos;administration compétente. Le message est
-            pré-rempli avec votre matricule professionnel.
-          </p>
-          <a
-            href={mailto}
-            className="prof-mail mx-auto mt-3 flex h-[44px] w-full max-w-[420px] items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-[#1B4F8F] bg-white text-[14px] font-semibold text-[#1B4F8F]"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="3" y="5.5" width="18" height="13" rx="2" />
-              <path d="M3.6 7 12 12.8 20.4 7" />
-            </svg>
-            Écrire à la scolarité
-          </a>
+        {/* Bloc du bas compact : signalement d'une erreur, comme chez l'étudiant */}
+        <div className="page-foot prof-cta-block border-t border-[#D6DDE6] px-4 py-2" style={{ backgroundColor: "#EAF0F7" }}>
+          <div className="mx-auto flex w-full max-w-[1200px] flex-col items-center gap-2 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
+            <div className="min-w-0">
+              <p className="text-[12px] font-bold leading-[16px] text-[#16202b]">Une donnée est incorrecte ?</p>
+              <p className="text-[11px] leading-[15px] text-[#3b4a59]">
+                Signalez-la : elle sera corrigée par l&apos;administration compétente.
+              </p>
+            </div>
+            <a
+              href={mailto}
+              className="prof-mail inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#1B4F8F] bg-white px-2.5 text-[12px] font-semibold text-[#1B4F8F] hover:bg-[#f5f8fc]"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="5.5" width="18" height="13" rx="2" />
+                <path d="M3.6 7 12 12.8 20.4 7" />
+              </svg>
+              Écrire à la scolarité
+            </a>
+          </div>
         </div>
       </section>
     </TeacherAppShell>

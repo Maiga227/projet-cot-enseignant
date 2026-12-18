@@ -36,7 +36,7 @@
   --tap-min: 44px;
   --row-compact: 40px;
   /* Menu latéral permanent (ordinateur ≥ 1024 px). */
-  --sidebar-w: 288px;
+  --sidebar-w: 236px;
   color-scheme: light;
 }
 
@@ -247,6 +247,28 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   padding-right: 4px;
 }
 
+/* Nom de l'école dans la marque de la barre du haut : passe sur deux lignes
+   si la place manque (mobile 320 px) plutôt que d'être tronqué ou de
+   décentrer le bloc. */
+.topbar-brand-school {
+  white-space: normal;
+  overflow-wrap: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* Nom de l'école dans l'en-tête du tiroir / menu latéral : même règle. */
+.drawer-brand-school {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
 /* Zone de contenu des écrans internes : jamais de défilement global. */
 .app-main {
   flex: 1 1 auto;
@@ -262,6 +284,11 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
    le pied de page colle en bas de l'ecran. L'etudiant ne change pas. */
 .teacher-shell .app-main {
   padding-bottom: 0;
+}
+/* Tableau enseignant qui remplit la page a toutes les largeurs : les barres
+   d'action et le pied restent en bas, meme sur mobile. */
+.teacher-shell .page .tbl.flex-1 {
+  flex: 1 1 auto;
 }
 .teacher-shell .page-foot {
   margin-top: auto;
@@ -488,6 +515,22 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 
 .notes-table tbody tr:last-child td {
   border-bottom: 0;
+}
+
+/* La derniere ligne garde la ligne horizontale de fermeture, cote
+   enseignant comme cote etudiant. La bordure basse du conteneur .tbl
+   est retiree pour eviter un double trait. */
+.teacher-shell .notes-table tbody tr:last-child td,
+.student-shell .notes-table tbody tr:last-child td {
+  border-bottom: 1px solid var(--border);
+}
+.student-shell .tbl.border-y {
+  border-bottom-width: 0;
+}
+/* Choix de parcours : lignes horizontales et fermeture en bas. */
+.cf-table thead th,
+.cf-table tbody td {
+  border-bottom: 1px solid #D6DDE6;
 }
 
 .notes-table .num {
@@ -930,6 +973,11 @@ th.entete-v {
   white-space: nowrap;
 }
 
+.docs-table .doc-when {
+  line-height: 1.25;
+  white-space: normal;
+}
+
 /* 320 px : mêmes lignes, tailles réduites pour ne rien couper. */
 @media (max-width: 340px) {
   .docs-table .doc-name {
@@ -1240,6 +1288,11 @@ th.entete-v {
   display: none;
 }
 
+/* Bouton de repli du menu latéral : réservé aux écrans larges. */
+.sidebar-toggle {
+  display: none;
+}
+
 @media (min-width: 768px) {
   /* La coquille mobile devient l'écran complet. */
   .phone.app-shell {
@@ -1328,26 +1381,74 @@ th.entete-v {
     z-index: var(--z-topbar);
     padding-top: env(safe-area-inset-top, 0px);
     box-shadow: 4px 0 18px rgba(12, 26, 45, 0.14);
+    border-right: 2px solid rgba(255, 255, 255, 0.88);
+  }
+  .app-sidebar {
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: none;
   }
   .app-sidebar .nav-list-head {
-    padding: 22px 16px 0;
+    padding: 12px 16px 0;
   }
   .app-sidebar .nav-list-program {
-    padding-top: 16px;
+    padding-top: 10px;
   }
   .app-sidebar .nav-list-nav {
     justify-content: flex-start;
-    padding: 14px 12px 10px;
+    padding: 8px 6px 6px;
   }
   .app-sidebar .nav-list-nav ul {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
     width: 100%;
+  }
+  /* Barre de défilement visible du menu latéral sur ordinateur. */
+  .app-sidebar .nav-list-nav {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.45) transparent;
+    -ms-overflow-style: auto;
+  }
+  .app-sidebar .nav-list-nav::-webkit-scrollbar {
+    display: block;
+    width: 6px;
+  }
+  .app-sidebar .nav-list-nav::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.4);
+    border-radius: 6px;
+  }
+  .app-sidebar .nav-list-nav::-webkit-scrollbar-track {
+    background: transparent;
   }
   .app-sidebar .nav-list-nav a,
   .app-sidebar .nav-list-logout button {
     height: var(--tap-min);
+    gap: 8px;
+    padding-left: 8px;
+    padding-right: 8px;
+    font-size: 14px;
+  }
+  .app-sidebar .nav-list-nav a svg,
+  .app-sidebar .nav-list-logout button svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+  /* En-tête du menu latéral permanent : le logo seul, centré en haut.
+     Le nom de la marque est centré dans la barre du haut (même règle pour
+     l'étudiant et l'enseignant, dès 1024 px). */
+  .app-sidebar .nav-list-head {
+    grid-template-columns: 1fr !important;
+    justify-items: center;
+    justify-content: center;
+  }
+  .app-sidebar .nav-list-head > div:first-child {
+    justify-self: center;
+  }
+  .app-sidebar .nav-list-head > div:nth-child(2),
+  .app-sidebar .nav-list-head > div:nth-child(3) {
+    display: none;
   }
   .app-sidebar .nav-list-nav a:hover {
     background: rgba(255, 255, 255, 0.09);
@@ -1356,7 +1457,8 @@ th.entete-v {
     background: rgba(255, 255, 255, 0.14);
   }
 
-  /* Barre du haut : 56 px, sans hamburger ni marque centrale. */
+  /* Barre du haut : 56 px, sans hamburger ; la marque reste centrée dans
+     la barre, au-dessus de l'espace de contenu (même comportement partout). */
   .app-shell .topbar {
     grid-column: 2;
     grid-row: 1;
@@ -1366,9 +1468,34 @@ th.entete-v {
     padding-left: 12px;
     padding-right: 12px;
   }
-  .app-shell .topbar-trigger,
-  .app-shell .topbar-brand {
+  .app-shell .topbar-trigger {
+    display: flex;
+    align-items: center;
+  }
+  /* Le hamburger du tiroir mobile laisse place à celui du menu latéral. */
+  .app-shell .topbar-trigger .nav-drawer-trigger,
+  .app-shell .topbar-trigger .teacher-mobile-trigger {
     display: none;
+  }
+  .sidebar-toggle {
+    display: inline-flex;
+  }
+  /* Menu latéral replié : le contenu prend toute la largeur, sans marge
+     gauche ni droite (la page remplit la zone de contenu). */
+  .phone.app-shell.sidebar-collapsed {
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
+  .phone.app-shell.sidebar-collapsed .app-sidebar {
+    display: none;
+  }
+  .phone.app-shell.sidebar-collapsed .page {
+    max-width: none;
+  }
+  .app-shell .topbar-brand {
+    display: flex;
+    grid-column: 2;
+    justify-self: center;
+    max-width: min(50vw, 320px);
   }
   .app-shell .topbar-actions {
     grid-column: 3;
@@ -1379,6 +1506,98 @@ th.entete-v {
     grid-column: 2;
     grid-row: 2;
     min-height: 0;
+  }
+
+  /* Barres de défilement visibles sur ordinateur : le contenu de chaque
+     écran reste défilable au pavé tactile, à la molette et à la souris.
+     La gouttière est réservée aussi sur l'en-tête des tableaux pour garder
+     les colonnes alignées. */
+  .tbl-head {
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+  }
+  .tbl-head::-webkit-scrollbar {
+    width: 8px;
+    height: 0;
+  }
+  .tbl-body,
+  .page-scroll,
+  .dash-body {
+    scrollbar-width: thin;
+    scrollbar-color: #9fb0c4 #eef2f7;
+    -ms-overflow-style: auto;
+  }
+  .tbl-body {
+    scrollbar-gutter: stable;
+  }
+  .tbl-body::-webkit-scrollbar,
+  .page-scroll::-webkit-scrollbar,
+  .dash-body::-webkit-scrollbar {
+    display: block;
+    width: 8px;
+    height: 8px;
+  }
+  .tbl-body::-webkit-scrollbar-thumb,
+  .page-scroll::-webkit-scrollbar-thumb,
+  .dash-body::-webkit-scrollbar-thumb {
+    background: #9fb0c4;
+    border-radius: 8px;
+  }
+  .tbl-body::-webkit-scrollbar-track,
+  .page-scroll::-webkit-scrollbar-track,
+  .dash-body::-webkit-scrollbar-track {
+    background: #eef2f7;
+  }
+}
+
+/* Ordinateur (pointeur fin) avec fenetre reduite sous 1024 px : le design
+   reste celui du petit ecran, mais la coquille remplit toute la fenetre
+   (pas de marge grise autour) et les barres de defilement restent
+   visibles, comme sur grand ecran. */
+@media (hover: hover) and (pointer: fine) {
+  .phone.app-shell {
+    max-width: none;
+    margin: 0;
+    background: var(--bg-page);
+    box-shadow: none;
+  }
+  .tbl-head {
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+  }
+  .tbl-head::-webkit-scrollbar {
+    width: 8px;
+    height: 0;
+  }
+  .tbl-body,
+  .page-scroll,
+  .dash-body {
+    scrollbar-width: thin;
+    scrollbar-color: #9fb0c4 #eef2f7;
+    -ms-overflow-style: auto;
+  }
+  .tbl-body {
+    scrollbar-gutter: stable;
+  }
+  .tbl-body::-webkit-scrollbar,
+  .page-scroll::-webkit-scrollbar,
+  .dash-body::-webkit-scrollbar {
+    display: block;
+    width: 8px;
+    height: 8px;
+  }
+  .tbl-body::-webkit-scrollbar-thumb,
+  .page-scroll::-webkit-scrollbar-thumb,
+  .dash-body::-webkit-scrollbar-thumb {
+    background: #9fb0c4;
+    border-radius: 8px;
+  }
+  .tbl-body::-webkit-scrollbar-track,
+  .page-scroll::-webkit-scrollbar-track,
+  .dash-body::-webkit-scrollbar-track {
+    background: #eef2f7;
   }
 }
 
@@ -1462,16 +1681,16 @@ th.entete-v {
   }
 
   /* TableScroller : la zone du tableau occupe la place disponible ;
-     en-têtes et lignes respirent davantage sur grand écran. */
+     en-têtes et lignes restent compacts sur grand écran. */
   .page .tbl {
     flex: 1 1 auto;
   }
   .page .notes-table td {
-    padding: 10px 6px;
+    padding: 6px 6px;
     font-size: 0.8125rem;
   }
   .page .notes-table thead th {
-    padding: 10px 6px;
+    padding: 6px 6px;
     font-size: 0.75rem;
   }
   .page .notes-table .col-module {
@@ -1484,7 +1703,7 @@ th.entete-v {
 
   /* Documents : mêmes trois lignes, plus aérées. */
   .page .docs-table td {
-    padding: 8px 6px;
+    padding: 6px 6px;
   }
   .page .docs-table td:first-child {
     padding-left: 10px;
@@ -1511,7 +1730,7 @@ th.entete-v {
   /* Sanctions : cellules plus larges et lisibles. */
   .page .sanctions-table th,
   .page .sanctions-table td {
-    padding: 10px;
+    padding: 7px 10px;
     font-size: 0.8125rem;
   }
   .page .sanctions-table thead th {
@@ -1552,49 +1771,56 @@ th.entete-v {
 
 @media (min-width: 768px) {
   .dash-hero {
-    padding: 22px var(--page-pad) 20px;
+    padding: 12px var(--page-pad) 10px;
   }
   .dash-title {
-    font-size: 1.75rem;
+    font-size: 1.5rem;
     line-height: 1.15;
     letter-spacing: -0.01em;
   }
   .dash-sub {
-    margin-top: 6px;
-    font-size: 0.9375rem;
-    line-height: 1.4;
+    margin-top: 3px;
+    font-size: 0.875rem;
+    line-height: 1.35;
   }
   .dash-year {
-    margin-top: 12px;
-    padding: 4px 14px;
-    font-size: 0.8125rem;
+    margin-top: 8px;
+    padding: 2px 12px;
+    font-size: 0.75rem;
     line-height: 1.35;
   }
 
   .dash-body {
-    padding: 18px var(--page-pad) 14px;
+    padding: 12px var(--page-pad) 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
+  /* Les tuiles prennent leur hauteur naturelle : jamais de texte coupé. */
   .dash-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
+    grid-auto-rows: auto;
+    align-content: start;
+    flex: 0 0 auto;
+    gap: 12px;
   }
   .dash-card {
-    padding: 20px 22px;
+    padding: 14px 16px;
     border-radius: 12px;
     box-shadow: 0 1px 3px rgba(20, 40, 70, 0.08);
+    overflow: visible;
   }
   .dash-card svg {
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
   }
   .dash-card-title {
-    margin-top: 14px;
-    font-size: 1.0625rem;
+    margin-top: 8px;
+    font-size: 1rem;
     line-height: 1.25;
   }
   .dash-card-sub {
-    margin-top: 4px;
-    font-size: 0.875rem;
+    margin-top: 2px;
+    font-size: 0.8125rem;
     line-height: 1.35;
     /* Le sous-titre complet reste visible, sans troncature sur grand écran. */
     display: block;
@@ -1650,43 +1876,42 @@ th.entete-v {
 
 @media (min-width: 1024px) {
   .dash-hero {
-    padding: 26px var(--page-pad) 24px;
+    padding: 14px var(--page-pad) 12px;
   }
   .dash-title {
-    font-size: 2rem;
+    font-size: 1.5rem;
   }
   .dash-sub {
-    font-size: 1rem;
+    font-size: 0.9375rem;
   }
   .dash-body {
-    padding: 22px var(--page-pad) 16px;
+    padding: 14px var(--page-pad) 14px;
   }
   .dash-today {
-    padding: 16px 22px;
+    padding: 12px 18px;
   }
   .dash-today-title {
-    font-size: 1rem;
+    font-size: 0.9375rem;
   }
   .dash-today-sub {
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
   }
 }
 
-/* Grands écrans : les tuiles sont assez hautes pour des tailles plus amples. */
+/* Grands écrans : espacement un peu plus confortable, sans changer la hauteur
+   naturelle des tuiles (aucun texte n'est coupé). */
 @media (min-width: 1280px) {
-  .dash-card {
-    padding: 24px 26px;
+  .dash-grid {
+    gap: 14px;
   }
-  .dash-card svg {
-    width: 28px;
-    height: 28px;
+  .dash-card {
+    padding: 16px 18px;
   }
   .dash-card-title {
-    margin-top: 16px;
-    font-size: 1.125rem;
+    font-size: 1rem;
   }
   .dash-card-sub {
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
   }
 }
 
@@ -1788,8 +2013,13 @@ th.entete-v {
   .page .notes-cols thead th {
     white-space: normal;
     line-height: 1.25;
-    padding-top: 8px;
-    padding-bottom: 8px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  /* Décision : le motif de défaillance peut passer sur deux lignes au lieu
+     de déborder de la colonne (1024 px). */
+  .page .notes-table td.col-status {
+    white-space: normal;
   }
   .page .notes-cols thead th.num {
     white-space: normal;
@@ -1982,8 +2212,9 @@ th.entete-v {
   /* ---- Sanctions & Convocations : Date, Référence, Nature, Objet,
          Lieu / Décision, Statut ---- */
   .san-sec {
-    padding-left: var(--page-pad);
-    padding-right: var(--page-pad);
+    /* Tableau pleine largeur : pas de marge latérale sur la section. */
+    padding-left: 0;
+    padding-right: 0;
   }
   .san-title {
     font-size: 1.5rem !important;
@@ -2035,8 +2266,9 @@ th.entete-v {
 
   /* ---- Documents : Document, Référence, Statut, Date, Action ---- */
   .docs-sec {
-    padding-left: var(--page-pad);
-    padding-right: var(--page-pad);
+    /* Tableau pleine largeur : pas de marge latérale sur la section. */
+    padding-left: 0;
+    padding-right: 0;
   }
   .docs-title {
     font-size: 1.5rem !important;
@@ -2081,8 +2313,9 @@ th.entete-v {
 
   /* ---- Historique : Semestre, Filière, Moyenne, Crédits, Statut ---- */
   .hist-sec {
-    padding-left: var(--page-pad);
-    padding-right: var(--page-pad);
+    /* Tableau pleine largeur : pas de marge latérale sur la section. */
+    padding-left: 0;
+    padding-right: 0;
   }
   .hist-cols col:nth-child(1) {
     width: 24% !important;
@@ -2184,8 +2417,8 @@ th.entete-v {
   .page .san-cols thead th,
   .docs-cols thead th,
   .page .hist-cols thead th {
-    padding-top: 12px;
-    padding-bottom: 12px;
+    padding-top: 8px;
+    padding-bottom: 8px;
     font-size: 0.8125rem;
   }
 }
@@ -2337,8 +2570,8 @@ th.entete-v {
   .cf-head {
     padding-left: var(--page-pad);
     padding-right: var(--page-pad);
-    padding-top: 18px;
-    padding-bottom: 12px;
+    padding-top: 12px;
+    padding-bottom: 8px;
   }
   .cf-head h1 {
     font-size: 1.5rem !important;
@@ -2349,22 +2582,22 @@ th.entete-v {
   }
   .cf-head p:last-of-type {
     font-size: 0.875rem;
-    margin-top: 6px;
+    margin-top: 0;
   }
   .cf-table thead th {
-    height: 46px;
+    height: 40px;
     font-size: 0.875rem;
-    padding-top: 10px;
-    padding-bottom: 10px;
+    padding-top: 8px;
+    padding-bottom: 8px;
   }
   .cf-table tbody tr {
-    height: 72px;
+    height: 52px;
   }
   .cf-table tbody td {
-    height: 72px;
+    height: 52px;
     font-size: 0.9375rem;
-    padding-top: 10px;
-    padding-bottom: 10px;
+    padding-top: 6px;
+    padding-bottom: 6px;
   }
   .cf-table td:first-child {
     padding-left: 12px;
@@ -2463,12 +2696,12 @@ th.entete-v {
     font-size: 1.0625rem;
   }
   .cf-table thead th {
-    height: 50px;
+    height: 42px;
     font-size: 0.9375rem;
   }
   .cf-table tbody tr,
   .cf-table tbody td {
-    height: 76px;
+    height: 52px;
   }
   .cf-table tbody td {
     font-size: 1rem;
@@ -2572,25 +2805,28 @@ th.entete-v {
 
 /* =====================================================================
    RESPONSIVE — RECONFRONTATION MAQUETTE ORDINATEUR « ÉCRANS RESTANTS » :
-   CHOIX DE FILIÈRE (BLOC 760 px CENTRÉ, BOUTON À DROITE)
+   CHOIX DE FILIÈRE (PLEINE LARGEUR, BOUTON CENTRÉ)
    Mobile < 768 px : aucun changement. Tablette et ordinateur : la page
-   du choix de filière est limitée à 760 px et centrée ; le tableau et
-   la zone d'actions vivent dans cette colonne ; le bouton
-   « Valider mon classement » tient sa place à droite (le parent
-   Réinitialiser garde la ligne). La bande jaune reste pleine largeur
-   de la page (déjà réglée), son texte reste aligné sur le bouton.
+   du choix de filière prend toute la largeur du contenu ; le tableau et
+   la zone d'actions suivent cette largeur ; le bouton
+   « Valider mon classement » est centré (le parent Réinitialiser garde
+   la ligne). La bande et la note du pied de page sont centrées.
    ===================================================================== */
 
 @media (min-width: 768px) {
   .page.cf-page {
-    max-width: 760px;
+    max-width: none;
+  }
+  /* Message « Procédure non applicable » : pleine largeur, sans marge. */
+  .page.cf-page:has(.cf-empty) {
+    max-width: none;
   }
   .cf-page .cf-actions {
     display: flex;
     flex-direction: column;
   }
   .cf-page .cf-validate {
-    align-self: flex-end;
+    align-self: center;
     width: auto;
     min-width: 280px;
     padding-left: 28px;
@@ -2631,23 +2867,8 @@ th.entete-v {
   }
 }
 
-/* Mon profil : à l'ordinateur, les données se lisent sur deux colonnes
-   (Nom / Prénom, Matricule / Courriel, etc.). Mobile et tablette :
-   inchangés (une donnée par ligne, libellé à gauche, valeur à droite). */
-@media (min-width: 1024px) {
-  .page .page-scroll:has(> ul > li.prof-row) > ul {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-  .page .page-scroll:has(> ul > li.prof-row) li.prof-row {
-    background-color: #fff !important;
-    border-bottom: 1px solid #e9eef4;
-  }
-  .page .page-scroll:has(> ul > li.prof-row) li.prof-row:last-child {
-    grid-column: 1 / -1;
-  }
-}
-
+/* Mon profil : une seule colonne verticale sur tous les écrans
+   (une donnée par ligne, libellé à gauche, valeur à droite). */
 /* =====================================================================
    LMD ÉTAPE 3 : NOTES PAR MODULE
    Une ligne par module UE ; les matières (ECUE) s'affichent en lignes
@@ -2706,6 +2927,25 @@ th.entete-v {
   font-weight: 400;
 }
 
+/* Motif de défaillance : un mot trop long pour la colonne (Décision, 320 px)
+   se coupe sur la ligne suivante au lieu de déborder. */
+.mod-cols .col-status {
+  white-space: normal;
+}
+.mod-def-bloc,
+.mod-def-motif,
+.mod-def-consigne {
+  overflow-wrap: normal;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+@media (max-width: 767.98px) {
+  .mod-def-bloc {
+    font-size: 0.5625rem !important;
+    line-height: 1.15;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mod-chevron {
     transition: none;
@@ -2725,8 +2965,8 @@ th.entete-v {
   .mod-cols .col-credits-mod .lbl-s { display: none; }
   .mod-cols thead .col-credits-mod { text-align: center; }
   /* largeurs mod-cols (10 colonnes) */
-  .mod-cols col:nth-child(1) { width: 8% !important; }
-  .mod-cols col:nth-child(2) { width: 22% !important; }
+  .mod-cols col:nth-child(1) { width: 11% !important; }
+  .mod-cols col:nth-child(2) { width: 19% !important; }
   .mod-cols col:nth-child(3) { width: 9% !important; }
   .mod-cols col:nth-child(4) { width: 6% !important; }
   .mod-cols col:nth-child(5) { width: 9% !important; }
@@ -2764,8 +3004,8 @@ th.entete-v {
 }
 
 @media (min-width: 768px) {
-  .abs-lmd-cols col:nth-child(1) { width: 10% !important; }
-  .abs-lmd-cols col:nth-child(2) { width: 24% !important; }
+  .abs-lmd-cols col:nth-child(1) { width: 12% !important; }
+  .abs-lmd-cols col:nth-child(2) { width: 22% !important; }
   .abs-lmd-cols col:nth-child(3) { width: 13% !important; }
   .abs-lmd-cols col:nth-child(4) { width: 14% !important; }
   .abs-lmd-cols col:nth-child(5) { width: 13% !important; }
@@ -2874,6 +3114,43 @@ th.entete-v {
   outline: 2px solid #1b4b82;
   outline-offset: -2px;
 }
+/* Flèche unique, collée en haut à droite de la cellule Code (Notes) et de la
+   cellule Date (Absences). Le texte réserve la place pour ne pas passer
+   dessous. */
+.mod-cols tbody .col-code {
+  position: relative;
+}
+.mod-cols tbody .col-code .mod-head {
+  display: block;
+}
+.mod-cols tbody .col-code .mod-head-txt {
+  padding-right: 22px;
+}
+.mod-chevron-tr {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+}
+.abs-lmd-cols tbody .abs-lmd-cell-date {
+  position: relative;
+}
+.abs-lmd-cols tbody .abs-lmd-cell-date .abs-lmd-head {
+  display: block;
+}
+.abs-lmd-cols tbody .abs-lmd-cell-date .abs-lmd-head-txt {
+  padding-right: 22px;
+}
+.abs-lmd-cols .abs-lmd-cell-date .abs-lmd-chevron {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+}
 .abs-lmd-detail-cell {
   text-align: left;
   white-space: normal;
@@ -2881,6 +3158,18 @@ th.entete-v {
 .abs-lmd-detail-row td {
   background-color: #f1f6fb;
 }
+/* Mobile : la colonne Date & Matière garde toute la place utile pour
+   éviter de couper un mot long (320 px). */
+@media (max-width: 767.98px) {
+  .abs-lmd-cols .abs-lmd-cell-date {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .abs-lmd-cols .abs-lmd-cell-date .abs-lmd-head {
+    gap: 2px;
+  }
+}
+
 /* Justifier : cliquable si le délai est ouvert, gris sinon.
    Hauteur sobre, sans marge verticale, pour ne pas forcer la ligne. */
 .abs-lmd-just-open {
@@ -2940,7 +3229,69 @@ th.entete-v {
   }
 }
 
-/* Feuille de notes enseignant (ENS-06.1) : hauteur de ligne adaptative, min 52 px. */
-.note-sheet tbody tr {
-  height: 52px;
+/* Profil enseignant et étudiant : variante compacte identique. */
+.teacher-shell .prof-head h1,
+.student-shell .prof-head h1 {
+  font-size: 1.3125rem !important;
+  line-height: 1.2 !important;
 }
+.teacher-shell .prof-head p,
+.student-shell .prof-head p {
+  font-size: 0.75rem;
+}
+.teacher-shell .prof-avatar,
+.student-shell .prof-avatar {
+  width: 44px !important;
+  height: 44px !important;
+  font-size: 16px !important;
+}
+.teacher-shell .prof-row,
+.student-shell .prof-row {
+  min-height: 40px;
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+}
+.teacher-shell .prof-cta-block,
+.student-shell .prof-cta-block {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.teacher-shell .prof-mail,
+.student-shell .prof-mail {
+  height: 32px;
+  min-height: 32px;
+  font-size: 0.75rem;
+}
+
+/* Feuille de notes enseignant (ENS-06.1) : lignes compactes, en-tête discret. */
+.note-sheet tbody tr {
+  height: 46px;
+}
+.page .notes-table.note-sheet td,
+.page .notes-table.note-sheet thead th {
+  padding: 4px 6px;
+  font-size: 0.8125rem;
+}
+.page .notes-table.note-sheet thead th {
+  padding-top: 5px;
+  padding-bottom: 5px;
+  font-size: 0.6875rem;
+}
+.page .notes-table.note-sheet tbody tr td {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+/* Liste Notes et évaluations enseignant : lignes et en-tête compacts. */
+.page .notes-table.teacher-notes td {
+  padding: 6px 4px;
+}
+.page .notes-table.teacher-notes thead th {
+  padding: 5px 4px;
+  font-size: 0.6875rem;
+}
+.teacher-notes tbody tr,
+.teacher-notes tbody tr td {
+  min-height: 40px;
+}
+

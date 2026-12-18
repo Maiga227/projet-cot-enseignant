@@ -353,27 +353,24 @@ export function SanctionsView({
 
   return (
     <div className="page bg-white">
-      {/* En-tête */}
-      <div className="page-head notes-toolbar px-4 pb-1 pt-3">
-        <h1
-          className="san-title whitespace-nowrap font-bold text-[#16202b]"
-          style={{ fontSize: "clamp(1.25rem, 5.8vw, 1.5rem)" }}
-        >
-          Sanctions &amp; Convocations
-        </h1>
-        <p className="muted mt-1 whitespace-nowrap text-[0.8125rem]">
-          {program}
-        </p>
+      {/* En-tête : titre, filière et filtre sur la même ligne */}
+      <div className="page-head notes-toolbar flex items-center justify-between gap-2 px-4 pb-1 pt-3">
+        <div className="min-w-0">
+          <h1
+            className="san-title whitespace-nowrap font-bold text-[#16202b]"
+            style={{ fontSize: "clamp(1.25rem, 5.8vw, 1.5rem)" }}
+          >
+            Sanctions &amp; Convocations
+          </h1>
+          <p className="muted mt-1 whitespace-nowrap text-[0.8125rem]">
+            {program}
+          </p>
+        </div>
+        {filterButton}
       </div>
 
       {/* Tableau unique */}
-      <section className="san-sec mt-2 flex min-h-0 flex-1 flex-col overflow-hidden px-4">
-        <div className="flex shrink-0 items-center justify-between gap-1 flex-wrap" style={{ marginBottom: 4 }}>
-          <h2 className="mb-0 text-[1rem] font-semibold text-[#16202b]">
-            Convocations &amp; sanctions
-          </h2>
-          {filterButton}
-        </div>
+      <section className="san-sec mt-1 flex min-h-0 flex-1 flex-col overflow-hidden">
         <TableScroller
           cols={["14%", "0px", "0px", "24%", "29%", "27%", "6%"]}
           tableClassName="notes-table abs-sched sanctions-table"

@@ -105,13 +105,19 @@ function pad2(v: number): string {
   return String(v).padStart(2, "0");
 }
 
-/** « Aujourd'hui · 14:32 », « Hier · 18:20 », sinon « 05/12/2026 · 09:12 ». */
-function relativeLabel(iso: string, now: Date): string {
+/** « Aujourd'hui · 14:32 », « Hier · 18:20 », sinon « 05/12/2026 · 09:12 ».
+ *  Avant le montage (rendu serveur + hydratation), `now` vaut null : on affiche
+ *  la date absolue en UTC pour un texte identique serveur/client (pas d'écart
+ *  d'hydratation dû au fuseau horaire). */
+function relativeLabel(iso: string, now: Date | null): string {
   const d = new Date(iso);
+  const time = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  if (!now) {
+    return `${pad2(d.getUTCDate())}/${pad2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} · ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
+  }
   const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const day = startOf(d);
   const today = startOf(now);
-  const time = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
   if (day === today) return `Aujourd'hui · ${time}`;
   if (day === today - 86_400_000) return `Hier · ${time}`;
   return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()} · ${time}`;
@@ -147,7 +153,10 @@ export function NotificationsView({
   const sentinelRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef(new Map<string, HTMLElement>());
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [now] = useState(() => new Date());
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    setNow(new Date());
+  }, []);
 
   // Toast 6 s : passé ce délai, l'annulation n'est plus proposée.
   useEffect(() => {
