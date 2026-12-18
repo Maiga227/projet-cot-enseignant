@@ -14,6 +14,7 @@ const links = [
   { href: "/enseignant/profil", label: "Mon profil" },
   { href: "/enseignant/enseignements", label: "Mes enseignements" },
   { href: "/enseignant/notes", label: "Notes et évaluations" },
+  { href: "/enseignant/support-de-cours", label: "Support de cours" },
 ];
 
 type Props = {
@@ -108,7 +109,7 @@ export function TeacherMobileMenu({ affiliationLabel = null }: Props) {
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-white"
+        className="teacher-mobile-trigger flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-white"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
       </button>
@@ -158,7 +159,7 @@ export function TeacherMobileMenu({ affiliationLabel = null }: Props) {
                   <p id="titre-tiroir-enseignant" className="truncate text-[18px] font-bold leading-[22px] text-white">
                     {brand.appName}
                   </p>
-                  <p className="truncate text-[13px] leading-tight text-white/85">{brand.schoolName}</p>
+                  <p className="drawer-brand-school text-[13px] leading-tight text-white/85">{brand.schoolName}</p>
                 </div>
                 <div className="flex items-center justify-end">
                   <button type="button" aria-label="Fermer le menu" onClick={fermer} className="flex h-11 w-11 items-center justify-center rounded-md text-white">

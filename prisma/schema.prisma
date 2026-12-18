@@ -51,8 +51,9 @@ model Course {
   description String
   resources   Resource[]
   grades      Grade[]
-  slots       ScheduleSlot[]
-  assignments TeachingAssignment[]
+  slots        ScheduleSlot[]
+  assignments  TeachingAssignment[]
+  supportItems SupportItem[]
 }
 
 model Resource {
@@ -385,6 +386,7 @@ model Teacher {
   updatedAt      DateTime         @updatedAt
   sessions       TeacherSession[]
   assignments    TeachingAssignment[]
+  supportItems   SupportItem[]
 
   @@index([profileDonnees, accountStatus])
 }
@@ -404,6 +406,38 @@ model TeacherSession {
 
 // Affectations pédagogiques locales de démonstration. En production, le périmètre
 // officiel sera lu depuis la plateforme centrale via TeacherAdapter.
+/// Arborescence unique « Support de cours » par matière (Course).
+/// Dossiers et fichiers partagent la même racine pour tous les enseignants
+/// affectés et tous les étudiants inscrits. createdById porte la propriété :
+/// seul l'enseignant qui a ajouté un élément peut le renommer ou le supprimer.
+model SupportItem {
+  id          String   @id @default(cuid())
+  courseId    String
+  parentId    String?
+  /// « ROOT » pour la racine, sinon l'id du dossier parent (unicité SQLite).
+  parentKey   String   @default("ROOT")
+  /// FOLDER | FILE
+  kind        String
+  name        String
+  /// Nom normalisé (minuscules, NFC) pour refuser les doublons sans tenir compte de la casse.
+  nameKey     String
+  mimeType    String?
+  sizeBytes   Int?
+  /// Contenu binaire du fichier (stockage local de démonstration).
+  content     Bytes?
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  parent      SupportItem? @relation("SupportItemTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children    SupportItem[] @relation("SupportItemTree")
+  createdBy   Teacher  @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, parentKey, kind, nameKey])
+  @@index([courseId, parentId])
+  @@index([createdById])
+}
+
 model TeachingAssignment {
   id               String   @id @default(cuid())
   teacherId        String

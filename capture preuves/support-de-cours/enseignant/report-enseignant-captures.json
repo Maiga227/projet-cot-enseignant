@@ -1,0 +1,2810 @@
+{
+  "checks": [
+    {
+      "w": 320,
+      "name": "no-overflow-liste",
+      "ok": true,
+      "detail": {
+        "innerW": 320,
+        "innerH": 800,
+        "docSW": 320,
+        "bodySW": 320,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 320,
+      "name": "liste-3-matieres",
+      "ok": true,
+      "detail": "U-Connect\n\nUniversité Abdou Moumouni\n\nMG\nSupport de cours\n\nEspace enseignant · 3 matières\n\nMAT-301-1\nSuites et séries\nChargé de TD\nMAT-301-2\nIntégrales généralisées\nCours magistral\nMAT-301-4\nAlgèbre linéaire\nCours magistral\n\nU-Connect · Espace professionnel enseignant"
+    },
+    {
+      "w": 320,
+      "name": "en-tete-cloche-initiales",
+      "ok": true
+    },
+    {
+      "w": 320,
+      "name": "bandeau-bas",
+      "ok": true
+    },
+    {
+      "w": 320,
+      "name": "bande-EEF1F6",
+      "ok": true,
+      "detail": "rgb(238, 241, 246)"
+    },
+    {
+      "w": 320,
+      "name": "no-overflow-matiere-vide",
+      "ok": true,
+      "detail": {
+        "innerW": 320,
+        "innerH": 800,
+        "docSW": 320,
+        "bodySW": 320,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 320,
+      "name": "matiere-vide-aucun-dossier",
+      "ok": true
+    },
+    {
+      "w": 320,
+      "name": "aide-adaptee",
+      "ok": true
+    },
+    {
+      "w": 320,
+      "name": "no-overflow-racine",
+      "ok": true,
+      "detail": {
+        "innerW": 320,
+        "innerH": 800,
+        "docSW": 320,
+        "bodySW": 320,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 320,
+      "name": "plus-de-4-dossiers",
+      "ok": true,
+      "detail": 8
+    },
+    {
+      "w": 320,
+      "name": "icone-dossier-68x60",
+      "ok": true,
+      "detail": {
+        "src": "/icons/dossier.svg",
+        "alt": "",
+        "aria": "true",
+        "w": 68,
+        "h": 60
+      }
+    },
+    {
+      "w": 320,
+      "name": "kebab-mobile",
+      "ok": true
+    },
+    {
+      "w": 320,
+      "name": "no-overflow-dossier-cours",
+      "ok": true,
+      "detail": {
+        "innerW": 320,
+        "innerH": 800,
+        "docSW": 320,
+        "bodySW": 320,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 320,
+      "name": "visible-par",
+      "ok": true,
+      "detail": "U-Connect\n\nUniversité Abdou Moumouni\n\nMG\n‹ Algèbre linéaire\nCours\n\nAlgèbre linéaire · 2 éléments\n\nVisible par : tous les étudiants de la matière\n\nExercices\n\nAppui long sur un dossier pour voir les actions.\n\nPDF\n\nÉnoncé de la série 1.pdf\n\n17 déc.\n\nU-Connect · Espace professionnel enseignant"
+    },
+    {
+      "w": 320,
+      "name": "kebab-fichier-mobile",
+      "ok": true,
+      "detail": {
+        "desktop": false,
+        "mobile": true,
+        "row": [
+          ""
+        ]
+      }
+    },
+    {
+      "w": 320,
+      "name": "menu-fichier-proprietaire",
+      "ok": true,
+      "detail": [
+        "Télécharger",
+        "Renommer",
+        "Supprimer"
+      ]
+    },
+    {
+      "w": 320,
+      "name": "no-overflow-dossier-exercices",
+      "ok": true,
+      "detail": {
+        "innerW": 320,
+        "innerH": 800,
+        "docSW": 320,
+        "bodySW": 320,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 320,
+      "name": "fichiers-autres-visibles",
+      "ok": true,
+      "detail": [
+        {
+          "name": "PDF",
+          "actions": [
+            "Actions pour Corrigé Exercices.pdf"
+          ]
+        },
+        {
+          "name": "PDF",
+          "actions": [
+            "Actions pour Indications.pdf"
+          ]
+        }
+      ]
+    },
+    {
+      "w": 320,
+      "name": "menu-fichier-autre",
+      "ok": true,
+      "detail": [
+        "Télécharger"
+      ]
+    },
+    {
+      "w": 320,
+      "name": "no-overflow-dossier-annales",
+      "ok": true,
+      "detail": {
+        "innerW": 320,
+        "innerH": 800,
+        "docSW": 320,
+        "bodySW": 320,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 320,
+      "name": "no-overflow-creer-dossier",
+      "ok": true,
+      "detail": {
+        "innerW": 320,
+        "innerH": 800,
+        "docSW": 320,
+        "bodySW": 320,
+        "dlg": {
+          "left": 0,
+          "right": 320,
+          "top": 426.2,
+          "bottom": 800,
+          "width": 320,
+          "height": 373.8,
+          "sw": 320,
+          "cw": 320
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 320,
+      "name": "dialog-inside-creer-dossier",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 320,
+        "top": 426.2,
+        "bottom": 800,
+        "width": 320,
+        "height": 373.8,
+        "sw": 320,
+        "cw": 320
+      }
+    },
+    {
+      "w": 320,
+      "name": "dialog-bottom-creer-dossier",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 320,
+        "top": 426.2,
+        "bottom": 800,
+        "width": 320,
+        "height": 373.8,
+        "sw": 320,
+        "cw": 320
+      }
+    },
+    {
+      "w": 320,
+      "name": "no-overflow-doublon-dossier",
+      "ok": true,
+      "detail": {
+        "innerW": 320,
+        "innerH": 800,
+        "docSW": 320,
+        "bodySW": 320,
+        "dlg": {
+          "left": 0,
+          "right": 320,
+          "top": 400.3,
+          "bottom": 800,
+          "width": 320,
+          "height": 399.7,
+          "sw": 320,
+          "cw": 320
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 320,
+      "name": "dialog-inside-doublon-dossier",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 320,
+        "top": 400.3,
+        "bottom": 800,
+        "width": 320,
+        "height": 399.7,
+        "sw": 320,
+        "cw": 320
+      }
+    },
+    {
+      "w": 320,
+      "name": "dialog-bottom-doublon-dossier",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 320,
+        "top": 400.3,
+        "bottom": 800,
+        "width": 320,
+        "height": 399.7,
+        "sw": 320,
+        "cw": 320
+      }
+    },
+    {
+      "w": 320,
+      "name": "erreur-centree-entre-champ-et-bouton",
+      "ok": true,
+      "detail": {
+        "centered": true,
+        "between": true
+      }
+    },
+    {
+      "w": 320,
+      "name": "menu-dossier-proprietaire",
+      "ok": true,
+      "detail": [
+        "Ouvrir",
+        "Renommer",
+        "Supprimer"
+      ]
+    },
+    {
+      "w": 320,
+      "name": "menu-dossier-autre",
+      "ok": true,
+      "detail": [
+        "Ouvrir"
+      ]
+    },
+    {
+      "w": 320,
+      "name": "no-overflow-renommer-dossier",
+      "ok": true,
+      "detail": {
+        "innerW": 320,
+        "innerH": 800,
+        "docSW": 320,
+        "bodySW": 320,
+        "dlg": {
+          "left": 0,
+          "right": 320,
+          "top": 531.1,
+          "bottom": 800,
+          "width": 320,
+          "height": 268.9,
+          "sw": 320,
+          "cw": 320
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 320,
+      "name": "dialog-inside-renommer-dossier",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 320,
+        "top": 531.1,
+        "bottom": 800,
+        "width": 320,
+        "height": 268.9,
+        "sw": 320,
+        "cw": 320
+      }
+    },
+    {
+      "w": 320,
+      "name": "dialog-bottom-renommer-dossier",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 320,
+        "top": 531.1,
+        "bottom": 800,
+        "width": 320,
+        "height": 268.9,
+        "sw": 320,
+        "cw": 320
+      }
+    },
+    {
+      "w": 320,
+      "name": "renommer-prefill",
+      "ok": true,
+      "detail": "Projets étudiants"
+    },
+    {
+      "w": 320,
+      "name": "no-overflow-supprimer-dossier",
+      "ok": true,
+      "detail": {
+        "innerW": 320,
+        "innerH": 800,
+        "docSW": 320,
+        "bodySW": 320,
+        "dlg": {
+          "left": 0,
+          "right": 320,
+          "top": 556.4,
+          "bottom": 800,
+          "width": 320,
+          "height": 243.6,
+          "sw": 320,
+          "cw": 320
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 320,
+      "name": "dialog-inside-supprimer-dossier",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 320,
+        "top": 556.4,
+        "bottom": 800,
+        "width": 320,
+        "height": 243.6,
+        "sw": 320,
+        "cw": 320
+      }
+    },
+    {
+      "w": 320,
+      "name": "dialog-bottom-supprimer-dossier",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 320,
+        "top": 556.4,
+        "bottom": 800,
+        "width": 320,
+        "height": 243.6,
+        "sw": 320,
+        "cw": 320
+      }
+    },
+    {
+      "w": 320,
+      "name": "compteur-elements",
+      "ok": true,
+      "detail": "Supprimer « Annales » ?\n\nLe dossier et ses 2 éléments seront supprimés pour tous.\n\nSupprimer\nAnnuler"
+    },
+    {
+      "w": 320,
+      "name": "no-overflow-suppression-bloquee",
+      "ok": true,
+      "detail": {
+        "innerW": 320,
+        "innerH": 800,
+        "docSW": 320,
+        "bodySW": 320,
+        "dlg": {
+          "left": 0,
+          "right": 320,
+          "top": 612.4,
+          "bottom": 800,
+          "width": 320,
+          "height": 187.6,
+          "sw": 320,
+          "cw": 320
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 320,
+      "name": "dialog-inside-suppression-bloquee",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 320,
+        "top": 612.4,
+        "bottom": 800,
+        "width": 320,
+        "height": 187.6,
+        "sw": 320,
+        "cw": 320
+      }
+    },
+    {
+      "w": 320,
+      "name": "dialog-bottom-suppression-bloquee",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 320,
+        "top": 612.4,
+        "bottom": 800,
+        "width": 320,
+        "height": 187.6,
+        "sw": 320,
+        "cw": 320
+      }
+    },
+    {
+      "w": 320,
+      "name": "message-suppression-bloquee",
+      "ok": true,
+      "detail": "Suppression impossible\n\nCe dossier contient des éléments ajoutés par d'autres enseignants.\n\nFermer"
+    },
+    {
+      "w": 320,
+      "name": "no-overflow-ajouter-fichier",
+      "ok": true,
+      "detail": {
+        "innerW": 320,
+        "innerH": 800,
+        "docSW": 320,
+        "bodySW": 320,
+        "dlg": {
+          "left": 0,
+          "right": 320,
+          "top": 489,
+          "bottom": 800,
+          "width": 320,
+          "height": 311,
+          "sw": 320,
+          "cw": 320
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 320,
+      "name": "dialog-inside-ajouter-fichier",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 320,
+        "top": 489,
+        "bottom": 800,
+        "width": 320,
+        "height": 311,
+        "sw": 320,
+        "cw": 320
+      }
+    },
+    {
+      "w": 320,
+      "name": "dialog-bottom-ajouter-fichier",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 320,
+        "top": 489,
+        "bottom": 800,
+        "width": 320,
+        "height": 311,
+        "sw": 320,
+        "cw": 320
+      }
+    },
+    {
+      "w": 320,
+      "name": "no-overflow-envoi-progression",
+      "ok": true,
+      "detail": {
+        "innerW": 320,
+        "innerH": 800,
+        "docSW": 320,
+        "bodySW": 320,
+        "dlg": {
+          "left": 0,
+          "right": 320,
+          "top": 571.9,
+          "bottom": 800,
+          "width": 320,
+          "height": 228.1,
+          "sw": 320,
+          "cw": 320
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 320,
+      "name": "dialog-inside-envoi-progression",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 320,
+        "top": 571.9,
+        "bottom": 800,
+        "width": 320,
+        "height": 228.1,
+        "sw": 320,
+        "cw": 320
+      }
+    },
+    {
+      "w": 320,
+      "name": "dialog-bottom-envoi-progression",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 320,
+        "top": 571.9,
+        "bottom": 800,
+        "width": 320,
+        "height": 228.1,
+        "sw": 320,
+        "cw": 320
+      }
+    },
+    {
+      "w": 320,
+      "name": "progression-texte",
+      "ok": true,
+      "detail": "Envoi du fichier\n\ngros_fichier_test.pdf\n\nVers Algèbre linéaire · 5 %\n\nGardez cet écran ouvert.\n\nAnnuler l'envoi"
+    },
+    {
+      "w": 320,
+      "name": "annulation-sans-fichier",
+      "ok": true
+    },
+    {
+      "w": 320,
+      "name": "no-overflow-envoi-interrompu",
+      "ok": true,
+      "detail": {
+        "innerW": 320,
+        "innerH": 800,
+        "docSW": 320,
+        "bodySW": 320,
+        "dlg": {
+          "left": 0,
+          "right": 320,
+          "top": 556.4,
+          "bottom": 800,
+          "width": 320,
+          "height": 243.6,
+          "sw": 320,
+          "cw": 320
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 320,
+      "name": "dialog-inside-envoi-interrompu",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 320,
+        "top": 556.4,
+        "bottom": 800,
+        "width": 320,
+        "height": 243.6,
+        "sw": 320,
+        "cw": 320
+      }
+    },
+    {
+      "w": 320,
+      "name": "dialog-bottom-envoi-interrompu",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 320,
+        "top": 556.4,
+        "bottom": 800,
+        "width": 320,
+        "height": 243.6,
+        "sw": 320,
+        "cw": 320
+      }
+    },
+    {
+      "w": 320,
+      "name": "message-echec-envoi",
+      "ok": true,
+      "detail": "Envoi interrompu\n\n« nouveau_fichier_320.pdf » n'a pas été ajouté. Vérifiez votre connexion.\n\nRéessayer\nAnnuler"
+    },
+    {
+      "w": 320,
+      "name": "reessayer-reussi",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "w": 320,
+      "name": "no-overflow-dossier-inexistant",
+      "ok": true,
+      "detail": {
+        "innerW": 320,
+        "innerH": 800,
+        "docSW": 320,
+        "bodySW": 320,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 320,
+      "name": "message-dossier-inexistant",
+      "ok": true
+    },
+    {
+      "w": 390,
+      "name": "no-overflow-liste",
+      "ok": true,
+      "detail": {
+        "innerW": 390,
+        "innerH": 900,
+        "docSW": 390,
+        "bodySW": 390,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 390,
+      "name": "liste-3-matieres",
+      "ok": true,
+      "detail": "U-Connect\n\nUniversité Abdou Moumouni\n\nMG\nSupport de cours\n\nEspace enseignant · 3 matières\n\nMAT-301-1\nSuites et séries\nChargé de TD\nMAT-301-2\nIntégrales généralisées\nCours magistral\nMAT-301-4\nAlgèbre linéaire\nCours magistral\n\nU-Connect · Espace professionnel enseignant"
+    },
+    {
+      "w": 390,
+      "name": "en-tete-cloche-initiales",
+      "ok": true
+    },
+    {
+      "w": 390,
+      "name": "bandeau-bas",
+      "ok": true
+    },
+    {
+      "w": 390,
+      "name": "bande-EEF1F6",
+      "ok": true,
+      "detail": "rgb(238, 241, 246)"
+    },
+    {
+      "w": 390,
+      "name": "no-overflow-matiere-vide",
+      "ok": true,
+      "detail": {
+        "innerW": 390,
+        "innerH": 900,
+        "docSW": 390,
+        "bodySW": 390,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 390,
+      "name": "matiere-vide-aucun-dossier",
+      "ok": true
+    },
+    {
+      "w": 390,
+      "name": "aide-adaptee",
+      "ok": true
+    },
+    {
+      "w": 390,
+      "name": "no-overflow-racine",
+      "ok": true,
+      "detail": {
+        "innerW": 390,
+        "innerH": 900,
+        "docSW": 390,
+        "bodySW": 390,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 390,
+      "name": "plus-de-4-dossiers",
+      "ok": true,
+      "detail": 8
+    },
+    {
+      "w": 390,
+      "name": "icone-dossier-68x60",
+      "ok": true,
+      "detail": {
+        "src": "/icons/dossier.svg",
+        "alt": "",
+        "aria": "true",
+        "w": 68,
+        "h": 60
+      }
+    },
+    {
+      "w": 390,
+      "name": "kebab-mobile",
+      "ok": true
+    },
+    {
+      "w": 390,
+      "name": "no-overflow-dossier-cours",
+      "ok": true,
+      "detail": {
+        "innerW": 390,
+        "innerH": 900,
+        "docSW": 390,
+        "bodySW": 390,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 390,
+      "name": "visible-par",
+      "ok": true,
+      "detail": "U-Connect\n\nUniversité Abdou Moumouni\n\nMG\n‹ Algèbre linéaire\nCours\n\nAlgèbre linéaire · 2 éléments\n\nVisible par : tous les étudiants de la matière\n\nExercices\n\nAppui long sur un dossier pour voir les actions.\n\nPDF\n\nÉnoncé de la série 1.pdf\n\n17 déc.\n\nU-Connect · Espace professionnel enseignant"
+    },
+    {
+      "w": 390,
+      "name": "kebab-fichier-mobile",
+      "ok": true,
+      "detail": {
+        "desktop": false,
+        "mobile": true,
+        "row": [
+          ""
+        ]
+      }
+    },
+    {
+      "w": 390,
+      "name": "menu-fichier-proprietaire",
+      "ok": true,
+      "detail": [
+        "Télécharger",
+        "Renommer",
+        "Supprimer"
+      ]
+    },
+    {
+      "w": 390,
+      "name": "no-overflow-dossier-exercices",
+      "ok": true,
+      "detail": {
+        "innerW": 390,
+        "innerH": 900,
+        "docSW": 390,
+        "bodySW": 390,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 390,
+      "name": "fichiers-autres-visibles",
+      "ok": true,
+      "detail": [
+        {
+          "name": "PDF",
+          "actions": [
+            "Actions pour Corrigé Exercices.pdf"
+          ]
+        },
+        {
+          "name": "PDF",
+          "actions": [
+            "Actions pour Indications.pdf"
+          ]
+        }
+      ]
+    },
+    {
+      "w": 390,
+      "name": "menu-fichier-autre",
+      "ok": true,
+      "detail": [
+        "Télécharger"
+      ]
+    },
+    {
+      "w": 390,
+      "name": "no-overflow-dossier-annales",
+      "ok": true,
+      "detail": {
+        "innerW": 390,
+        "innerH": 900,
+        "docSW": 390,
+        "bodySW": 390,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 390,
+      "name": "no-overflow-creer-dossier",
+      "ok": true,
+      "detail": {
+        "innerW": 390,
+        "innerH": 900,
+        "docSW": 390,
+        "bodySW": 390,
+        "dlg": {
+          "left": 0,
+          "right": 390,
+          "top": 526.2,
+          "bottom": 900,
+          "width": 390,
+          "height": 373.8,
+          "sw": 390,
+          "cw": 390
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 390,
+      "name": "dialog-inside-creer-dossier",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 390,
+        "top": 526.2,
+        "bottom": 900,
+        "width": 390,
+        "height": 373.8,
+        "sw": 390,
+        "cw": 390
+      }
+    },
+    {
+      "w": 390,
+      "name": "dialog-bottom-creer-dossier",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 390,
+        "top": 526.2,
+        "bottom": 900,
+        "width": 390,
+        "height": 373.8,
+        "sw": 390,
+        "cw": 390
+      }
+    },
+    {
+      "w": 390,
+      "name": "no-overflow-doublon-dossier",
+      "ok": true,
+      "detail": {
+        "innerW": 390,
+        "innerH": 900,
+        "docSW": 390,
+        "bodySW": 390,
+        "dlg": {
+          "left": 0,
+          "right": 390,
+          "top": 500.3,
+          "bottom": 900,
+          "width": 390,
+          "height": 399.7,
+          "sw": 390,
+          "cw": 390
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 390,
+      "name": "dialog-inside-doublon-dossier",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 390,
+        "top": 500.3,
+        "bottom": 900,
+        "width": 390,
+        "height": 399.7,
+        "sw": 390,
+        "cw": 390
+      }
+    },
+    {
+      "w": 390,
+      "name": "dialog-bottom-doublon-dossier",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 390,
+        "top": 500.3,
+        "bottom": 900,
+        "width": 390,
+        "height": 399.7,
+        "sw": 390,
+        "cw": 390
+      }
+    },
+    {
+      "w": 390,
+      "name": "erreur-centree-entre-champ-et-bouton",
+      "ok": true,
+      "detail": {
+        "centered": true,
+        "between": true
+      }
+    },
+    {
+      "w": 390,
+      "name": "menu-dossier-proprietaire",
+      "ok": true,
+      "detail": [
+        "Ouvrir",
+        "Renommer",
+        "Supprimer"
+      ]
+    },
+    {
+      "w": 390,
+      "name": "menu-dossier-autre",
+      "ok": true,
+      "detail": [
+        "Ouvrir"
+      ]
+    },
+    {
+      "w": 390,
+      "name": "no-overflow-renommer-dossier",
+      "ok": true,
+      "detail": {
+        "innerW": 390,
+        "innerH": 900,
+        "docSW": 390,
+        "bodySW": 390,
+        "dlg": {
+          "left": 0,
+          "right": 390,
+          "top": 631.1,
+          "bottom": 900,
+          "width": 390,
+          "height": 268.9,
+          "sw": 390,
+          "cw": 390
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 390,
+      "name": "dialog-inside-renommer-dossier",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 390,
+        "top": 631.1,
+        "bottom": 900,
+        "width": 390,
+        "height": 268.9,
+        "sw": 390,
+        "cw": 390
+      }
+    },
+    {
+      "w": 390,
+      "name": "dialog-bottom-renommer-dossier",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 390,
+        "top": 631.1,
+        "bottom": 900,
+        "width": 390,
+        "height": 268.9,
+        "sw": 390,
+        "cw": 390
+      }
+    },
+    {
+      "w": 390,
+      "name": "renommer-prefill",
+      "ok": true,
+      "detail": "Projets étudiants"
+    },
+    {
+      "w": 390,
+      "name": "no-overflow-supprimer-dossier",
+      "ok": true,
+      "detail": {
+        "innerW": 390,
+        "innerH": 900,
+        "docSW": 390,
+        "bodySW": 390,
+        "dlg": {
+          "left": 0,
+          "right": 390,
+          "top": 679.2,
+          "bottom": 900,
+          "width": 390,
+          "height": 220.8,
+          "sw": 390,
+          "cw": 390
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 390,
+      "name": "dialog-inside-supprimer-dossier",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 390,
+        "top": 679.2,
+        "bottom": 900,
+        "width": 390,
+        "height": 220.8,
+        "sw": 390,
+        "cw": 390
+      }
+    },
+    {
+      "w": 390,
+      "name": "dialog-bottom-supprimer-dossier",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 390,
+        "top": 679.2,
+        "bottom": 900,
+        "width": 390,
+        "height": 220.8,
+        "sw": 390,
+        "cw": 390
+      }
+    },
+    {
+      "w": 390,
+      "name": "compteur-elements",
+      "ok": true,
+      "detail": "Supprimer « Annales » ?\n\nLe dossier et ses 2 éléments seront supprimés pour tous.\n\nSupprimer\nAnnuler"
+    },
+    {
+      "w": 390,
+      "name": "no-overflow-suppression-bloquee",
+      "ok": true,
+      "detail": {
+        "innerW": 390,
+        "innerH": 900,
+        "docSW": 390,
+        "bodySW": 390,
+        "dlg": {
+          "left": 0,
+          "right": 390,
+          "top": 712.4,
+          "bottom": 900,
+          "width": 390,
+          "height": 187.6,
+          "sw": 390,
+          "cw": 390
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 390,
+      "name": "dialog-inside-suppression-bloquee",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 390,
+        "top": 712.4,
+        "bottom": 900,
+        "width": 390,
+        "height": 187.6,
+        "sw": 390,
+        "cw": 390
+      }
+    },
+    {
+      "w": 390,
+      "name": "dialog-bottom-suppression-bloquee",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 390,
+        "top": 712.4,
+        "bottom": 900,
+        "width": 390,
+        "height": 187.6,
+        "sw": 390,
+        "cw": 390
+      }
+    },
+    {
+      "w": 390,
+      "name": "message-suppression-bloquee",
+      "ok": true,
+      "detail": "Suppression impossible\n\nCe dossier contient des éléments ajoutés par d'autres enseignants.\n\nFermer"
+    },
+    {
+      "w": 390,
+      "name": "no-overflow-ajouter-fichier",
+      "ok": true,
+      "detail": {
+        "innerW": 390,
+        "innerH": 900,
+        "docSW": 390,
+        "bodySW": 390,
+        "dlg": {
+          "left": 0,
+          "right": 390,
+          "top": 589,
+          "bottom": 900,
+          "width": 390,
+          "height": 311,
+          "sw": 390,
+          "cw": 390
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 390,
+      "name": "dialog-inside-ajouter-fichier",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 390,
+        "top": 589,
+        "bottom": 900,
+        "width": 390,
+        "height": 311,
+        "sw": 390,
+        "cw": 390
+      }
+    },
+    {
+      "w": 390,
+      "name": "dialog-bottom-ajouter-fichier",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 390,
+        "top": 589,
+        "bottom": 900,
+        "width": 390,
+        "height": 311,
+        "sw": 390,
+        "cw": 390
+      }
+    },
+    {
+      "w": 390,
+      "name": "no-overflow-envoi-progression",
+      "ok": true,
+      "detail": {
+        "innerW": 390,
+        "innerH": 900,
+        "docSW": 390,
+        "bodySW": 390,
+        "dlg": {
+          "left": 0,
+          "right": 390,
+          "top": 671.9,
+          "bottom": 900,
+          "width": 390,
+          "height": 228.1,
+          "sw": 390,
+          "cw": 390
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 390,
+      "name": "dialog-inside-envoi-progression",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 390,
+        "top": 671.9,
+        "bottom": 900,
+        "width": 390,
+        "height": 228.1,
+        "sw": 390,
+        "cw": 390
+      }
+    },
+    {
+      "w": 390,
+      "name": "dialog-bottom-envoi-progression",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 390,
+        "top": 671.9,
+        "bottom": 900,
+        "width": 390,
+        "height": 228.1,
+        "sw": 390,
+        "cw": 390
+      }
+    },
+    {
+      "w": 390,
+      "name": "progression-texte",
+      "ok": true,
+      "detail": "Envoi du fichier\n\ngros_fichier_test.pdf\n\nVers Algèbre linéaire · 5 %\n\nGardez cet écran ouvert.\n\nAnnuler l'envoi"
+    },
+    {
+      "w": 390,
+      "name": "annulation-sans-fichier",
+      "ok": true
+    },
+    {
+      "w": 390,
+      "name": "no-overflow-envoi-interrompu",
+      "ok": true,
+      "detail": {
+        "innerW": 390,
+        "innerH": 900,
+        "docSW": 390,
+        "bodySW": 390,
+        "dlg": {
+          "left": 0,
+          "right": 390,
+          "top": 656.4,
+          "bottom": 900,
+          "width": 390,
+          "height": 243.6,
+          "sw": 390,
+          "cw": 390
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 390,
+      "name": "dialog-inside-envoi-interrompu",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 390,
+        "top": 656.4,
+        "bottom": 900,
+        "width": 390,
+        "height": 243.6,
+        "sw": 390,
+        "cw": 390
+      }
+    },
+    {
+      "w": 390,
+      "name": "dialog-bottom-envoi-interrompu",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "right": 390,
+        "top": 656.4,
+        "bottom": 900,
+        "width": 390,
+        "height": 243.6,
+        "sw": 390,
+        "cw": 390
+      }
+    },
+    {
+      "w": 390,
+      "name": "message-echec-envoi",
+      "ok": true,
+      "detail": "Envoi interrompu\n\n« nouveau_fichier_390.pdf » n'a pas été ajouté. Vérifiez votre connexion.\n\nRéessayer\nAnnuler"
+    },
+    {
+      "w": 390,
+      "name": "reessayer-reussi",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "w": 390,
+      "name": "no-overflow-dossier-inexistant",
+      "ok": true,
+      "detail": {
+        "innerW": 390,
+        "innerH": 900,
+        "docSW": 390,
+        "bodySW": 390,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 390,
+      "name": "message-dossier-inexistant",
+      "ok": true
+    },
+    {
+      "w": 768,
+      "name": "no-overflow-liste",
+      "ok": true,
+      "detail": {
+        "innerW": 768,
+        "innerH": 900,
+        "docSW": 768,
+        "bodySW": 768,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 768,
+      "name": "liste-3-matieres",
+      "ok": true,
+      "detail": "U-Connect\n\nUniversité Abdou Moumouni\n\nMoussa Garba\nENS240001\nMG\nDéconnexion\nSupport de cours\n\nEspace enseignant · 3 matières\n\nMAT-301-1\nSuites et séries\nChargé de TD\nMAT-301-2\nIntégrales généralisées\nCours magistral\nMAT-301-4\nAlgèbre linéaire\nCours magistral\n\nU-Connect · Espace professionnel enseign"
+    },
+    {
+      "w": 768,
+      "name": "en-tete-cloche-initiales",
+      "ok": true
+    },
+    {
+      "w": 768,
+      "name": "bandeau-bas",
+      "ok": true
+    },
+    {
+      "w": 768,
+      "name": "bande-EEF1F6",
+      "ok": true,
+      "detail": "rgb(238, 241, 246)"
+    },
+    {
+      "w": 768,
+      "name": "no-overflow-matiere-vide",
+      "ok": true,
+      "detail": {
+        "innerW": 768,
+        "innerH": 900,
+        "docSW": 768,
+        "bodySW": 768,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 768,
+      "name": "matiere-vide-aucun-dossier",
+      "ok": true
+    },
+    {
+      "w": 768,
+      "name": "aide-adaptee",
+      "ok": true
+    },
+    {
+      "w": 768,
+      "name": "no-overflow-racine",
+      "ok": true,
+      "detail": {
+        "innerW": 768,
+        "innerH": 900,
+        "docSW": 768,
+        "bodySW": 768,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 768,
+      "name": "plus-de-4-dossiers",
+      "ok": true,
+      "detail": 8
+    },
+    {
+      "w": 768,
+      "name": "icone-dossier-68x60",
+      "ok": true,
+      "detail": {
+        "src": "/icons/dossier.svg",
+        "alt": "",
+        "aria": "true",
+        "w": 68,
+        "h": 60
+      }
+    },
+    {
+      "w": 768,
+      "name": "aucun-kebab-desktop",
+      "ok": true
+    },
+    {
+      "w": 768,
+      "name": "no-overflow-dossier-cours",
+      "ok": true,
+      "detail": {
+        "innerW": 768,
+        "innerH": 900,
+        "docSW": 768,
+        "bodySW": 768,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 768,
+      "name": "visible-par",
+      "ok": true,
+      "detail": "U-Connect\n\nUniversité Abdou Moumouni\n\nMoussa Garba\nENS240001\nMG\nDéconnexion\n‹ Algèbre linéaire\nCours\n\nAlgèbre linéaire · 2 éléments\n\nVisible par : tous les étudiants de la matière\n\nCréer un dossier ici\nAjouter un fichier ici\nExercices\n\nClic droit sur un dossier pour voir les actions.\n\nPDF\n\nÉnoncé de la série 1.pdf\n\n17 déc.\n\nTélécharger\nRenommer\nSupprimer\n\nU-Connect · Espace professionnel enseignan"
+    },
+    {
+      "w": 768,
+      "name": "actions-desktop-visibles",
+      "ok": true,
+      "detail": {
+        "desktop": true,
+        "mobile": false,
+        "row": [
+          "Télécharger",
+          "Renommer",
+          "Supprimer"
+        ]
+      }
+    },
+    {
+      "w": 768,
+      "name": "boutons-fichier-desktop",
+      "ok": true,
+      "detail": [
+        "Télécharger",
+        "Renommer",
+        "Supprimer"
+      ]
+    },
+    {
+      "w": 768,
+      "name": "no-overflow-dossier-exercices",
+      "ok": true,
+      "detail": {
+        "innerW": 768,
+        "innerH": 900,
+        "docSW": 768,
+        "bodySW": 768,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 768,
+      "name": "fichiers-autres-visibles",
+      "ok": true,
+      "detail": [
+        {
+          "name": "PDF",
+          "actions": [
+            "Télécharger"
+          ]
+        },
+        {
+          "name": "PDF",
+          "actions": [
+            "Télécharger"
+          ]
+        }
+      ]
+    },
+    {
+      "w": 768,
+      "name": "fichier-autre-telecharger-seul",
+      "ok": true,
+      "detail": [
+        {
+          "name": "PDF",
+          "actions": [
+            "Télécharger"
+          ]
+        },
+        {
+          "name": "PDF",
+          "actions": [
+            "Télécharger"
+          ]
+        }
+      ]
+    },
+    {
+      "w": 768,
+      "name": "no-overflow-dossier-annales",
+      "ok": true,
+      "detail": {
+        "innerW": 768,
+        "innerH": 900,
+        "docSW": 768,
+        "bodySW": 768,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 768,
+      "name": "no-overflow-creer-dossier",
+      "ok": true,
+      "detail": {
+        "innerW": 768,
+        "innerH": 900,
+        "docSW": 768,
+        "bodySW": 768,
+        "dlg": {
+          "left": 164,
+          "right": 604,
+          "top": 291.1,
+          "bottom": 608.9,
+          "width": 440,
+          "height": 317.8,
+          "sw": 440,
+          "cw": 440
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 768,
+      "name": "dialog-inside-creer-dossier",
+      "ok": true,
+      "detail": {
+        "left": 164,
+        "right": 604,
+        "top": 291.1,
+        "bottom": 608.9,
+        "width": 440,
+        "height": 317.8,
+        "sw": 440,
+        "cw": 440
+      }
+    },
+    {
+      "w": 768,
+      "name": "dialog-centered-creer-dossier",
+      "ok": true,
+      "detail": {
+        "left": 164,
+        "right": 604,
+        "top": 291.1,
+        "bottom": 608.9,
+        "width": 440,
+        "height": 317.8,
+        "sw": 440,
+        "cw": 440
+      }
+    },
+    {
+      "w": 768,
+      "name": "no-overflow-doublon-dossier",
+      "ok": true,
+      "detail": {
+        "innerW": 768,
+        "innerH": 900,
+        "docSW": 768,
+        "bodySW": 768,
+        "dlg": {
+          "left": 164,
+          "right": 604,
+          "top": 278.2,
+          "bottom": 621.8,
+          "width": 440,
+          "height": 343.7,
+          "sw": 440,
+          "cw": 440
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 768,
+      "name": "dialog-inside-doublon-dossier",
+      "ok": true,
+      "detail": {
+        "left": 164,
+        "right": 604,
+        "top": 278.2,
+        "bottom": 621.8,
+        "width": 440,
+        "height": 343.7,
+        "sw": 440,
+        "cw": 440
+      }
+    },
+    {
+      "w": 768,
+      "name": "dialog-centered-doublon-dossier",
+      "ok": true,
+      "detail": {
+        "left": 164,
+        "right": 604,
+        "top": 278.2,
+        "bottom": 621.8,
+        "width": 440,
+        "height": 343.7,
+        "sw": 440,
+        "cw": 440
+      }
+    },
+    {
+      "w": 768,
+      "name": "erreur-centree-entre-champ-et-bouton",
+      "ok": true,
+      "detail": {
+        "centered": true,
+        "between": true
+      }
+    },
+    {
+      "w": 768,
+      "name": "menu-dossier-proprietaire",
+      "ok": true,
+      "detail": [
+        "Ouvrir",
+        "Renommer",
+        "Supprimer"
+      ]
+    },
+    {
+      "w": 768,
+      "name": "menu-dossier-autre",
+      "ok": true,
+      "detail": [
+        "Ouvrir"
+      ]
+    },
+    {
+      "w": 768,
+      "name": "no-overflow-renommer-dossier",
+      "ok": true,
+      "detail": {
+        "innerW": 768,
+        "innerH": 900,
+        "docSW": 768,
+        "bodySW": 768,
+        "dlg": {
+          "left": 164,
+          "right": 604,
+          "top": 343.5,
+          "bottom": 556.5,
+          "width": 440,
+          "height": 212.9,
+          "sw": 440,
+          "cw": 440
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 768,
+      "name": "dialog-inside-renommer-dossier",
+      "ok": true,
+      "detail": {
+        "left": 164,
+        "right": 604,
+        "top": 343.5,
+        "bottom": 556.5,
+        "width": 440,
+        "height": 212.9,
+        "sw": 440,
+        "cw": 440
+      }
+    },
+    {
+      "w": 768,
+      "name": "dialog-centered-renommer-dossier",
+      "ok": true,
+      "detail": {
+        "left": 164,
+        "right": 604,
+        "top": 343.5,
+        "bottom": 556.5,
+        "width": 440,
+        "height": 212.9,
+        "sw": 440,
+        "cw": 440
+      }
+    },
+    {
+      "w": 768,
+      "name": "renommer-prefill",
+      "ok": true,
+      "detail": "Projets étudiants"
+    },
+    {
+      "w": 768,
+      "name": "no-overflow-supprimer-dossier",
+      "ok": true,
+      "detail": {
+        "innerW": 768,
+        "innerH": 900,
+        "docSW": 768,
+        "bodySW": 768,
+        "dlg": {
+          "left": 164,
+          "right": 604,
+          "top": 367.6,
+          "bottom": 532.4,
+          "width": 440,
+          "height": 164.8,
+          "sw": 440,
+          "cw": 440
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 768,
+      "name": "dialog-inside-supprimer-dossier",
+      "ok": true,
+      "detail": {
+        "left": 164,
+        "right": 604,
+        "top": 367.6,
+        "bottom": 532.4,
+        "width": 440,
+        "height": 164.8,
+        "sw": 440,
+        "cw": 440
+      }
+    },
+    {
+      "w": 768,
+      "name": "dialog-centered-supprimer-dossier",
+      "ok": true,
+      "detail": {
+        "left": 164,
+        "right": 604,
+        "top": 367.6,
+        "bottom": 532.4,
+        "width": 440,
+        "height": 164.8,
+        "sw": 440,
+        "cw": 440
+      }
+    },
+    {
+      "w": 768,
+      "name": "compteur-elements",
+      "ok": true,
+      "detail": "Supprimer « Annales » ?\n\nLe dossier et ses 2 éléments seront supprimés pour tous.\n\nSupprimer\nAnnuler"
+    },
+    {
+      "w": 768,
+      "name": "no-overflow-suppression-bloquee",
+      "ok": true,
+      "detail": {
+        "innerW": 768,
+        "innerH": 900,
+        "docSW": 768,
+        "bodySW": 768,
+        "dlg": {
+          "left": 164,
+          "right": 604,
+          "top": 356.2,
+          "bottom": 543.8,
+          "width": 440,
+          "height": 187.6,
+          "sw": 440,
+          "cw": 440
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 768,
+      "name": "dialog-inside-suppression-bloquee",
+      "ok": true,
+      "detail": {
+        "left": 164,
+        "right": 604,
+        "top": 356.2,
+        "bottom": 543.8,
+        "width": 440,
+        "height": 187.6,
+        "sw": 440,
+        "cw": 440
+      }
+    },
+    {
+      "w": 768,
+      "name": "dialog-centered-suppression-bloquee",
+      "ok": true,
+      "detail": {
+        "left": 164,
+        "right": 604,
+        "top": 356.2,
+        "bottom": 543.8,
+        "width": 440,
+        "height": 187.6,
+        "sw": 440,
+        "cw": 440
+      }
+    },
+    {
+      "w": 768,
+      "name": "message-suppression-bloquee",
+      "ok": true,
+      "detail": "Suppression impossible\n\nCe dossier contient des éléments ajoutés par d'autres enseignants.\n\nFermer"
+    },
+    {
+      "w": 768,
+      "name": "no-overflow-ajouter-fichier",
+      "ok": true,
+      "detail": {
+        "innerW": 768,
+        "innerH": 900,
+        "docSW": 768,
+        "bodySW": 768,
+        "dlg": {
+          "left": 124,
+          "right": 644,
+          "top": 322.5,
+          "bottom": 577.5,
+          "width": 520,
+          "height": 255,
+          "sw": 520,
+          "cw": 520
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 768,
+      "name": "dialog-inside-ajouter-fichier",
+      "ok": true,
+      "detail": {
+        "left": 124,
+        "right": 644,
+        "top": 322.5,
+        "bottom": 577.5,
+        "width": 520,
+        "height": 255,
+        "sw": 520,
+        "cw": 520
+      }
+    },
+    {
+      "w": 768,
+      "name": "dialog-centered-ajouter-fichier",
+      "ok": true,
+      "detail": {
+        "left": 124,
+        "right": 644,
+        "top": 322.5,
+        "bottom": 577.5,
+        "width": 520,
+        "height": 255,
+        "sw": 520,
+        "cw": 520
+      }
+    },
+    {
+      "w": 768,
+      "name": "no-overflow-envoi-progression",
+      "ok": true,
+      "detail": {
+        "innerW": 768,
+        "innerH": 900,
+        "docSW": 768,
+        "bodySW": 768,
+        "dlg": {
+          "left": 124,
+          "right": 644,
+          "top": 334,
+          "bottom": 566,
+          "width": 520,
+          "height": 232.1,
+          "sw": 520,
+          "cw": 520
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 768,
+      "name": "dialog-inside-envoi-progression",
+      "ok": true,
+      "detail": {
+        "left": 124,
+        "right": 644,
+        "top": 334,
+        "bottom": 566,
+        "width": 520,
+        "height": 232.1,
+        "sw": 520,
+        "cw": 520
+      }
+    },
+    {
+      "w": 768,
+      "name": "dialog-centered-envoi-progression",
+      "ok": true,
+      "detail": {
+        "left": 124,
+        "right": 644,
+        "top": 334,
+        "bottom": 566,
+        "width": 520,
+        "height": 232.1,
+        "sw": 520,
+        "cw": 520
+      }
+    },
+    {
+      "w": 768,
+      "name": "progression-texte",
+      "ok": true,
+      "detail": "Envoi du fichier\n\ngros_fichier_test.pdf\n\nVers Algèbre linéaire · 5 %\n\nGardez cet écran ouvert.\n\nAnnuler l'envoi"
+    },
+    {
+      "w": 768,
+      "name": "annulation-sans-fichier",
+      "ok": true
+    },
+    {
+      "w": 768,
+      "name": "no-overflow-envoi-interrompu",
+      "ok": true,
+      "detail": {
+        "innerW": 768,
+        "innerH": 900,
+        "docSW": 768,
+        "bodySW": 768,
+        "dlg": {
+          "left": 124,
+          "right": 644,
+          "top": 367.6,
+          "bottom": 532.4,
+          "width": 520,
+          "height": 164.8,
+          "sw": 520,
+          "cw": 520
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 768,
+      "name": "dialog-inside-envoi-interrompu",
+      "ok": true,
+      "detail": {
+        "left": 124,
+        "right": 644,
+        "top": 367.6,
+        "bottom": 532.4,
+        "width": 520,
+        "height": 164.8,
+        "sw": 520,
+        "cw": 520
+      }
+    },
+    {
+      "w": 768,
+      "name": "dialog-centered-envoi-interrompu",
+      "ok": true,
+      "detail": {
+        "left": 124,
+        "right": 644,
+        "top": 367.6,
+        "bottom": 532.4,
+        "width": 520,
+        "height": 164.8,
+        "sw": 520,
+        "cw": 520
+      }
+    },
+    {
+      "w": 768,
+      "name": "message-echec-envoi",
+      "ok": true,
+      "detail": "Envoi interrompu\n\n« nouveau_fichier_768.pdf » n'a pas été ajouté. Vérifiez votre connexion.\n\nRéessayer\nAnnuler"
+    },
+    {
+      "w": 768,
+      "name": "reessayer-reussi",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "w": 768,
+      "name": "no-overflow-dossier-inexistant",
+      "ok": true,
+      "detail": {
+        "innerW": 768,
+        "innerH": 900,
+        "docSW": 768,
+        "bodySW": 768,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 768,
+      "name": "message-dossier-inexistant",
+      "ok": true
+    },
+    {
+      "w": 1440,
+      "name": "no-overflow-liste",
+      "ok": true,
+      "detail": {
+        "innerW": 1440,
+        "innerH": 900,
+        "docSW": 1440,
+        "bodySW": 1440,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 1440,
+      "name": "liste-3-matieres",
+      "ok": true,
+      "detail": "UAM\n\nU-Connect\n\nUniversité Abdou Moumouni\n\nEspace enseignant\n\nFAST • Département de mathématiques\n\nTableau de bord\nMon profil\nMes enseignements\nNotes et évaluations\nSupport de cours\nDéconnexion\nMoussa Garba\nENS240001\nMG\nDéconnexion\nSupport de cours\n\nEspace enseignant · 3 matières\n\nMAT-301-1\nSuites e"
+    },
+    {
+      "w": 1440,
+      "name": "en-tete-cloche-initiales",
+      "ok": true
+    },
+    {
+      "w": 1440,
+      "name": "bandeau-bas",
+      "ok": true
+    },
+    {
+      "w": 1440,
+      "name": "bande-EEF1F6",
+      "ok": true,
+      "detail": "rgb(238, 241, 246)"
+    },
+    {
+      "w": 1440,
+      "name": "no-overflow-matiere-vide",
+      "ok": true,
+      "detail": {
+        "innerW": 1440,
+        "innerH": 900,
+        "docSW": 1440,
+        "bodySW": 1440,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 1440,
+      "name": "matiere-vide-aucun-dossier",
+      "ok": true
+    },
+    {
+      "w": 1440,
+      "name": "aide-adaptee",
+      "ok": true
+    },
+    {
+      "w": 1440,
+      "name": "no-overflow-racine",
+      "ok": true,
+      "detail": {
+        "innerW": 1440,
+        "innerH": 900,
+        "docSW": 1440,
+        "bodySW": 1440,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 1440,
+      "name": "plus-de-4-dossiers",
+      "ok": true,
+      "detail": 8
+    },
+    {
+      "w": 1440,
+      "name": "icone-dossier-68x60",
+      "ok": true,
+      "detail": {
+        "src": "/icons/dossier.svg",
+        "alt": "",
+        "aria": "true",
+        "w": 68,
+        "h": 60
+      }
+    },
+    {
+      "w": 1440,
+      "name": "aucun-kebab-desktop",
+      "ok": true
+    },
+    {
+      "w": 1440,
+      "name": "no-overflow-dossier-cours",
+      "ok": true,
+      "detail": {
+        "innerW": 1440,
+        "innerH": 900,
+        "docSW": 1440,
+        "bodySW": 1440,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 1440,
+      "name": "visible-par",
+      "ok": true,
+      "detail": "UAM\n\nU-Connect\n\nUniversité Abdou Moumouni\n\nEspace enseignant\n\nFAST • Département de mathématiques\n\nTableau de bord\nMon profil\nMes enseignements\nNotes et évaluations\nSupport de cours\nDéconnexion\nMoussa Garba\nENS240001\nMG\nDéconnexion\n‹ Algèbre linéaire\nCours\n\nAlgèbre linéaire · 2 éléments\n\nVisible par : tous les étudiants de la matière\n\nCréer un dossier ici\nAjouter un fichier ici\nExercices\n\nClic dro"
+    },
+    {
+      "w": 1440,
+      "name": "actions-desktop-visibles",
+      "ok": true,
+      "detail": {
+        "desktop": true,
+        "mobile": false,
+        "row": [
+          "Télécharger",
+          "Renommer",
+          "Supprimer"
+        ]
+      }
+    },
+    {
+      "w": 1440,
+      "name": "boutons-fichier-desktop",
+      "ok": true,
+      "detail": [
+        "Télécharger",
+        "Renommer",
+        "Supprimer"
+      ]
+    },
+    {
+      "w": 1440,
+      "name": "no-overflow-dossier-exercices",
+      "ok": true,
+      "detail": {
+        "innerW": 1440,
+        "innerH": 900,
+        "docSW": 1440,
+        "bodySW": 1440,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 1440,
+      "name": "fichiers-autres-visibles",
+      "ok": true,
+      "detail": [
+        {
+          "name": "PDF",
+          "actions": [
+            "Télécharger"
+          ]
+        },
+        {
+          "name": "PDF",
+          "actions": [
+            "Télécharger"
+          ]
+        }
+      ]
+    },
+    {
+      "w": 1440,
+      "name": "fichier-autre-telecharger-seul",
+      "ok": true,
+      "detail": [
+        {
+          "name": "PDF",
+          "actions": [
+            "Télécharger"
+          ]
+        },
+        {
+          "name": "PDF",
+          "actions": [
+            "Télécharger"
+          ]
+        }
+      ]
+    },
+    {
+      "w": 1440,
+      "name": "no-overflow-dossier-annales",
+      "ok": true,
+      "detail": {
+        "innerW": 1440,
+        "innerH": 900,
+        "docSW": 1440,
+        "bodySW": 1440,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 1440,
+      "name": "no-overflow-creer-dossier",
+      "ok": true,
+      "detail": {
+        "innerW": 1440,
+        "innerH": 900,
+        "docSW": 1440,
+        "bodySW": 1440,
+        "dlg": {
+          "left": 500,
+          "right": 940,
+          "top": 291.1,
+          "bottom": 608.9,
+          "width": 440,
+          "height": 317.8,
+          "sw": 440,
+          "cw": 440
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 1440,
+      "name": "dialog-inside-creer-dossier",
+      "ok": true,
+      "detail": {
+        "left": 500,
+        "right": 940,
+        "top": 291.1,
+        "bottom": 608.9,
+        "width": 440,
+        "height": 317.8,
+        "sw": 440,
+        "cw": 440
+      }
+    },
+    {
+      "w": 1440,
+      "name": "dialog-centered-creer-dossier",
+      "ok": true,
+      "detail": {
+        "left": 500,
+        "right": 940,
+        "top": 291.1,
+        "bottom": 608.9,
+        "width": 440,
+        "height": 317.8,
+        "sw": 440,
+        "cw": 440
+      }
+    },
+    {
+      "w": 1440,
+      "name": "no-overflow-doublon-dossier",
+      "ok": true,
+      "detail": {
+        "innerW": 1440,
+        "innerH": 900,
+        "docSW": 1440,
+        "bodySW": 1440,
+        "dlg": {
+          "left": 500,
+          "right": 940,
+          "top": 278.2,
+          "bottom": 621.8,
+          "width": 440,
+          "height": 343.7,
+          "sw": 440,
+          "cw": 440
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 1440,
+      "name": "dialog-inside-doublon-dossier",
+      "ok": true,
+      "detail": {
+        "left": 500,
+        "right": 940,
+        "top": 278.2,
+        "bottom": 621.8,
+        "width": 440,
+        "height": 343.7,
+        "sw": 440,
+        "cw": 440
+      }
+    },
+    {
+      "w": 1440,
+      "name": "dialog-centered-doublon-dossier",
+      "ok": true,
+      "detail": {
+        "left": 500,
+        "right": 940,
+        "top": 278.2,
+        "bottom": 621.8,
+        "width": 440,
+        "height": 343.7,
+        "sw": 440,
+        "cw": 440
+      }
+    },
+    {
+      "w": 1440,
+      "name": "erreur-centree-entre-champ-et-bouton",
+      "ok": true,
+      "detail": {
+        "centered": true,
+        "between": true
+      }
+    },
+    {
+      "w": 1440,
+      "name": "menu-dossier-proprietaire",
+      "ok": true,
+      "detail": [
+        "Ouvrir",
+        "Renommer",
+        "Supprimer"
+      ]
+    },
+    {
+      "w": 1440,
+      "name": "menu-dossier-autre",
+      "ok": true,
+      "detail": [
+        "Ouvrir"
+      ]
+    },
+    {
+      "w": 1440,
+      "name": "no-overflow-renommer-dossier",
+      "ok": true,
+      "detail": {
+        "innerW": 1440,
+        "innerH": 900,
+        "docSW": 1440,
+        "bodySW": 1440,
+        "dlg": {
+          "left": 500,
+          "right": 940,
+          "top": 343.5,
+          "bottom": 556.5,
+          "width": 440,
+          "height": 212.9,
+          "sw": 440,
+          "cw": 440
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 1440,
+      "name": "dialog-inside-renommer-dossier",
+      "ok": true,
+      "detail": {
+        "left": 500,
+        "right": 940,
+        "top": 343.5,
+        "bottom": 556.5,
+        "width": 440,
+        "height": 212.9,
+        "sw": 440,
+        "cw": 440
+      }
+    },
+    {
+      "w": 1440,
+      "name": "dialog-centered-renommer-dossier",
+      "ok": true,
+      "detail": {
+        "left": 500,
+        "right": 940,
+        "top": 343.5,
+        "bottom": 556.5,
+        "width": 440,
+        "height": 212.9,
+        "sw": 440,
+        "cw": 440
+      }
+    },
+    {
+      "w": 1440,
+      "name": "renommer-prefill",
+      "ok": true,
+      "detail": "Projets étudiants"
+    },
+    {
+      "w": 1440,
+      "name": "no-overflow-supprimer-dossier",
+      "ok": true,
+      "detail": {
+        "innerW": 1440,
+        "innerH": 900,
+        "docSW": 1440,
+        "bodySW": 1440,
+        "dlg": {
+          "left": 500,
+          "right": 940,
+          "top": 367.6,
+          "bottom": 532.4,
+          "width": 440,
+          "height": 164.8,
+          "sw": 440,
+          "cw": 440
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 1440,
+      "name": "dialog-inside-supprimer-dossier",
+      "ok": true,
+      "detail": {
+        "left": 500,
+        "right": 940,
+        "top": 367.6,
+        "bottom": 532.4,
+        "width": 440,
+        "height": 164.8,
+        "sw": 440,
+        "cw": 440
+      }
+    },
+    {
+      "w": 1440,
+      "name": "dialog-centered-supprimer-dossier",
+      "ok": true,
+      "detail": {
+        "left": 500,
+        "right": 940,
+        "top": 367.6,
+        "bottom": 532.4,
+        "width": 440,
+        "height": 164.8,
+        "sw": 440,
+        "cw": 440
+      }
+    },
+    {
+      "w": 1440,
+      "name": "compteur-elements",
+      "ok": true,
+      "detail": "Supprimer « Annales » ?\n\nLe dossier et ses 2 éléments seront supprimés pour tous.\n\nSupprimer\nAnnuler"
+    },
+    {
+      "w": 1440,
+      "name": "no-overflow-suppression-bloquee",
+      "ok": true,
+      "detail": {
+        "innerW": 1440,
+        "innerH": 900,
+        "docSW": 1440,
+        "bodySW": 1440,
+        "dlg": {
+          "left": 500,
+          "right": 940,
+          "top": 356.2,
+          "bottom": 543.8,
+          "width": 440,
+          "height": 187.6,
+          "sw": 440,
+          "cw": 440
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 1440,
+      "name": "dialog-inside-suppression-bloquee",
+      "ok": true,
+      "detail": {
+        "left": 500,
+        "right": 940,
+        "top": 356.2,
+        "bottom": 543.8,
+        "width": 440,
+        "height": 187.6,
+        "sw": 440,
+        "cw": 440
+      }
+    },
+    {
+      "w": 1440,
+      "name": "dialog-centered-suppression-bloquee",
+      "ok": true,
+      "detail": {
+        "left": 500,
+        "right": 940,
+        "top": 356.2,
+        "bottom": 543.8,
+        "width": 440,
+        "height": 187.6,
+        "sw": 440,
+        "cw": 440
+      }
+    },
+    {
+      "w": 1440,
+      "name": "message-suppression-bloquee",
+      "ok": true,
+      "detail": "Suppression impossible\n\nCe dossier contient des éléments ajoutés par d'autres enseignants.\n\nFermer"
+    },
+    {
+      "w": 1440,
+      "name": "no-overflow-ajouter-fichier",
+      "ok": true,
+      "detail": {
+        "innerW": 1440,
+        "innerH": 900,
+        "docSW": 1440,
+        "bodySW": 1440,
+        "dlg": {
+          "left": 460,
+          "right": 980,
+          "top": 322.5,
+          "bottom": 577.5,
+          "width": 520,
+          "height": 255,
+          "sw": 520,
+          "cw": 520
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 1440,
+      "name": "dialog-inside-ajouter-fichier",
+      "ok": true,
+      "detail": {
+        "left": 460,
+        "right": 980,
+        "top": 322.5,
+        "bottom": 577.5,
+        "width": 520,
+        "height": 255,
+        "sw": 520,
+        "cw": 520
+      }
+    },
+    {
+      "w": 1440,
+      "name": "dialog-centered-ajouter-fichier",
+      "ok": true,
+      "detail": {
+        "left": 460,
+        "right": 980,
+        "top": 322.5,
+        "bottom": 577.5,
+        "width": 520,
+        "height": 255,
+        "sw": 520,
+        "cw": 520
+      }
+    },
+    {
+      "w": 1440,
+      "name": "no-overflow-envoi-progression",
+      "ok": true,
+      "detail": {
+        "innerW": 1440,
+        "innerH": 900,
+        "docSW": 1440,
+        "bodySW": 1440,
+        "dlg": {
+          "left": 460,
+          "right": 980,
+          "top": 334,
+          "bottom": 566,
+          "width": 520,
+          "height": 232.1,
+          "sw": 520,
+          "cw": 520
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 1440,
+      "name": "dialog-inside-envoi-progression",
+      "ok": true,
+      "detail": {
+        "left": 460,
+        "right": 980,
+        "top": 334,
+        "bottom": 566,
+        "width": 520,
+        "height": 232.1,
+        "sw": 520,
+        "cw": 520
+      }
+    },
+    {
+      "w": 1440,
+      "name": "dialog-centered-envoi-progression",
+      "ok": true,
+      "detail": {
+        "left": 460,
+        "right": 980,
+        "top": 334,
+        "bottom": 566,
+        "width": 520,
+        "height": 232.1,
+        "sw": 520,
+        "cw": 520
+      }
+    },
+    {
+      "w": 1440,
+      "name": "progression-texte",
+      "ok": true,
+      "detail": "Envoi du fichier\n\ngros_fichier_test.pdf\n\nVers Algèbre linéaire · 5 %\n\nGardez cet écran ouvert.\n\nAnnuler l'envoi"
+    },
+    {
+      "w": 1440,
+      "name": "annulation-sans-fichier",
+      "ok": true
+    },
+    {
+      "w": 1440,
+      "name": "no-overflow-envoi-interrompu",
+      "ok": true,
+      "detail": {
+        "innerW": 1440,
+        "innerH": 900,
+        "docSW": 1440,
+        "bodySW": 1440,
+        "dlg": {
+          "left": 460,
+          "right": 980,
+          "top": 367.6,
+          "bottom": 532.4,
+          "width": 520,
+          "height": 164.8,
+          "sw": 520,
+          "cw": 520
+        },
+        "small": []
+      }
+    },
+    {
+      "w": 1440,
+      "name": "dialog-inside-envoi-interrompu",
+      "ok": true,
+      "detail": {
+        "left": 460,
+        "right": 980,
+        "top": 367.6,
+        "bottom": 532.4,
+        "width": 520,
+        "height": 164.8,
+        "sw": 520,
+        "cw": 520
+      }
+    },
+    {
+      "w": 1440,
+      "name": "dialog-centered-envoi-interrompu",
+      "ok": true,
+      "detail": {
+        "left": 460,
+        "right": 980,
+        "top": 367.6,
+        "bottom": 532.4,
+        "width": 520,
+        "height": 164.8,
+        "sw": 520,
+        "cw": 520
+      }
+    },
+    {
+      "w": 1440,
+      "name": "message-echec-envoi",
+      "ok": true,
+      "detail": "Envoi interrompu\n\n« nouveau_fichier_1440.pdf » n'a pas été ajouté. Vérifiez votre connexion.\n\nRéessayer\nAnnuler"
+    },
+    {
+      "w": 1440,
+      "name": "reessayer-reussi",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "w": 1440,
+      "name": "no-overflow-dossier-inexistant",
+      "ok": true,
+      "detail": {
+        "innerW": 1440,
+        "innerH": 900,
+        "docSW": 1440,
+        "bodySW": 1440,
+        "dlg": null,
+        "small": []
+      }
+    },
+    {
+      "w": 1440,
+      "name": "message-dossier-inexistant",
+      "ok": true
+    },
+    {
+      "w": 1024,
+      "name": "menu-lateral-1200",
+      "ok": true,
+      "detail": false
+    },
+    {
+      "w": 1199,
+      "name": "menu-lateral-1200",
+      "ok": true,
+      "detail": false
+    },
+    {
+      "w": 1200,
+      "name": "menu-lateral-1200",
+      "ok": true,
+      "detail": true
+    }
+  ],
+  "failed": 0,
+  "total": 227
+}
