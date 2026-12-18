@@ -7,6 +7,7 @@ const LIENS = [
   { href: "/enseignant", label: "Tableau de bord" },
   { href: "/enseignant/profil", label: "Mon profil" },
   { href: "/enseignant/enseignements", label: "Mes enseignements" },
+  { href: "/enseignant/emploi-du-temps", label: "Emploi du temps" },
   { href: "/enseignant/notes", label: "Notes et évaluations" },
   { href: "/enseignant/support-de-cours", label: "Support de cours" },
 ];

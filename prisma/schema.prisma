@@ -104,14 +104,17 @@ model ScheduleSlot {
   group     String
   semester  String
   year      String
-  cancelled Boolean @default(false)
-  modified  Boolean @default(false)
-  oldRoom   String?
-  oldDay    Int?
-  oldStart  String?
-  oldEnd    String?
-  oldKind   String?
-  course    Course  @relation(fields: [courseId], references: [id])
+  cancelled   Boolean @default(false)
+  modified    Boolean @default(false)
+  oldRoom     String?
+  oldDay      Int?
+  oldStart    String?
+  oldEnd      String?
+  oldKind     String?
+  validated   Boolean @default(false)
+  validatedAt DateTime?
+  course      Course  @relation(fields: [courseId], references: [id])
+  changeRequests ScheduleChangeRequest[]
 }
 
 model DocumentRequest {
@@ -387,6 +390,7 @@ model Teacher {
   sessions       TeacherSession[]
   assignments    TeachingAssignment[]
   supportItems   SupportItem[]
+  changeRequests ScheduleChangeRequest[]
 
   @@index([profileDonnees, accountStatus])
 }
@@ -460,4 +464,20 @@ model TeachingAssignment {
   @@unique([teacherId, courseId, groupCode, modality, academicYear, semester])
   @@index([teacherId, status, academicYear, semester])
   @@index([courseId, groupCode, academicYear, semester])
+}
+
+
+model ScheduleChangeRequest {
+  id        String       @id @default(cuid())
+  slotId    String
+  teacherId String
+  type      String
+  motif     String
+  status    String       @default("ENVOYEE")
+  createdAt DateTime     @default(now())
+  slot      ScheduleSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  teacher   Teacher      @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@index([slotId])
+  @@index([teacherId])
 }
