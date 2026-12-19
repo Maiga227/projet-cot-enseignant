@@ -1,0 +1,55 @@
+import { requireTeacher } from "@/lib/teacher-session";
+import { prefillComposition, chargerBrouillon, annuaireMail } from "@/features/encadrement/server/mail-service";
+import { normaliserMode, normaliserDossier, normaliserLibelle, normaliserFiltre, construireQsMail } from "@/features/encadrement/domain/mail";
+import { MailComposer } from "@/features/encadrement/components/mail-composer";
+import { TeacherAppShell } from "../../../teacher-app-shell";
+
+export const dynamic = "force-dynamic";
+
+function premier(v: string | string[] | undefined): string {
+  return Array.isArray(v) ? v[0] ?? "" : v ?? "";
+}
+
+export default async function TeacherReplyPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ filId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const teacher = await requireTeacher();
+  const { filId } = await params;
+  const sp = await searchParams;
+  const mode = normaliserMode(premier(sp.mode));
+  const dossier = normaliserDossier(premier(sp.dossier));
+  const libelle = normaliserLibelle(premier(sp.libelle));
+  const filtre = normaliserFiltre(premier(sp.filtre));
+  const q = premier(sp.q).trim().slice(0, 80);
+  const encadrement = premier(sp.encadrement).trim() || null;
+  const brouillonId = premier(sp.brouillon).trim() || null;
+
+  const acteurComplet = (await (await import("@/features/encadrement/server/actor")).getActeur())!;
+
+  let initial;
+  let resolvedBrouillonId = brouillonId;
+  if (brouillonId) {
+    const b = await chargerBrouillon(teacher.id, brouillonId);
+    if (b) initial = b;
+    else {
+      resolvedBrouillonId = null;
+      initial = await prefillComposition(acteurComplet, filId, mode);
+    }
+  } else {
+    initial = await prefillComposition(acteurComplet, filId, mode);
+  }
+
+  const directory = await annuaireMail(teacher.id);
+  const selection = { dossier: dossier ?? (libelle ? null : "reception"), libelle, filtre, q, encadrement };
+  const retour = `/enseignant/messages/${filId}${construireQsMail(selection)}`;
+
+  return (
+    <TeacherAppShell teacher={teacher} shellClassName="conversation-shell">
+      <MailComposer initial={initial} directory={directory} brouillonId={resolvedBrouillonId} retour={retour} />
+    </TeacherAppShell>
+  );
+}

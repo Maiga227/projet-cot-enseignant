@@ -39,7 +39,7 @@ export default async function TeacherEncadreDocumentsPage({
     ? view.dossiers.some((d) => d.id === dossierParam.trim())
       ? dossierParam.trim()
       : null
-    : view.dossiers[0]?.id ?? null;
+    : null;
 
   return (
     <TeacherAppShell teacher={teacher} shellClassName="support-shell">

@@ -178,6 +178,7 @@
 .selectNiveau:focus-visible,
 .s1RowBtn:focus-visible,
 .s2BackBtn:focus-visible,
+.s2HeaderAction:focus-visible,
 .encadreCard:focus-visible,
 .convRow:focus-visible,
 .folderTile:focus-visible,
@@ -436,22 +437,22 @@
 .selectNiveau {
   appearance: none;
   -webkit-appearance: none;
-  height: 44px;
-  max-width: 168px;
-  padding: 0 32px 0 12px;
+  height: 36px;
+  max-width: 160px;
+  padding: 0 28px 0 10px;
   border: 1px solid var(--bordure-champ);
-  border-radius: var(--radius-field);
+  border-radius: 8px;
   background: var(--blanc);
   color: var(--texte);
   font-family: inherit;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .selectChevron {
   position: absolute;
-  right: 10px;
+  right: 8px;
   display: flex;
   color: var(--texte-secondaire);
   pointer-events: none;
@@ -459,7 +460,7 @@
 
 .searchIcon {
   position: absolute;
-  left: 12px;
+  left: 10px;
   color: var(--texte-secondaire);
   pointer-events: none;
   display: flex;
@@ -467,14 +468,14 @@
 
 .searchInput {
   width: 100%;
-  height: 44px;
-  padding: 0 12px 0 40px;
+  height: 36px;
+  padding: 0 10px 0 34px;
   border: 1px solid var(--bordure-champ);
-  border-radius: var(--radius-field);
+  border-radius: 8px;
   background: var(--blanc);
   color: var(--texte);
   font-family: inherit;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .searchInput::placeholder {
@@ -485,6 +486,56 @@
 .searchInput:focus-visible {
   outline: 2px solid var(--bleu-principal);
   outline-offset: 1px;
+}
+
+/* Recherche : barre visible à partir de 700 px, icône dédiée sur mobile. */
+.searchWrapDesktop {
+  display: none;
+}
+
+.searchToggle {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+  border: 1px solid var(--bordure-champ);
+  border-radius: 8px;
+  background: var(--blanc);
+  color: var(--bleu-principal);
+  cursor: pointer;
+}
+
+.searchToggleActive {
+  border-color: var(--bleu-principal);
+  background: var(--bleu-principal);
+  color: var(--blanc);
+}
+
+.mobileSearchRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.searchCloseBtn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bleu-principal);
+  font-family: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
 }
 
 /* =====================================================================
@@ -507,7 +558,7 @@
 
 .s1Header {
   flex: 0 0 auto;
-  padding: 12px 16px 10px;
+  padding: 8px 14px 8px;
   border-bottom: 1px solid var(--bordure-fine);
 }
 
@@ -533,7 +584,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .s1ListBody {
@@ -575,16 +626,34 @@
 }
 
 .s1Table :global(.notes-table tbody tr) {
-  height: 46px;
+  height: 44px;
 }
 
 .s1Table :global(.notes-table tbody td) {
-  height: 46px;
+  height: 44px;
   padding: 0;
-  font-size: 13px;
+  font-size: 12.5px;
   text-align: left;
   vertical-align: middle;
+  border-right: 1px solid var(--border);
+}
+
+.s1Table :global(.notes-table tbody td:last-child) {
   border-right: 0;
+}
+
+/* Aucune gouttière de défilement : les lignes vont jusqu'au séparateur. */
+.s1Table :global(.tbl-head),
+.s1Table :global(.tbl-body) {
+  scrollbar-gutter: auto;
+  scrollbar-width: none;
+}
+
+.s1Table :global(.tbl-head::-webkit-scrollbar),
+.s1Table :global(.tbl-body::-webkit-scrollbar) {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .s1Table :global(.notes-table tbody tr:nth-child(even) td) {
@@ -596,12 +665,13 @@
 }
 
 .s1Row:hover td {
-  background-color: #f7f9fc !important;
+  background-color: #f6f8fb !important;
 }
 
+/* Sélection : teinte chaude distincte de l'en-tête bleu clair. */
 .s1RowActive td,
 .s1RowActive:hover td {
-  background-color: var(--bleu-pale) !important;
+  background-color: #fdf3e0 !important;
 }
 
 .s1RowActive td:first-child {
@@ -619,7 +689,7 @@
 }
 
 .s1CellNom {
-  overflow: hidden;
+  white-space: normal;
 }
 
 .s1RowBtn {
@@ -628,22 +698,24 @@
   gap: 6px;
   width: 100%;
   min-height: 44px;
-  padding: 0 8px;
+  padding: 4px 8px;
   border: 0;
   background: transparent;
   color: var(--texte);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
+  line-height: 1.2;
   text-align: left;
+  white-space: normal;
   cursor: pointer;
 }
 
 .s1RowName {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
 }
 
 .s1UnreadDot {
@@ -655,22 +727,21 @@
 }
 
 .s1CellPrenom {
-  padding: 0 8px !important;
+  padding: 4px 8px !important;
   font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 12.5px;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .s1CellNiveau {
-  padding: 0 6px !important;
-  overflow: hidden;
-}
-
-.s1CellNiveau .levelTag {
-  min-height: 20px;
-  padding: 2px 6px;
-  font-size: 11px;
+  padding: 0 8px !important;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .s1CardList {
@@ -785,7 +856,7 @@
   overscroll-behavior: contain;
 }
 
-/* Page de détail (mobile/tablette) : la liste est masquée, le panneau occupe l'écran. */
+/* Page de détail (tous les écrans) : la liste est remplacée par l'espace d'encadrement. */
 .s1LayoutDetail .s1ListPane {
   display: none;
 }
@@ -798,22 +869,14 @@
   min-height: 0;
 }
 
-.s1LayoutDetail .s1DetailHeader {
-  display: none;
-}
-
-@media (min-width: 1200px) {
-  .s1LayoutDetail .s1ListPane {
-    display: flex;
-  }
-
-  .s1LayoutDetail .s1DetailHeader {
-    display: block;
-  }
-
-  .s1LayoutDetail .s1DetailPane .s2Header {
-    display: none;
-  }
+.s1DetailEmpty {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  color: var(--texte-secondaire);
+  font-size: 14px;
 }
 
 /* =====================================================================
@@ -864,9 +927,33 @@
   font-weight: 700;
   line-height: 1.2;
   color: var(--texte);
+  overflow-wrap: anywhere;
+}
+
+/* Bouton compact « Planifier une réunion » dans l'en-tête (tous les écrans). */
+.s2HeaderAction {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  margin-left: 4px;
+  padding: 0 12px;
+  border: 1px solid var(--bleu-principal);
+  border-radius: 8px;
+  background: var(--bleu-principal);
+  color: var(--blanc);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.s2HeaderAction:hover {
+  background: #163c70;
 }
 
 .s2Subtitle {
@@ -883,13 +970,18 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 10px 16px 12px;
+  padding: 8px 16px 8px;
 }
 
 .s2Grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: 12px;
+}
+
+.s2Grid > section {
+  border-top: 1px solid var(--bordure-fine);
+  padding-top: 10px;
 }
 
 .keyValueList {
@@ -902,30 +994,30 @@
   grid-template-columns: 118px minmax(0, 1fr);
   align-items: start;
   gap: 12px;
-  padding: 8px 0;
+  padding: 5px 0;
   border-bottom: 1px solid var(--bordure-fine);
 }
 
 .keyValueLabel {
-  font-size: 13px;
-  line-height: 1.4;
+  font-size: 12px;
+  line-height: 1.35;
   color: var(--texte-secondaire);
 }
 
 .keyValueValue {
   margin: 0;
   min-width: 0;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.35;
   color: var(--texte);
   text-align: left;
   overflow-wrap: anywhere;
 }
 
 .sectionTitle {
-  margin: 0 0 6px;
-  font-size: 15px;
+  margin: 0 0 4px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--texte);
 }
@@ -942,9 +1034,9 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 0;
+  padding: 5px 0;
   border-bottom: 1px solid var(--bordure-fine);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .jalonIntitule {
@@ -972,26 +1064,55 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  padding: 8px 16px calc(env(safe-area-inset-bottom, 0px) + 8px);
+  padding: 6px 16px calc(env(safe-area-inset-bottom, 0px) + 6px);
   border-top: 1px solid var(--bordure-fine);
   background: var(--blanc);
 }
 
-.actionBar > :first-child {
-  grid-column: 1 / -1;
-}
-
 .actionBar .btnPrimary,
 .actionBar .btnSecondary {
-  min-height: 44px;
+  min-height: 36px;
   padding: 0 12px;
-  border-radius: 10px;
-  font-size: 14px;
+  border-radius: 8px;
+  font-size: 13px;
 }
 
 /* =====================================================================
    S3 — Planifier une réunion
    ===================================================================== */
+.s3Header {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 16px 2px 6px;
+  border-bottom: 1px solid var(--bordure-fine);
+  background: var(--blanc);
+}
+
+.s3HeaderMain {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.s3Title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--texte);
+}
+
+.s3Subtitle {
+  margin: 1px 0 0;
+  font-size: 13px;
+  color: var(--texte-secondaire);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .s3Scroll {
   flex: 1 1 auto;
   min-height: 0;
@@ -1003,58 +1124,55 @@
   width: 100%;
   max-width: 760px;
   margin: 0 auto;
-  padding: 12px 16px 24px;
+  padding: 12px 16px 16px;
 }
 
-.formTitle {
-  margin: 4px 0 0;
-  font-size: clamp(22px, 5vw, 28px);
-  font-weight: 700;
-  line-height: 1.15;
-  color: var(--texte);
-}
-
-.formSubtitle {
-  margin: 6px 0 16px;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--texte-secondaire);
+.s3Form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .conflictBanner {
   display: flex;
   gap: 10px;
-  margin-bottom: 14px;
-  padding: 12px 14px;
+  padding: 10px 12px;
   border: 1px solid #f2cdc8;
   border-radius: var(--radius-card);
   background: #fde8e8;
   color: #8f1d17;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.4;
 }
 
-.formGrid {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.fieldRow {
+.s3WhenRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
-.field {
+.s3TimeRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.s3Field {
   display: flex;
   flex-direction: column;
   gap: 5px;
   min-width: 0;
 }
 
-.label {
-  font-size: 14px;
+.s3LabelRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.s3Label {
+  font-size: 13px;
   font-weight: 600;
   color: var(--texte);
 }
@@ -1062,7 +1180,7 @@
 .input,
 .textarea {
   width: 100%;
-  min-height: 44px;
+  min-height: 42px;
   padding: 0 12px;
   border: 1px solid var(--bordure-champ);
   border-radius: var(--radius-field);
@@ -1073,9 +1191,9 @@
 }
 
 .textarea {
-  min-height: 110px;
-  padding: 10px 12px;
-  resize: vertical;
+  min-height: 92px;
+  padding: 9px 12px;
+  resize: none;
   line-height: 1.45;
 }
 
@@ -1085,13 +1203,8 @@
   outline-offset: 1px;
 }
 
-.inputReadonly {
-  background: var(--gris-fond);
-  color: var(--texte-secondaire);
-  cursor: default;
-}
-
-.inputError {
+.inputError,
+.pickerBtn.inputError {
   border-color: var(--rouge-absent);
 }
 
@@ -1108,7 +1221,6 @@
 }
 
 .counter {
-  align-self: flex-end;
   font-size: 12px;
   color: var(--texte-secondaire);
   font-variant-numeric: tabular-nums;
@@ -1118,15 +1230,361 @@
   color: var(--rouge-absent);
 }
 
-.formActions {
+/* Champ à panneau déroulant (date, heure). */
+.pickerBtn {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 20px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--bordure-champ);
+  border-radius: var(--radius-field);
+  background: var(--blanc);
+  color: var(--texte);
+  font-family: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
 }
 
-.formActions > * {
+.pickerBtn:hover {
+  border-color: var(--bleu-principal);
+}
+
+.pickerBtn:focus-visible {
+  outline: 2px solid var(--bleu-principal);
+  outline-offset: 1px;
+}
+
+.pickerBtnOpen {
+  border-color: var(--bleu-principal);
+  box-shadow: 0 0 0 1px var(--bleu-principal);
+}
+
+.pickerIcon {
+  flex: 0 0 auto;
+  color: var(--texte-secondaire);
+}
+
+.pickerValue {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pickerTimeValue {
+  font-variant-numeric: tabular-nums;
+}
+
+.pickerPlaceholder {
+  color: var(--texte-secondaire);
+}
+
+.pickerChevron {
+  flex: 0 0 auto;
+  color: var(--texte-secondaire);
+  transition: transform 120ms ease;
+}
+
+.pickerChevronOpen {
+  transform: rotate(180deg);
+}
+
+/* Panneau déroulant : jamais coupé, toujours dans l'écran, défile au besoin. */
+.popPanel {
+  position: fixed;
+  z-index: var(--z-popover);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  border: 1px solid var(--bordure-fine);
+  border-radius: 12px;
+  background: var(--blanc);
+  color: var(--texte);
+  box-shadow: 0 16px 40px rgba(12, 26, 45, 0.22);
+  outline: none;
+}
+
+/* Calendrier. */
+.calHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.calNav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bleu-principal);
+  cursor: pointer;
+}
+
+.calNav:hover:not(:disabled) {
+  background: var(--gris-fond);
+}
+
+.calNav:focus-visible,
+.calDay:focus-visible,
+.timeOpt:focus-visible,
+.lieuOpt:focus-visible {
+  outline: 2px solid var(--bleu-principal);
+  outline-offset: -2px;
+}
+
+.calNav:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.calMonth {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--texte);
+}
+
+.calGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.calDow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--texte-secondaire);
+}
+
+.calDay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--texte);
+  font-family: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.calDay:hover:not(:disabled) {
+  background: var(--gris-fond);
+}
+
+.calDay:disabled {
+  color: var(--texte-secondaire);
+  opacity: 0.45;
+  cursor: default;
+}
+
+.calDayToday {
+  font-weight: 700;
+  color: var(--bleu-principal);
+  box-shadow: inset 0 0 0 1px var(--bleu-principal);
+}
+
+.calDaySelected,
+.calDaySelected:hover:not(:disabled) {
+  background: var(--bleu-principal);
+  color: var(--blanc);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+/* Heures et minutes : deux colonnes qui défilent. */
+.timeCols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.timeCol {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.timeColHead {
+  padding: 2px 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--texte-secondaire);
+  text-align: center;
+}
+
+.timeList {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 200px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+}
+
+.timeOpt {
+  flex: 0 0 auto;
+  min-height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--texte);
+  font-family: inherit;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  cursor: pointer;
+}
+
+.timeOpt:hover {
+  background: var(--gris-fond);
+}
+
+.timeOptSelected,
+.timeOptSelected:hover {
+  background: var(--bleu-pale);
+  color: var(--bleu-principal);
+  font-weight: 700;
+}
+
+/* Lieu : champ avec liste des salles libres et de la visioconférence. */
+.lieuWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.lieuInput {
+  padding-right: 42px;
+}
+
+.lieuToggle {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.lieuToggle:hover {
+  background: var(--gris-fond);
+}
+
+.lieuList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lieuOpt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   width: 100%;
+  min-height: 40px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--texte);
+  font-family: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lieuOpt:hover:not(:disabled) {
+  background: var(--gris-fond);
+}
+
+.lieuOpt:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.lieuOptSelected {
+  background: var(--bleu-pale);
+}
+
+.lieuOptIcon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--bleu-principal);
+}
+
+.lieuOptLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lieuOptTag {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border-radius: var(--radius-tag);
+  background: var(--gris-fond);
+  color: var(--texte-secondaire);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.lieuOptCheck {
+  flex: 0 0 auto;
+  color: var(--bleu-principal);
+}
+
+.lieuEmpty {
+  margin: 0;
+  padding: 10px 8px;
+  font-size: 13px;
+  color: var(--texte-secondaire);
+}
+
+.actionBar.s3ActionBar {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+@media (min-width: 700px) {
+  .s3WhenRow {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .actionBar.s3ActionBar {
+    padding-left: max(28px, calc((100% - 728px) / 2));
+    padding-right: max(28px, calc((100% - 728px) / 2));
+  }
 }
 
 /* =====================================================================
@@ -2508,7 +2966,19 @@
   }
 
   .s1Header {
-    padding: 12px 24px 10px;
+    padding: 8px 24px 8px;
+  }
+
+  .searchWrapDesktop {
+    display: flex;
+  }
+
+  .searchToggle {
+    display: none;
+  }
+
+  .mobileSearchRow {
+    display: none;
   }
 
   .s1CardList {
@@ -2526,8 +2996,17 @@
 
   .s2Grid {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    gap: 20px;
+    gap: 18px;
     align-items: start;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .s2Grid > section {
+    border-top: 0;
+    padding-top: 0;
+    border-left: 1px solid var(--bordure-fine);
+    padding-left: 18px;
   }
 
   .actionBar {
@@ -2537,7 +3016,7 @@
     align-items: center;
     justify-content: flex-start;
     gap: 8px;
-    padding: 8px 28px;
+    padding: 8px max(28px, calc((100% - 1100px) / 2));
   }
 
   .actionBar > * {
@@ -2548,28 +3027,9 @@
     padding: 2px 28px 2px 18px;
   }
 
-  .s3Inner {
-    padding: 18px 28px 32px;
-  }
-
-  .dateDebutFinRow {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-    gap: 12px;
-  }
-
   .s4ToolbarBtn {
     flex: 0 0 auto;
     min-width: 190px;
-  }
-
-  .formActions {
-    flex-direction: row;
-    justify-content: flex-start;
-  }
-
-  .formActions > * {
-    width: auto;
   }
 
   .modalBackdrop {
@@ -2695,70 +3155,7 @@
   }
 
   .s1Header {
-    padding: 12px 24px 10px;
-  }
-
-  .s1Layout {
-    flex-direction: row;
-  }
-
-  .s1ListPane {
-    flex: 0 0 clamp(420px, 40%, 520px);
-    width: clamp(420px, 40%, 520px);
-    border-right: 1px solid var(--bordure-fine);
-  }
-
-  .s1CardList {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .s1DetailPane {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    min-width: 0;
-    min-height: 0;
-  }
-
-  .s1DetailHeader {
-    flex: 0 0 auto;
-    min-height: 104px;
-    padding: 13px 32px 10px;
-    border-bottom: 1px solid var(--bordure-fine);
-  }
-
-  .s1DetailHeaderTitle {
-    margin: 0;
-    font-size: clamp(20px, 2vw, 24px);
-    font-weight: 700;
-    line-height: 1.2;
-    color: var(--texte);
-    overflow-wrap: anywhere;
-  }
-
-  .s1DetailHeaderMeta {
-    margin: 4px 0 0;
-    font-size: 13px;
-    color: var(--texte-secondaire);
-  }
-
-  .s1DetailEmpty {
-    display: flex;
-    flex: 1 1 auto;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-    color: var(--texte-secondaire);
-    font-size: 14px;
-  }
-
-  .s1DetailPane .s2Header {
-    display: none;
-  }
-
-  .s1DetailPane .actionBar {
-    padding-left: 24px;
-    padding-right: 24px;
+    padding: 8px 24px 8px;
   }
 
   .listPane {
@@ -2766,13 +3163,4 @@
     width: 420px;
   }
 
-  .s3Inner {
-    padding: 22px 32px 40px;
-  }
-
-  .dateDebutFinRow {
-    display: grid;
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 2fr);
-    gap: 14px;
-  }
 }

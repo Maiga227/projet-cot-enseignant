@@ -102,6 +102,7 @@ type ItemNameDialogProps = {
   initialName?: string;
   courseTitle?: string;
   courseCode?: string;
+  context?: { label: string; value: string }[];
   onCancel: () => void;
   onSubmit: (name: string) => Promise<string | null>;
 };
@@ -112,6 +113,7 @@ export function ItemNameDialog({
   initialName = "",
   courseTitle = "",
   courseCode = "",
+  context,
   onCancel,
   onSubmit,
 }: ItemNameDialogProps) {
@@ -156,16 +158,27 @@ export function ItemNameDialog({
 
         {estDossier && mode === "create" && (
           <div className="mb-4 mt-3 space-y-2 border-b border-[#e3e8ef] pb-3">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#68798b]">Matière</p>
-              <p className="break-words text-sm font-semibold text-[#26313d]">
-                {courseTitle} — {courseCode}
-              </p>
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#68798b]">Visible par</p>
-              <p className="text-sm text-[#26313d]">{SUPPORT_VISIBLE_BY}</p>
-            </div>
+            {context ? (
+              context.map((row) => (
+                <div key={row.label}>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#68798b]">{row.label}</p>
+                  <p className="break-words text-sm font-semibold text-[#26313d]">{row.value}</p>
+                </div>
+              ))
+            ) : (
+              <>
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#68798b]">Matière</p>
+                  <p className="break-words text-sm font-semibold text-[#26313d]">
+                    {courseTitle} — {courseCode}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#68798b]">Visible par</p>
+                  <p className="text-sm text-[#26313d]">{SUPPORT_VISIBLE_BY}</p>
+                </div>
+              </>
+            )}
           </div>
         )}
 

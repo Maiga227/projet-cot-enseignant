@@ -119,12 +119,14 @@ const INCLUDE_DOC = {
   commentaires: { orderBy: { createdAt: "asc" as const } },
 };
 
-async function dossierAutorise(teacherId: string, dossierId: string) {
+async function dossierAutorise(teacherId: string, dossierId: string, encadrementId?: string) {
   const dossier = await db.encadrementDossier.findUnique({
     where: { id: dossierId },
     include: { encadrement: { include: { student: { select: { firstName: true, lastName: true } } } } },
   });
-  if (!dossier) throw new ErreurApi(404, "DOSSIER_INTROUVABLE", "Ce dossier n'existe plus.");
+  if (!dossier || (encadrementId && dossier.encadrementId !== encadrementId)) {
+    throw new ErreurApi(404, "DOSSIER_INTROUVABLE", "Ce dossier n'existe plus.");
+  }
   if (dossier.encadrement.teacherId !== teacherId) {
     throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'avez pas accès à cet espace.");
   }
@@ -223,6 +225,73 @@ export async function createDossier(
     data: { encadrementId, nom: validation.name, createdById: teacherId },
   });
   return { id: cree.id, nom: cree.nom };
+}
+
+export async function renommerDossier(
+  teacherId: string,
+  encadrementId: string,
+  dossierId: string,
+  nomBrut: string,
+): Promise<{ id: string; nom: string }> {
+  const dossier = await dossierAutorise(teacherId, dossierId, encadrementId);
+  const validation = validateSupportName(nomBrut, "FOLDER");
+  if (!validation.ok) throw new ErreurApi(422, "VALIDATION", validation.error, { champs: { nom: validation.error } });
+
+  const autres = await db.encadrementDossier.findMany({
+    where: { encadrementId: dossier.encadrementId, id: { not: dossier.id } },
+    select: { nom: true },
+  });
+  if (autres.some((d) => normaliserNom(d.nom) === normaliserNom(validation.name))) {
+    throw new ErreurApi(409, "DOUBLON", `Un dossier « ${validation.name} » existe déjà.`, {
+      champs: { nom: `Un dossier « ${validation.name} » existe déjà.` },
+    });
+  }
+  const misAJour = await db.encadrementDossier.update({
+    where: { id: dossier.id },
+    data: { nom: validation.name },
+  });
+  return { id: misAJour.id, nom: misAJour.nom };
+}
+
+export async function supprimerDossier(
+  teacherId: string,
+  encadrementId: string,
+  dossierId: string,
+): Promise<{ id: string }> {
+  const dossier = await dossierAutorise(teacherId, dossierId, encadrementId);
+  await db.encadrementDossier.delete({ where: { id: dossier.id } });
+  return { id: dossier.id };
+}
+
+export async function renommerDocument(
+  teacherId: string,
+  documentId: string,
+  nomBrut: string,
+): Promise<EncadrementDocumentView> {
+  const doc = await documentAutorise(teacherId, documentId);
+  const validation = validateSupportName(nomBrut, "FILE");
+  if (!validation.ok) throw new ErreurApi(422, "VALIDATION", validation.error, { champs: { nom: validation.error } });
+  const autres = await db.encadrementDocument.findMany({
+    where: { dossierId: doc.dossierId, id: { not: doc.id } },
+    select: { nom: true },
+  });
+  if (autres.some((d) => normaliserNom(d.nom) === normaliserNom(validation.name))) {
+    throw new ErreurApi(409, "DOUBLON", `Un document « ${validation.name} » existe déjà ici.`, {
+      champs: { nom: `Un document « ${validation.name} » existe déjà ici.` },
+    });
+  }
+  const misAJour = await db.encadrementDocument.update({
+    where: { id: doc.id },
+    data: { nom: validation.name },
+    include: INCLUDE_DOC,
+  });
+  return documentView(misAJour as DocBrut);
+}
+
+export async function supprimerDocument(teacherId: string, documentId: string): Promise<{ id: string }> {
+  const doc = await documentAutorise(teacherId, documentId);
+  await db.encadrementDocument.delete({ where: { id: doc.id } });
+  return { id: doc.id };
 }
 
 export type DeposerDocumentInput = {

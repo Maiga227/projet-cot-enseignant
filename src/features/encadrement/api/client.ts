@@ -6,19 +6,25 @@
  */
 
 import type {
-  ConversationDetailView,
-  ConversationListResponse,
-  ConversationSummary,
   EncadrementDetailView,
   EncadrementDocumentsView,
   EncadrementDocumentView,
   EncadrementListResponse,
-  InterlocuteursResponse,
-  MessageView,
   PieceJointeView,
   ReunionView,
   TeacherNotificationView,
 } from "../domain/types";
+import type {
+  MailComposeView,
+  MailCounters,
+  MailDirectoryResponse,
+  MailDossierId,
+  MailFiltre,
+  MailLibelleId,
+  MailListResponse,
+  MailMode,
+  MailThreadView,
+} from "../domain/mail";
 
 export const API_BASE = "/api/v1";
 
@@ -154,45 +160,100 @@ export const api = {
     );
   },
 
-  // ---- Messagerie ----
-  conversations(params: { filtre?: string; q?: string } = {}) {
+  // ---- Messagerie (courrier institutionnel) ----
+  fils(params: MailListParams = {}) {
     const p = new URLSearchParams();
-    if (params.filtre && params.filtre !== "tous") p.set("filtre", params.filtre);
+    if (params.libelle) p.set("libelle", params.libelle);
+    else if (params.dossier && params.dossier !== "reception") p.set("dossier", params.dossier);
+    if (params.filtre) p.set("filtre", params.filtre);
     if (params.q) p.set("q", params.q);
-    const qs = p.toString();
-    return appelApi<ConversationListResponse>(`/conversations${qs ? `?${qs}` : ""}`);
-  },
-  creerConversation(body: { type: "encadre" | "administration"; interlocuteur_id: string }) {
-    return appelApi<ConversationSummary>("/conversations", {
-      method: "POST",
-      body: JSON.stringify(body),
-    });
-  },
-  conversation(id: string, params: { avant?: string; limite?: number } = {}) {
-    const p = new URLSearchParams();
-    if (params.avant) p.set("avant", params.avant);
+    if (params.encadrement) p.set("encadrement", params.encadrement);
+    if (params.curseur) p.set("curseur", params.curseur);
     if (params.limite) p.set("limite", String(params.limite));
     const qs = p.toString();
-    return appelApi<ConversationDetailView>(`/conversations/${encodeURIComponent(id)}${qs ? `?${qs}` : ""}`);
+    return appelApi<MailListResponse>(`/messages/fils${qs ? `?${qs}` : ""}`);
   },
-  messages(id: string, avant?: string) {
+  fil(id: string, params: MailListParams = {}) {
     const p = new URLSearchParams();
-    if (avant) p.set("avant", avant);
-    p.set("limite", "30");
-    return appelApi<{ donnees: MessageView[]; pagination: { avant: null; total: number; suivant: string | null } }>(
-      `/conversations/${encodeURIComponent(id)}/messages?${p.toString()}`,
-    );
+    if (params.libelle) p.set("libelle", params.libelle);
+    else if (params.dossier && params.dossier !== "reception") p.set("dossier", params.dossier);
+    if (params.filtre) p.set("filtre", params.filtre);
+    if (params.q) p.set("q", params.q);
+    if (params.encadrement) p.set("encadrement", params.encadrement);
+    const qs = p.toString();
+    return appelApi<MailThreadView>(`/messages/fils/${encodeURIComponent(id)}${qs ? `?${qs}` : ""}`);
   },
-  envoyerMessage(conversationId: string, body: { texte: string; pieces_jointes: string[] }, idempotencyKey: string) {
-    return appelApi<MessageView>(`/conversations/${encodeURIComponent(conversationId)}/messages`, {
+  envoyerMail(body: MailEnvoiBody, idempotencyKey: string) {
+    return appelApi<MailThreadView>("/messages", {
       method: "POST",
       headers: { "Idempotency-Key": idempotencyKey },
       body: JSON.stringify(body),
     });
   },
-  marquerLu(conversationId: string) {
-    return appelApi<{ total_non_lus: number }>(`/conversations/${encodeURIComponent(conversationId)}/lu`, {
+  repondreFil(filId: string, body: MailEnvoiBody, idempotencyKey: string) {
+    return appelApi<MailThreadView>(`/messages/fils/${encodeURIComponent(filId)}/reponses`, {
       method: "POST",
+      headers: { "Idempotency-Key": idempotencyKey },
+      body: JSON.stringify(body),
+    });
+  },
+  actionFil(filId: string, action: MailAction) {
+    const base = `/messages/fils/${encodeURIComponent(filId)}`;
+    switch (action) {
+      case "lu":
+        return appelApi<{ total_non_lus: number }>(`${base}/lu`, { method: "POST" });
+      case "non_lu":
+        return appelApi<{ total_non_lus: number }>(`${base}/non-lu`, { method: "POST" });
+      case "suivi":
+        return appelApi<{ total_non_lus: number }>(`${base}/suivi`, {
+          method: "POST",
+          body: JSON.stringify({ suivi: true }),
+        });
+      case "non_suivi":
+        return appelApi<{ total_non_lus: number }>(`${base}/suivi`, {
+          method: "POST",
+          body: JSON.stringify({ suivi: false }),
+        });
+      case "archive":
+        return appelApi<{ total_non_lus: number }>(`${base}/archive`, {
+          method: "POST",
+          body: JSON.stringify({ archive: true }),
+        });
+      case "desarchiver":
+        return appelApi<{ total_non_lus: number }>(`${base}/archive`, {
+          method: "POST",
+          body: JSON.stringify({ archive: false }),
+        });
+      case "corbeille":
+        return appelApi<{ total_non_lus: number }>(`${base}/corbeille`, { method: "POST" });
+      case "restaurer":
+        return appelApi<{ total_non_lus: number }>(`${base}/corbeille`, {
+          method: "POST",
+          body: JSON.stringify({ restaurer: true }),
+        });
+      case "supprimer":
+        return appelApi<{ total_non_lus: number }>(`${base}/corbeille`, { method: "DELETE" });
+    }
+  },
+  dossiers() {
+    return appelApi<MailCounters>("/messages/dossiers");
+  },
+  brouillon(id: string) {
+    return appelApi<MailComposeView>(`/messages/brouillons/${encodeURIComponent(id)}`);
+  },
+  enregistrerBrouillon(id: string, body: MailBrouillonBody) {
+    return appelApi<MailComposeView>(`/messages/brouillons/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify(body),
+    });
+  },
+  supprimerBrouillon(id: string) {
+    return appelApi<{ id: string }>(`/messages/brouillons/${encodeURIComponent(id)}`, { method: "DELETE" });
+  },
+  programmerEnvoi(body: MailEnvoiBody & { envoyer_le: string; fil_id?: string | null }) {
+    return appelApi<{ id: string; envoyer_le: string }>("/messages/envois-programmes", {
+      method: "POST",
+      body: JSON.stringify(body),
     });
   },
   televerserFichier(file: File, onProgress?: (p: number) => void) {
@@ -202,7 +263,7 @@ export const api = {
   },
   interlocuteurs(q?: string) {
     const qs = q ? `?q=${encodeURIComponent(q)}` : "";
-    return appelApi<InterlocuteursResponse>(`/annuaire/interlocuteurs${qs}`);
+    return appelApi<MailDirectoryResponse>(`/annuaire/interlocuteurs${qs}`);
   },
 
   // ---- Documents ----
@@ -214,6 +275,27 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ nom }),
     });
+  },
+  renommerDossier(encadrementId: string, dossierId: string, nom: string) {
+    return appelApi<{ id: string; nom: string }>(
+      `/encadrements/${encodeURIComponent(encadrementId)}/dossiers/${encodeURIComponent(dossierId)}`,
+      { method: "PATCH", body: JSON.stringify({ nom }) },
+    );
+  },
+  supprimerDossier(encadrementId: string, dossierId: string) {
+    return appelApi<{ id: string }>(
+      `/encadrements/${encodeURIComponent(encadrementId)}/dossiers/${encodeURIComponent(dossierId)}`,
+      { method: "DELETE" },
+    );
+  },
+  renommerDocument(docId: string, nom: string) {
+    return appelApi<EncadrementDocumentView>(`/documents/${encodeURIComponent(docId)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ nom }),
+    });
+  },
+  supprimerDocument(docId: string) {
+    return appelApi<{ id: string }>(`/documents/${encodeURIComponent(docId)}`, { method: "DELETE" });
   },
   deposerDocument(
     dossierId: string,
@@ -258,4 +340,46 @@ export const api = {
       body: JSON.stringify({ ids }),
     });
   },
+};
+
+export type MailListParams = {
+  dossier?: MailDossierId | null;
+  libelle?: MailLibelleId | null;
+  filtre?: MailFiltre | null;
+  q?: string;
+  encadrement?: string | null;
+  curseur?: string | null;
+  limite?: number;
+};
+
+export type MailAction =
+  | "lu"
+  | "non_lu"
+  | "suivi"
+  | "non_suivi"
+  | "archive"
+  | "desarchiver"
+  | "corbeille"
+  | "restaurer"
+  | "supprimer";
+
+export type MailEnvoiBody = {
+  mode?: MailMode;
+  a?: (string | { id: string; nom: string; initiales?: string; role?: string })[];
+  cc?: (string | { id: string; nom: string; initiales?: string; role?: string })[];
+  cci?: (string | { id: string; nom: string; initiales?: string; role?: string })[];
+  objet?: string;
+  corps_html?: string;
+  pieces_jointes?: string[];
+};
+
+export type MailBrouillonBody = {
+  fil_id?: string | null;
+  mode?: MailMode;
+  a?: { id: string; nom: string; initiales?: string; role?: string }[];
+  cc?: { id: string; nom: string; initiales?: string; role?: string }[];
+  cci?: { id: string; nom: string; initiales?: string; role?: string }[];
+  objet?: string;
+  corps_html?: string;
+  pieces_jointes?: string[];
 };

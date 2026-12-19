@@ -1,8 +1,5 @@
 import { requireTeacher } from "@/lib/teacher-session";
-import {
-  getEncadrementDetail,
-  listEncadrements,
-} from "@/features/encadrement/server/encadrement-service";
+import { listEncadrements } from "@/features/encadrement/server/encadrement-service";
 import { EncadresView } from "@/features/encadrement/components/encadres-view";
 import { TeacherAppShell } from "../teacher-app-shell";
 
@@ -24,18 +21,15 @@ export default async function TeacherEncadresPage({
   const q = premier(sp.q).trim().slice(0, 80);
 
   const list = await listEncadrements(teacher.id, { niveau, q });
-  const premierId = list.donnees[0]?.id ?? null;
-  const premiereSelection = premierId ? await getEncadrementDetail(teacher.id, premierId) : null;
 
   return (
     <TeacherAppShell teacher={teacher} shellClassName="support-shell">
       <EncadresView
         key={`${niveau}:${q}`}
         initialList={list}
-        initialSelected={premiereSelection}
+        initialSelected={null}
         initialNiveau={niveau}
         initialQ={q}
-        selectedId={premierId}
         mode="list"
       />
     </TeacherAppShell>

@@ -12,6 +12,8 @@ import {
   validateReunion,
   type ReunionChamps,
 } from "../domain/validation";
+import { IconBack } from "./icons";
+import { DateField, LieuField, TimeField } from "./reunion-pickers";
 import { OfflineBanner, TeacherFooter } from "./ui";
 
 type Conflit = {
@@ -95,6 +97,12 @@ export function ReunionForm({
   }, [dirty]);
 
   const sallesLibres = salles.filter((s) => s.disponible && s.type === "salle").map((s) => s.libelle);
+  const hintLieu =
+    sallesLibres.length > 4
+      ? `${sallesLibres.length} salles libres sur ce créneau.`
+      : sallesLibres.length > 0
+        ? `Salles libres sur ce créneau : ${sallesLibres.join(", ")}.`
+        : "Indiquez une salle ou une visioconférence.";
 
   const clearError = (champ: keyof ReunionChamps) => {
     setErrors((prev) => {
@@ -166,83 +174,71 @@ export function ReunionForm({
   return (
     <section className={`page ${styles.root}`}>
       <OfflineBanner />
+
+      <header className={styles.s3Header}>
+        <Link
+          href={retourHref}
+          className={styles.s2BackBtn}
+          aria-label="Retour à l'espace d'encadrement"
+          onClick={(event) => {
+            if (dirty) {
+              event.preventDefault();
+              setConfirmLeave(true);
+            }
+          }}
+        >
+          <IconBack size={22} />
+        </Link>
+        <div className={styles.s3HeaderMain}>
+          <h1 className={styles.s3Title}>Planifier une réunion</h1>
+          <p className={styles.s3Subtitle}>
+            {encadrement.nomComplet} · {encadrement.niveauLabel}
+          </p>
+        </div>
+      </header>
+
       <div className={styles.s3Scroll}>
         <div className={styles.s3Inner}>
-          <Link
-            href={retourHref}
-            className={styles.linkBack}
-            onClick={(event) => {
-              if (dirty) {
-                event.preventDefault();
-                setConfirmLeave(true);
-              }
-            }}
-          >
-            <span aria-hidden="true" style={{ marginRight: 4 }}>
-              ‹
-            </span>{" "}
-            Espace d&apos;encadrement
-          </Link>
-          <h1 className={styles.formTitle}>Planifier une réunion</h1>
-          <p className={styles.formSubtitle}>
-            Envoyé à l&apos;encadré, qui confirme. La réunion apparaît ensuite dans votre emploi du temps.
-          </p>
-
-          {conflict && (
-            <div className={styles.conflictBanner} role="alert">
-              <span aria-hidden="true" style={{ fontWeight: 700 }}>
-                !
-              </span>
-              <div>
-                <strong>Conflit d&apos;horaire.</strong> {conflict.message}
-                {conflict.date && conflict.debut && conflict.fin && (
-                  <span style={{ display: "block", marginTop: 4 }}>
-                    Créneau en conflit : {formatDateCourte(conflict.date)} · {conflict.debut}–{conflict.fin}
-                    {conflict.libelle ? ` · ${conflict.libelle}` : ""}
-                    {conflict.salle ? ` · ${conflict.salle}` : ""}
-                  </span>
-                )}
+          <form id="reunion-form" className={styles.s3Form} onSubmit={(e) => void soumettre(e)} noValidate>
+            {conflict && (
+              <div className={styles.conflictBanner} role="alert">
+                <span aria-hidden="true" style={{ fontWeight: 700 }}>
+                  !
+                </span>
+                <div>
+                  <strong>Conflit d&apos;horaire.</strong> {conflict.message}
+                  {conflict.date && conflict.debut && conflict.fin && (
+                    <span style={{ display: "block", marginTop: 4 }}>
+                      Créneau en conflit : {formatDateCourte(conflict.date)} · {conflict.debut}–{conflict.fin}
+                      {conflict.libelle ? ` · ${conflict.libelle}` : ""}
+                      {conflict.salle ? ` · ${conflict.salle}` : ""}
+                    </span>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {serverError && (
-            <div className={styles.conflictBanner} role="alert">
-              <span>{serverError}</span>
-            </div>
-          )}
+            {serverError && (
+              <div className={styles.conflictBanner} role="alert">
+                <span>{serverError}</span>
+              </div>
+            )}
 
-          <form className={styles.formGrid} onSubmit={(e) => void soumettre(e)} noValidate>
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor="reunion-encadre">
-                Encadré
-              </label>
-              <input
-                id="reunion-encadre"
-                className={`${styles.input} ${styles.inputReadonly}`}
-                value={`${encadrement.nomComplet} · ${encadrement.niveauLabel}`}
-                readOnly
-                aria-readonly="true"
-              />
-            </div>
-
-            <div className={styles.dateDebutFinRow}>
-              <div className={styles.field}>
-                <label className={styles.label} htmlFor="reunion-date">
+            <div className={styles.s3WhenRow}>
+              <div className={styles.s3Field}>
+                <label className={styles.s3Label} htmlFor="reunion-date">
                   Date
                 </label>
-                <input
+                <DateField
                   id="reunion-date"
-                  type="date"
-                  className={`${styles.input} ${errors.date ? styles.inputError : ""}`}
                   value={date}
-                  min={minDate || undefined}
-                  onChange={(event) => {
-                    setDate(event.target.value);
+                  minDate={minDate}
+                  onChange={(valeur) => {
+                    setDate(valeur);
                     clearError("date");
                   }}
-                  aria-invalid={Boolean(errors.date)}
-                  aria-describedby={errors.date ? "reunion-date-err" : undefined}
+                  error={errors.date}
+                  errorId="reunion-date-err"
                   required
                 />
                 {errors.date && (
@@ -252,23 +248,22 @@ export function ReunionForm({
                 )}
               </div>
 
-              <div className={styles.fieldRow}>
-                <div className={styles.field}>
-                  <label className={styles.label} htmlFor="reunion-debut">
+              <div className={styles.s3TimeRow}>
+                <div className={styles.s3Field}>
+                  <label className={styles.s3Label} htmlFor="reunion-debut">
                     Début
                   </label>
-                  <input
+                  <TimeField
                     id="reunion-debut"
-                    type="time"
-                    className={`${styles.input} ${errors.debut ? styles.inputError : ""}`}
+                    label="Début"
                     value={debut}
-                    onChange={(event) => {
-                      setDebut(event.target.value);
+                    onChange={(valeur) => {
+                      setDebut(valeur);
                       clearError("debut");
                       clearError("fin");
                     }}
-                    aria-invalid={Boolean(errors.debut)}
-                    aria-describedby={errors.debut ? "reunion-debut-err" : undefined}
+                    error={errors.debut}
+                    errorId="reunion-debut-err"
                     required
                   />
                   {errors.debut && (
@@ -277,21 +272,20 @@ export function ReunionForm({
                     </p>
                   )}
                 </div>
-                <div className={styles.field}>
-                  <label className={styles.label} htmlFor="reunion-fin">
+                <div className={styles.s3Field}>
+                  <label className={styles.s3Label} htmlFor="reunion-fin">
                     Fin
                   </label>
-                  <input
+                  <TimeField
                     id="reunion-fin"
-                    type="time"
-                    className={`${styles.input} ${errors.fin ? styles.inputError : ""}`}
+                    label="Fin"
                     value={fin}
-                    onChange={(event) => {
-                      setFin(event.target.value);
+                    onChange={(valeur) => {
+                      setFin(valeur);
                       clearError("fin");
                     }}
-                    aria-invalid={Boolean(errors.fin)}
-                    aria-describedby={errors.fin ? "reunion-fin-err" : undefined}
+                    error={errors.fin}
+                    errorId="reunion-fin-err"
                     required
                   />
                   {errors.fin && (
@@ -303,35 +297,24 @@ export function ReunionForm({
               </div>
             </div>
 
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor="reunion-lieu">
+            <div className={styles.s3Field}>
+              <label className={styles.s3Label} htmlFor="reunion-lieu">
                 Lieu
               </label>
-              <input
+              <LieuField
                 id="reunion-lieu"
-                className={`${styles.input} ${errors.lieu ? styles.inputError : ""}`}
                 value={lieu}
-                onChange={(event) => {
-                  setLieu(event.target.value);
+                onChange={(valeur) => {
+                  setLieu(valeur);
                   clearError("lieu");
                 }}
-                placeholder="Salle ou visioconférence"
-                list="reunion-salles"
-                aria-invalid={Boolean(errors.lieu)}
-                aria-describedby={errors.lieu ? "reunion-lieu-err" : "reunion-lieu-hint"}
-                autoComplete="off"
+                salles={salles}
+                hint={hintLieu}
+                hintId="reunion-lieu-hint"
+                error={errors.lieu}
+                errorId="reunion-lieu-err"
                 required
               />
-              <datalist id="reunion-salles">
-                {salles.filter((s) => s.disponible).map((s) => (
-                  <option key={s.libelle} value={s.libelle} />
-                ))}
-              </datalist>
-              <p id="reunion-lieu-hint" className={styles.hintText}>
-                {sallesLibres.length > 0
-                  ? `Salles libres sur ce créneau : ${sallesLibres.join(", ")}.`
-                  : "Indiquez une salle ou une visioconférence."}
-              </p>
               {errors.lieu && (
                 <p id="reunion-lieu-err" className={styles.errorText}>
                   {errors.lieu}
@@ -339,10 +322,18 @@ export function ReunionForm({
               )}
             </div>
 
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor="reunion-odj">
-                Ordre du jour
-              </label>
+            <div className={styles.s3Field}>
+              <div className={styles.s3LabelRow}>
+                <label className={styles.s3Label} htmlFor="reunion-odj">
+                  Ordre du jour
+                </label>
+                <span
+                  id="reunion-odj-counter"
+                  className={`${styles.counter} ${ordreDuJour.length >= ORDRE_DU_JOUR_MAX ? styles.counterError : ""}`}
+                >
+                  {ordreDuJour.length} / 1 000
+                </span>
+              </div>
               <textarea
                 id="reunion-odj"
                 className={`${styles.textarea} ${errors.ordreDuJour ? styles.inputError : ""}`}
@@ -356,29 +347,23 @@ export function ReunionForm({
                 aria-describedby={errors.ordreDuJour ? "reunion-odj-err" : "reunion-odj-counter"}
                 placeholder="Points à aborder pendant la réunion"
               />
-              <span
-                id="reunion-odj-counter"
-                className={`${styles.counter} ${ordreDuJour.length >= ORDRE_DU_JOUR_MAX ? styles.counterError : ""}`}
-              >
-                {ordreDuJour.length} / 1 000
-              </span>
               {errors.ordreDuJour && (
                 <p id="reunion-odj-err" className={styles.errorText}>
                   {errors.ordreDuJour}
                 </p>
               )}
             </div>
-
-            <div className={styles.formActions}>
-              <button type="submit" className={styles.btnPrimary} disabled={sending}>
-                {sending ? "Envoi…" : "Envoyer l'invitation"}
-              </button>
-              <button type="button" className={styles.btnSecondary} onClick={annuler} disabled={sending}>
-                Annuler
-              </button>
-            </div>
           </form>
         </div>
+      </div>
+
+      <div className={`${styles.actionBar} ${styles.s3ActionBar}`}>
+        <button type="submit" form="reunion-form" className={styles.btnPrimary} disabled={sending}>
+          {sending ? "Envoi…" : "Envoyer l'invitation"}
+        </button>
+        <button type="button" className={styles.btnSecondary} onClick={annuler} disabled={sending}>
+          Annuler
+        </button>
       </div>
 
       <TeacherFooter />

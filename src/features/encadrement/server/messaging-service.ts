@@ -508,23 +508,27 @@ export async function markConversationRead(
   return { total_non_lus: total };
 }
 
+/**
+ * Total des non lus « boîte de réception » : messages reçus non lus des fils
+ * en Réception (les archives et la corbeille ne comptent pas).
+ */
 export async function getUnreadCounter(acteur: Pick<Acteur, "role" | "id">): Promise<number> {
   if (acteur.role === "enseignant") {
-    const convs = await db.conversation.findMany({
-      where: { teacherId: acteur.id },
-      select: { id: true, teacherLastReadAt: true, studentLastReadAt: true },
+    return db.message.count({
+      where: {
+        auteurRole: { in: ["encadre", "administration"] },
+        statut: { not: "lu" },
+        conversation: { teacherId: acteur.id, teacherFolder: "reception" },
+      },
     });
-    let total = 0;
-    for (const c of convs) total += await compterNonLus("enseignant", c);
-    return total;
   }
-  const convs = await db.conversation.findMany({
-    where: { studentId: acteur.id },
-    select: { id: true, teacherLastReadAt: true, studentLastReadAt: true },
+  return db.message.count({
+    where: {
+      auteurRole: "enseignant",
+      statut: { not: "lu" },
+      conversation: { studentId: acteur.id, studentFolder: "reception" },
+    },
   });
-  let total = 0;
-  for (const c of convs) total += await compterNonLus("etudiant", c);
-  return total;
 }
 
 export async function uploadFichier(acteur: Acteur, file: File): Promise<PieceJointeView> {

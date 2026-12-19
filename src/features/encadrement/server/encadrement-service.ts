@@ -36,6 +36,19 @@ function normaliser(v: string): string {
     .trim();
 }
 
+function parseProgramme(program: string): { faculte: string | null; departement: string | null } {
+  const brut = program.trim();
+  if (!brut) return { faculte: null, departement: null };
+  const parties = brut
+    .split(/\s+[—–-]\s+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parties.length >= 2) {
+    return { faculte: parties[0], departement: parties.slice(1).join(" — ") };
+  }
+  return { faculte: null, departement: brut };
+}
+
 function parseCoEncadrants(raw: string): { id: string; nom: string }[] {
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -61,7 +74,7 @@ async function compterNonLusEnseignant(conv: {
     where: {
       conversationId: conv.id,
       auteurRole: { in: ["encadre", "administration"] },
-      ...(conv.teacherLastReadAt ? { creeLe: { gt: conv.teacherLastReadAt } } : {}),
+      statut: { not: "lu" },
     },
   });
 }
@@ -203,6 +216,7 @@ export async function getEncadrementDetail(
   const ref = niveauReferentiel(r.niveau);
   const reunion = prochaineReunionDe(r.reunions);
   const nonLus = r.conversation ? await compterNonLusEnseignant(r.conversation) : 0;
+  const programme = parseProgramme(r.student.program);
   const today = aujourdhuiIso();
 
   const jalons: JalonView[] = r.jalons.map((j) => ({
@@ -229,6 +243,8 @@ export async function getEncadrementDetail(
       prenom: r.student.firstName,
       initiales: initialesDe(r.student.firstName, r.student.lastName),
     },
+    faculte: programme.faculte,
+    departement: programme.departement,
     niveau: r.niveau,
     annee: r.annee,
     libelle_sujet: ref.libelle_sujet,
