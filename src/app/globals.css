@@ -3317,3 +3317,91 @@ th.entete-v {
   min-height: 40px;
 }
 
+
+/* ------------------------------------------------------------------ */
+/* Messagerie courrier (Gmail-like)                                    */
+/* ------------------------------------------------------------------ */
+.mailShell { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; }
+.mailShellTop { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--surface); flex: 0 0 auto; }
+.mailSearchWrap { flex: 1 1 auto; min-width: 0; }
+.mailSearch { width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: var(--surface); }
+.mailMenuBtn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.mailBody { flex: 1 1 auto; min-height: 0; display: flex; overflow: hidden; }
+.mailMobileOnly { display: none; }
+.mailDesktopOnly { display: flex; }
+
+.mailRail { width: 232px; flex: 0 0 auto; border-right: 1px solid var(--border); background: var(--surface-2, var(--surface)); overflow-y: auto; }
+.mailRailInner { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.mailRailBackdrop { display: none; }
+.mailNewBtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 12px; border-radius: 8px; background: var(--primary); color: #fff; font-weight: 600; font-size: 14px; border: none; }
+.mailNavSection { margin: 8px 4px 4px; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--text-secondary); text-transform: uppercase; }
+.mailNavList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.mailNavItem { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border-radius: 8px; border: none; background: transparent; text-align: left; font-size: 14px; color: var(--text); }
+.mailNavItem:hover { background: var(--surface); }
+.mailNavItemActive { background: var(--primary-soft, rgba(27,74,138,.1)); color: var(--primary); font-weight: 600; }
+.mailNavIcon { display: inline-flex; }
+.mailNavLabel { flex: 1 1 auto; }
+.mailNavBadge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--primary); color: #fff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.mailNavDot { width: 8px; height: 8px; border-radius: 50%; }
+
+.mailListPane { width: 360px; flex: 0 0 auto; min-width: 0; display: flex; flex-direction: column; border-right: 1px solid var(--border); background: var(--surface); }
+.mailListHead { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.mailListTitle { margin: 0 0 8px; font-size: 18px; font-weight: 700; }
+.mailFilterRow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mailFilter { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-size: 12px; }
+.mailFilterActive { background: var(--primary); color: #fff; border-color: var(--primary); }
+.mailListCount { margin-left: auto; font-size: 12px; color: var(--text-secondary); }
+.mailBulkBar { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--surface-2, var(--surface)); flex-wrap: wrap; }
+.mailBulkCount { font-size: 12px; font-weight: 600; margin-right: 4px; }
+.mailBulkBtn { padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); font-size: 12px; }
+.mailBulkDanger { color: #b3261e; }
+.mailBulkClear { margin-left: auto; border: none; background: transparent; font-size: 16px; }
+.mailListScroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.mailEmpty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px 16px; color: var(--text-secondary); }
+.mailList { list-style: none; margin: 0; padding: 0; }
+.mailRow { display: flex; align-items: stretch; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.mailRowActive { background: var(--primary-soft, rgba(27,74,138,.08)); }
+.mailRowUnread .mailRowSubject { font-weight: 700; }
+.mailRowSelected { background: rgba(27,74,138,.12); }
+.mailRowCheck { display: flex; align-items: flex-start; padding-top: 4px; }
+.mailRowStar { border: none; background: transparent; padding: 2px; color: var(--text-secondary); }
+.mailRowStarOn { color: #f5a623; }
+.mailRowMainWrap { flex: 1 1 auto; min-width: 0; }
+.mailRowMain { display: block; text-decoration: none; color: inherit; }
+.mailRowTop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mailRowSender { font-size: 13px; font-weight: 600; }
+.mailRowTime { font-size: 11px; color: var(--text-secondary); }
+.mailRowSubject { font-size: 14px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mailRowPreview { font-size: 12px; color: var(--text-secondary); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mailRowMeta { display: flex; align-items: center; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.mailRowBadge { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: var(--surface-2, #e5e7eb); }
+.mailRowAttach { font-size: 11px; color: var(--text-secondary); }
+.mailRowLabel { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: rgba(27,74,138,.1); color: var(--primary); }
+
+.mailThreadPane { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; background: var(--surface); }
+.mailThread { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.mailThreadHead { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.mailThreadTop { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.mailThreadTopActions { display: flex; gap: 4px; }
+.mailThreadSubjectRow { display: flex; align-items: center; gap: 8px; }
+.mailStarBtn { border: none; background: transparent; color: var(--text-secondary); }
+.mailStarBtnOn { color: #f5a623; }
+.mailThreadSubject { margin: 0; font-size: 20px; font-weight: 700; flex: 1 1 auto; }
+.mailThreadMeta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.mailChip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2, #e5e7eb); font-size: 12px; }
+.mailChipStatic { background: var(--surface-2, #e5e7eb); }
+.mailChipClose { border: none; background: transparent; cursor: pointer; font-size: 14px; }
+.mailLevelTag { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(27,74,138,.1); color: var(--primary); }
+.mailThreadCount { font-size: 12px; color: var(--text-secondary); }
+.mailLink { font-size: 12px; color: var(--primary); text-decoration: none; }
+.mailToolbar { align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.mailToolBtn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); font-size: 12px; }
+.mailMenuWrap { position: relative; }
+.mailMenu { position: absolute; top: 100%; left: 0; margin-top: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.12); z-index: 20; min-width: 200px; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.mailMenuRight { left: auto; right: 0; }
+.mailMenuHint { font-size: 11px; color: var(--text-secondary); padding: 4px 8px; margin: 0; }
+.mailMenuItem, .mailMenuItemStatic { padding: 6px 8px; border-radius: 6px; font-size: 13px; text-decoration: none; color: var(--text); border: none; background: transparent; text-align: left; }
+.mailMenuItem:hover { background: var(--surface-2, #f3f4f6); }
+.mailMenuDanger { color: #b3261e; }
+.mailMenuBackdrop { position: fixed; inset: 0; z-index: 10; border: none; background: transparent; }
+.mailToolbarSpacer { flex: 1 1 auto; }

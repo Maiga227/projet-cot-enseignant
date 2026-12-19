@@ -1,42 +1,252 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import styles from "@/app/enseignant/encadrement/encadrement.module.css";
+import { ActionMenu, type SupportMenuItem } from "@/features/support-cours/components/action-menu";
+import { DeleteDialog, InfoDialog, ItemNameDialog } from "@/features/support-cours/components/dialogs";
+import { IconeDossier } from "@/features/support-cours/components/icone-dossier";
+import { IconeFichier } from "@/features/support-cours/components/icone-fichier";
+import {
+  SUPPORT_HINT_DESKTOP,
+  SUPPORT_HINT_TOUCH,
+  accordElement,
+} from "@/features/support-cours/domain/rules";
 import { api } from "../api/client";
 import {
-  formatTaille,
   niveauAnneeCourt,
   type EncadrementDocumentView,
   type EncadrementDocumentsView,
+  type EncadrementDossierView,
 } from "../domain/types";
-import { FORMATS_FICHIERS_ACCEPTES } from "../domain/validation";
-import {
-  EmptyState,
-  ErrorState,
-  OfflineBanner,
-  SkeletonLines,
-  StatusChip,
-  TeacherFooter,
-  Toast,
-} from "./ui";
-import { IconCheck, IconClose, IconDownload, IconFile, IconFolder } from "./icons";
+import { DeposerDocumentDialog } from "./deposer-document-dialog";
+import { DocumentDetailDialog } from "./document-detail-dialog";
 
-type UploadState = {
-  dossierId: string;
-  documentId: string | null;
-  docNom: string | null;
-  file: File | null;
-  noteVersion: string;
-  progress: number;
-  phase: "idle" | "sending" | "error";
-  error: string | null;
+type MenuState = {
+  x: number;
+  y: number;
+  label: string;
+  items: SupportMenuItem[];
 };
 
-function tonePourStatut(statut: string): "default" | "warn" | "ok" {
-  if (statut === "valide") return "ok";
-  if (statut === "commente") return "warn";
-  return "default";
+type FolderDialogState = {
+  mode: "create" | "rename";
+  itemId?: string;
+  initialName?: string;
+};
+
+type DeleteTarget = {
+  kind: "FOLDER" | "FILE";
+  id: string;
+  name: string;
+  descendantCount?: number;
+};
+
+type UploadTarget = {
+  dossierId: string | null;
+  destination: string;
+  documentId?: string | null;
+  docNom?: string | null;
+};
+
+function messageSuppressionDossierEncadrement(count: number): string {
+  if (count <= 0) return "Le dossier sera supprimé.";
+  if (count === 1) return "Le dossier et son document seront supprimés.";
+  return `Le dossier et ses ${count} documents seront supprimés.`;
+}
+
+function MenuPoints() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="12" cy="5" r="1.8" />
+      <circle cx="12" cy="12" r="1.8" />
+      <circle cx="12" cy="19" r="1.8" />
+    </svg>
+  );
+}
+
+function BoutonAction({
+  children,
+  onClick,
+  danger = false,
+}: {
+  children: React.ReactNode;
+  onClick?: () => void;
+  danger?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`inline-flex h-8 shrink-0 items-center justify-center rounded-lg border border-[#b9c6d8] bg-white px-2.5 text-[12px] font-semibold hover:bg-[#f5f8fc] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89] ${
+        danger ? "text-[#B42318]" : "text-[#1B4B89]"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function FolderTile({
+  folder,
+  onOpen,
+  onMenu,
+}: {
+  folder: EncadrementDossierView;
+  onOpen: (folder: EncadrementDossierView) => void;
+  onMenu: (folder: EncadrementDossierView, x: number, y: number) => void;
+}) {
+  const timerRef = useRef<number | null>(null);
+  const departRef = useRef<{ x: number; y: number } | null>(null);
+  const longPressRef = useRef(false);
+  const dernierLongPressRef = useRef(0);
+
+  const effacerTimer = () => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    departRef.current = null;
+  };
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  return (
+    <li className="relative w-[108px] sm:w-[124px]">
+      <button
+        type="button"
+        aria-haspopup="menu"
+        onClick={(event) => {
+          if (longPressRef.current) {
+            event.preventDefault();
+            longPressRef.current = false;
+            return;
+          }
+          onOpen(folder);
+        }}
+        onPointerDown={(event) => {
+          if (event.pointerType === "mouse" || event.button !== 0) return;
+          effacerTimer();
+          departRef.current = { x: event.clientX, y: event.clientY };
+          longPressRef.current = false;
+          timerRef.current = window.setTimeout(() => {
+            const depart = departRef.current;
+            if (!depart) return;
+            longPressRef.current = true;
+            dernierLongPressRef.current = Date.now();
+            effacerTimer();
+            onMenu(folder, depart.x, depart.y);
+          }, 520);
+        }}
+        onPointerMove={(event) => {
+          const depart = departRef.current;
+          if (!depart) return;
+          if (Math.hypot(event.clientX - depart.x, event.clientY - depart.y) > 10) effacerTimer();
+        }}
+        onPointerUp={effacerTimer}
+        onPointerCancel={effacerTimer}
+        onPointerLeave={effacerTimer}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          if (Date.now() - dernierLongPressRef.current < 800) return;
+          onMenu(folder, event.clientX, event.clientY);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+            event.preventDefault();
+            const rect = event.currentTarget.getBoundingClientRect();
+            onMenu(folder, rect.left + rect.width / 2, rect.bottom);
+          }
+        }}
+        className="flex min-h-[44px] w-full max-w-[128px] touch-manipulation select-none flex-col items-center gap-2 rounded-lg p-1 text-center outline-none focus-visible:ring-2 focus-visible:ring-[#1B4B89] focus-visible:ring-offset-2"
+      >
+        <IconeDossier />
+        <span className="w-full break-words text-center text-[13px] font-bold leading-tight text-[#16202b]">
+          {folder.nom}
+        </span>
+      </button>
+      <button
+        type="button"
+        aria-label={`Actions pour ${folder.nom}`}
+        aria-haspopup="menu"
+        onClick={(event) => {
+          event.stopPropagation();
+          const rect = event.currentTarget.getBoundingClientRect();
+          onMenu(folder, Math.max(8, rect.right - 220), rect.bottom + 4);
+        }}
+        className="absolute right-0 top-0 flex h-7 w-7 items-center justify-center rounded-md text-[#26313d] hover:bg-[#EEF1F6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1B4B89]"
+      >
+        <MenuPoints />
+      </button>
+    </li>
+  );
+}
+
+function FileRow({
+  doc,
+  onDetails,
+  onMenu,
+  onRename,
+  onDelete,
+}: {
+  doc: EncadrementDocumentView;
+  onDetails: (doc: EncadrementDocumentView) => void;
+  onMenu: (doc: EncadrementDocumentView, x: number, y: number) => void;
+  onRename: (doc: EncadrementDocumentView) => void;
+  onDelete: (doc: EncadrementDocumentView) => void;
+}) {
+  const nomFichier =
+    doc.versions[0]?.nom_fichier || `${doc.nom}.${(doc.type || "fichier").toLowerCase()}`;
+  const telechargerUrl = `/api/v1/documents/${encodeURIComponent(doc.id)}/versions/${doc.version_courante}/fichier`;
+  return (
+    <li className="flex items-center gap-3 border-b border-[#e3e8ef] bg-white px-4 py-2 md:px-8">
+      <button
+        type="button"
+        onClick={() => onDetails(doc)}
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-[#1B4B89] focus-visible:ring-offset-2"
+      >
+        <IconeFichier nom={nomFichier} />
+        <span className="min-w-0 flex-1">
+          <span className="block break-words text-[15px] font-bold leading-tight text-[#16202b]">
+            {doc.nom}
+          </span>
+          <span className="mt-0.5 block break-words text-[13px] text-[#5f7083]" title={doc.date_label}>
+            {doc.date_label} · v{doc.version_courante} · {doc.statut_label}
+          </span>
+        </span>
+      </button>
+
+      <div className="hidden shrink-0 items-center gap-2 md:flex">
+        <a
+          href={telechargerUrl}
+          className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg border border-[#b9c6d8] bg-white px-2.5 text-[12px] font-semibold text-[#1B4B89] hover:bg-[#f5f8fc] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89]"
+        >
+          Télécharger
+        </a>
+        <BoutonAction onClick={() => onRename(doc)}>Renommer</BoutonAction>
+        <BoutonAction danger onClick={() => onDelete(doc)}>
+          Supprimer
+        </BoutonAction>
+      </div>
+
+      <button
+        type="button"
+        aria-label={`Actions pour ${doc.nom}`}
+        aria-haspopup="menu"
+        onClick={(event) => {
+          const rect = event.currentTarget.getBoundingClientRect();
+          onMenu(doc, Math.max(8, rect.right - 220), rect.bottom + 4);
+        }}
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#26313d] hover:bg-[#EEF1F6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1B4B89] md:hidden"
+      >
+        <MenuPoints />
+      </button>
+    </li>
+  );
 }
 
 export function DocumentsView({
@@ -48,660 +258,456 @@ export function DocumentsView({
   encadrementId: string;
   initialDossierId: string | null;
 }) {
-  const [data, setData] = useState(initialView);
-  const [dossierId, setDossierId] = useState<string | null>(initialDossierId);
-  const [loading, setLoading] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-  const [newFolderOpen, setNewFolderOpen] = useState(false);
-  const [dossierNom, setDossierNom] = useState("");
-  const [dossierError, setDossierError] = useState<string | null>(null);
-  const [dossierSending, setDossierSending] = useState(false);
-  const [docId, setDocId] = useState<string | null>(null);
-  const [upload, setUpload] = useState<UploadState | null>(null);
-  const [commentaire, setCommentaire] = useState("");
-  const [commentError, setCommentError] = useState<string | null>(null);
-  const [commentSending, setCommentSending] = useState(false);
-  const [statutSending, setStatutSending] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
+  const router = useRouter();
+  const basePath = `/enseignant/encadres/${encodeURIComponent(encadrementId)}/documents`;
   const retourHref = `/enseignant/encadres/${encodeURIComponent(encadrementId)}`;
 
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 5000);
-    return () => clearTimeout(timer);
-  }, [toast]);
+  const [data, setData] = useState(initialView);
+  const [dossierId, setDossierId] = useState<string | null>(initialDossierId);
+  const [menu, setMenu] = useState<MenuState | null>(null);
+  const [folderDialog, setFolderDialog] = useState<FolderDialogState | null>(null);
+  const [upload, setUpload] = useState<UploadTarget | null>(null);
+  const [docId, setDocId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
+  const [infoDialog, setInfoDialog] = useState<{ title: string; message: string } | null>(null);
+  const [annonce, setAnnonce] = useState("");
 
   useEffect(() => {
-    if (!newFolderOpen && !upload && !docId) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      if (upload) setUpload(null);
-      else if (newFolderOpen) setNewFolderOpen(false);
-      else setDocId(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [newFolderOpen, upload, docId]);
+    setData(initialView);
+  }, [initialView]);
+
+  useEffect(() => {
+    setDossierId(initialDossierId);
+  }, [initialDossierId]);
+
+  const encadre = data.encadrement;
+  const nomComplet = `${encadre.encadre.prenom} ${encadre.encadre.nom}`;
+  const niveau = niveauAnneeCourt(encadre.niveau, encadre.annee);
+  const dossiers = data.dossiers;
 
   const dossierCourant = useMemo(
-    () => (dossierId ? data.dossiers.find((d) => d.id === dossierId) ?? null : null),
-    [data.dossiers, dossierId],
+    () => (dossierId ? dossiers.find((d) => d.id === dossierId) ?? null : null),
+    [dossiers, dossierId],
   );
+
   const docSelectionne: EncadrementDocumentView | null = useMemo(() => {
     if (!docId) return null;
-    for (const d of data.dossiers) {
+    for (const d of dossiers) {
       const found = d.documents.find((doc) => doc.id === docId);
       if (found) return found;
     }
     return null;
-  }, [data.dossiers, docId]);
+  }, [dossiers, docId]);
 
-  const hrefDossier = (id: string | null) =>
-    `${retourHref}/documents${id ? `?dossier=${encodeURIComponent(id)}` : ""}`;
-
-  const choisirDossier = (id: string | null) => {
-    setDossierId(id);
-    if (typeof window !== "undefined") {
-      window.history.replaceState(null, "", hrefDossier(id));
-    }
-  };
-
-  const rafraichir = async (): Promise<EncadrementDocumentsView | null> => {
-    setLoading(true);
-    setLoadError(null);
+  const rafraichir = async () => {
     const res = await api.documentsView(encadrementId);
-    setLoading(false);
-    if (!res.ok) {
-      setLoadError(res.message);
-      return null;
-    }
-    setData(res.data);
-    return res.data;
+    if (res.ok) setData(res.data);
   };
 
-  const creerDossier = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setDossierError(null);
-    const nom = dossierNom.trim();
-    if (!nom) {
-      setDossierError("Le nom du dossier est obligatoire.");
-      return;
-    }
-    setDossierSending(true);
-    const res = await api.creerDossier(encadrementId, nom);
-    setDossierSending(false);
-    if (!res.ok) {
-      const errChamp = res.details?.champs as Record<string, unknown> | undefined;
-      setDossierError(typeof errChamp?.nom === "string" ? errChamp.nom : res.message);
-      return;
-    }
-    setNewFolderOpen(false);
-    setDossierNom("");
-    await rafraichir();
-    choisirDossier(res.data.id);
-    setToast("Dossier créé.");
+  const ouvrirDossier = (dossier: EncadrementDossierView) => {
+    router.push(`${basePath}?dossier=${encodeURIComponent(dossier.id)}`);
   };
 
-  const ouvrirUpload = (dossierCible: string | null, doc?: EncadrementDocumentView) => {
-    if (!dossierCible) {
-      setToast("Créez d'abord un dossier pour y déposer un document.");
+  const retourRacine = () => {
+    router.push(basePath);
+  };
+
+  const demanderNouveauDossier = () =>
+    setFolderDialog({ mode: "create" });
+
+  const demanderUpload = () => {
+    if (dossierCourant) {
+      setUpload({ dossierId: dossierCourant.id, destination: dossierCourant.nom });
       return;
     }
-    if (doc) setDocId(null);
+    if (dossiers.length === 0) {
+      setInfoDialog({
+        title: "Aucun dossier",
+        message: "Créez d'abord un dossier pour y déposer un document.",
+      });
+      return;
+    }
     setUpload({
-      dossierId: dossierCible,
-      documentId: doc?.id ?? null,
-      docNom: doc?.nom ?? null,
-      file: null,
-      noteVersion: "",
-      progress: 0,
-      phase: "idle",
-      error: null,
+      dossierId: dossiers.length === 1 ? dossiers[0].id : null,
+      destination: dossiers[0]?.nom ?? "Dossier",
     });
   };
 
-  const soumettreUpload = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!upload) return;
-    if (!upload.file) {
-      setUpload({ ...upload, phase: "error", error: "Choisissez un fichier à déposer." });
-      return;
-    }
-    setUpload({ ...upload, phase: "sending", progress: 0, error: null });
-    const form = new FormData();
-    form.set("fichier", upload.file);
-    form.set("note_de_version", upload.noteVersion.trim());
-    if (upload.documentId) form.set("document_id", upload.documentId);
-    const res = await api.deposerDocument(upload.dossierId, form, (p) =>
-      setUpload((u) => (u ? { ...u, progress: p } : u)),
-    );
-    if (res.ok) {
-      const doc = res.data;
-      setUpload(null);
-      await rafraichir();
-      choisirDossier(upload.dossierId);
-      setToast(`Document déposé (v${doc.version_courante}).`);
-      if (upload.documentId) setDocId(doc.id);
+  const ouvrirMenuDossier = (dossier: EncadrementDossierView, x: number, y: number) => {
+    setMenu({
+      x,
+      y,
+      label: `Actions pour ${dossier.nom}`,
+      items: [
+        { label: "Ouvrir", onClick: () => ouvrirDossier(dossier) },
+        {
+          label: "Renommer",
+          separatorBefore: true,
+          onClick: () =>
+            setFolderDialog({ mode: "rename", itemId: dossier.id, initialName: dossier.nom }),
+        },
+        {
+          label: "Supprimer",
+          danger: true,
+          onClick: () =>
+            setDeleteTarget({
+              kind: "FOLDER",
+              id: dossier.id,
+              name: dossier.nom,
+              descendantCount: dossier.nombre_documents,
+            }),
+        },
+      ],
+    });
+  };
+
+  const ouvrirMenuFichier = (doc: EncadrementDocumentView, x: number, y: number) => {
+    setMenu({
+      x,
+      y,
+      label: `Actions pour ${doc.nom}`,
+      items: [
+        {
+          label: "Télécharger",
+          href: `/api/v1/documents/${encodeURIComponent(doc.id)}/versions/${doc.version_courante}/fichier`,
+        },
+        {
+          label: "Renommer",
+          separatorBefore: true,
+          onClick: () =>
+            setFolderDialog({ mode: "rename", itemId: doc.id, initialName: doc.nom }),
+        },
+        {
+          label: "Supprimer",
+          danger: true,
+          onClick: () => setDeleteTarget({ kind: "FILE", id: doc.id, name: doc.nom }),
+        },
+      ],
+    });
+  };
+
+  const ouvrirMenuCreation = (event: React.MouseEvent<HTMLElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    setMenu({
+      x: Math.max(8, rect.right - 220),
+      y: rect.bottom + 4,
+      label: dossierCourant ? "Actions dans ce dossier" : "Actions sur les documents",
+      items: [
+        { label: "Nouveau dossier", onClick: demanderNouveauDossier },
+        { label: "Déposer un document", onClick: demanderUpload },
+      ],
+    });
+  };
+
+  const soumettreNom = async (nom: string): Promise<string | null> => {
+    const dialogue = folderDialog;
+    if (!dialogue) return null;
+    let res;
+    if (dialogue.mode === "create") {
+      res = await api.creerDossier(encadrementId, nom);
     } else {
-      setUpload((u) =>
-        u ? { ...u, phase: "error", error: res.message, progress: 0 } : u,
-      );
+      const dossierConcerne = dossiers.some((d) => d.id === dialogue.itemId);
+      res = dossierConcerne
+        ? await api.renommerDossier(encadrementId, dialogue.itemId as string, nom)
+        : await api.renommerDocument(dialogue.itemId as string, nom);
     }
+    if (res.ok) {
+      setFolderDialog(null);
+      await rafraichir();
+      setAnnonce(dialogue.mode === "create" ? "Dossier créé." : "Nom enregistré.");
+      return null;
+    }
+    if (res.status === 404) {
+      setFolderDialog(null);
+      setInfoDialog({ title: "Élément introuvable", message: res.message });
+      await rafraichir();
+      return null;
+    }
+    const champs = res.details?.champs as Record<string, unknown> | undefined;
+    return typeof champs?.nom === "string" ? champs.nom : res.message;
   };
 
-  const changerStatut = async (statut: string) => {
-    if (!docSelectionne) return;
-    setStatutSending(true);
-    const res = await api.changerStatutDocument(docSelectionne.id, statut);
-    setStatutSending(false);
-    if (!res.ok) {
-      setToast(res.message);
-      return;
+  const confirmerSuppression = async (): Promise<string | null> => {
+    const cible = deleteTarget;
+    if (!cible) return null;
+    const res =
+      cible.kind === "FOLDER"
+        ? await api.supprimerDossier(encadrementId, cible.id)
+        : await api.supprimerDocument(cible.id);
+    if (res.ok) {
+      const etaitCourant = cible.kind === "FOLDER" && cible.id === dossierId;
+      const etaitSelectionne = cible.kind === "FILE" && cible.id === docId;
+      setDeleteTarget(null);
+      if (etaitSelectionne) setDocId(null);
+      await rafraichir();
+      if (etaitCourant) router.push(basePath);
+      setAnnonce("Élément supprimé.");
+      return null;
     }
-    await rafraichir();
-    setToast(`Statut : ${res.data.statut_label}.`);
+    if (res.status === 404) {
+      setDeleteTarget(null);
+      setInfoDialog({ title: "Élément introuvable", message: res.message });
+      await rafraichir();
+      return null;
+    }
+    return res.message;
   };
 
-  const ajouterCommentaire = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!docSelectionne) return;
-    setCommentError(null);
-    const texte = commentaire.trim();
-    if (!texte) {
-      setCommentError("Le commentaire est obligatoire.");
-      return;
-    }
-    setCommentSending(true);
-    const res = await api.commenterDocument(docSelectionne.id, texte);
-    setCommentSending(false);
-    if (!res.ok) {
-      setCommentError(res.message);
-      return;
-    }
-    setCommentaire("");
-    await rafraichir();
-    setToast("Commentaire ajouté.");
-  };
+  const messageSuppression = deleteTarget
+    ? deleteTarget.kind === "FOLDER"
+      ? messageSuppressionDossierEncadrement(deleteTarget.descendantCount ?? 0)
+      : "Le document et ses versions seront supprimés."
+    : "";
 
-  const encadre = data.encadrement;
-  const nomComplet = `${encadre.encadre.prenom} ${encadre.encadre.nom}`;
+  const total = dossierCourant ? dossierCourant.documents.length : dossiers.length;
+
+  const actionsDesktop = (
+    <div className="hidden items-center gap-2 md:flex">
+      <BoutonAction onClick={demanderNouveauDossier}>Nouveau dossier</BoutonAction>
+      <BoutonAction onClick={demanderUpload}>Déposer un document</BoutonAction>
+    </div>
+  );
+
+  const actionsMobile = (
+    <button
+      type="button"
+      aria-label={dossierCourant ? "Actions dans ce dossier" : "Actions sur les documents"}
+      aria-haspopup="menu"
+      onClick={ouvrirMenuCreation}
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#16202b] hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1B4B89] md:hidden"
+    >
+      <MenuPoints />
+    </button>
+  );
 
   return (
-    <section className={`page ${styles.root}`}>
-      <OfflineBanner />
-      <div className={styles.s4Scroll}>
-        <div style={{ maxWidth: 980, margin: "0 auto" }}>
-          <Link href={retourHref} className={styles.linkBack}>
-            <span aria-hidden="true" style={{ marginRight: 4 }}>
-              ‹
-            </span>{" "}
-            Espace d&apos;encadrement
+    <section className="page support-page bg-white">
+      {dossierCourant ? (
+        <header className="page-head flex flex-wrap items-center gap-x-3 gap-y-0.5 px-4 pb-1 pt-1 md:px-8">
+          <button
+            type="button"
+            onClick={retourRacine}
+            className="inline-flex min-h-8 shrink-0 items-center text-[13px] font-medium text-[#1B4B89] underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89]"
+          >
+            ‹ Documents
+          </button>
+          <h1 className="min-w-0 break-words text-[1.125rem] font-bold leading-tight text-[#16202b] md:text-[1.25rem]">
+            {dossierCourant.nom}
+          </h1>
+          <p className="w-full text-[12px] leading-snug text-[#5f7083]">
+            {nomComplet} · {niveau} · {accordElement(total)}
+          </p>
+        </header>
+      ) : (
+        <header className="page-head flex items-center gap-3 px-4 pb-1 pt-1 md:px-8">
+          <Link
+            href={retourHref}
+            className="inline-flex min-h-8 shrink-0 items-center text-[13px] font-medium text-[#1B4B89] underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4B89]"
+          >
+            ‹ Espace d&apos;encadrement
           </Link>
-          <h1 className={styles.pageTitle} style={{ marginTop: 2 }}>
+          <h1 className="min-w-0 truncate text-[1.125rem] font-bold leading-tight text-[#16202b] md:text-[1.25rem]">
             Documents
           </h1>
-          <p className={styles.subtitle}>
-            {nomComplet} · {niveauAnneeCourt(encadre.niveau, encadre.annee)}
-          </p>
+        </header>
+      )}
 
-          <div className={styles.s4Toolbar}>
-            <button
-              type="button"
-              className={`${styles.btnSecondary} ${styles.s4ToolbarBtn}`}
-              onClick={() => {
-                setDossierNom("");
-                setDossierError(null);
-                setNewFolderOpen(true);
-              }}
-            >
-              Nouveau dossier
-            </button>
-            <button
-              type="button"
-              className={`${styles.btnPrimary} ${styles.s4ToolbarBtn}`}
-              onClick={() => ouvrirUpload(dossierId ?? data.dossiers[0]?.id ?? null)}
-              disabled={data.dossiers.length === 0}
-            >
-              Déposer un document
-            </button>
+      <div className="page-scroll min-h-0 flex-1 overflow-y-auto">
+        {data.dossier_manquant && (
+          <div
+            role="alert"
+            className="mx-4 mt-3 rounded-lg border border-[#f2cdc8] bg-[#fef4f3] px-3 py-2 text-sm text-[#9b221a] md:mx-8"
+          >
+            Ce dossier n&apos;existe plus. Vous êtes revenu à la liste des dossiers.
           </div>
+        )}
 
-          {data.dossier_manquant && (
-            <p className={styles.conflictBanner} role="alert">
-              Ce dossier n&apos;existe plus. Revenez à la liste des dossiers.
+        {dossierCourant ? (
+          <div className="flex items-center justify-between gap-2 bg-[#EEF1F6] px-4 py-2 md:px-8">
+            <p className="min-w-0 break-words text-[12px] text-[#26313d]">
+              {nomComplet} · {niveau}
             </p>
-          )}
-          {loadError && (
-            <ErrorState message={loadError} onRetry={() => void rafraichir()} />
-          )}
+            {actionsDesktop}
+            {actionsMobile}
+          </div>
+        ) : (
+          <div className="flex items-start justify-between gap-3 bg-[#EEF1F6] px-4 py-2 md:px-8">
+            <div className="min-w-0 flex-1">
+              <div className="mb-0.5 flex flex-wrap gap-1.5">
+                <span className="inline-flex min-h-[20px] items-center whitespace-nowrap rounded-full bg-[#dce8f7] px-2.5 py-0.5 text-[11px] font-medium leading-none text-[#1B4B89]">
+                  {niveau}
+                </span>
+              </div>
+              <h2 className="break-words text-[15px] font-bold leading-tight text-[#16202b] md:text-[16px]">
+                {nomComplet}
+              </h2>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              {actionsDesktop}
+              {actionsMobile}
+            </div>
+          </div>
+        )}
 
-          {loading && data.dossiers.length === 0 ? (
-            <SkeletonLines count={5} height={18} />
-          ) : data.dossiers.length === 0 ? (
-            <EmptyState title="Aucun dossier pour le moment.">
-              Créez un dossier (Bibliographie, Chapitres, Données…) pour classer les documents de l&apos;encadré.
-            </EmptyState>
+        {dossierCourant ? (
+          dossierCourant.documents.length === 0 ? (
+            <div className="px-6 py-10 text-center">
+              <p className="text-sm font-semibold text-[#26313d]">Ce dossier est vide.</p>
+              <p className="mt-1 hidden text-sm text-[#5f7083] md:block">
+                Utilisez « Déposer un document ».
+              </p>
+              <p className="mt-1 text-sm text-[#5f7083] md:hidden">
+                Touchez ⋮ à droite du dossier pour déposer un document.
+              </p>
+            </div>
           ) : (
-            <>
-              <ul className={styles.foldersGrid} aria-label="Dossiers de l'encadré">
-                {data.dossiers.map((d) => (
-                  <li key={d.id}>
-                    <button
-                      type="button"
-                      className={`${styles.folderTile} ${d.id === dossierId ? styles.folderTileActive : ""}`}
-                      aria-pressed={d.id === dossierId}
-                      onClick={() => choisirDossier(d.id)}
-                    >
-                      <span className={styles.folderIcon}>
-                        <IconFolder size={32} />
-                      </span>
-                      <span className={styles.folderName}>{d.nom}</span>
-                      <span className={styles.folderCount}>
-                        {d.nombre_documents} document{d.nombre_documents > 1 ? "s" : ""}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-
-              {dossierCourant ? (
-                <section aria-label={`Documents du dossier ${dossierCourant.nom}`}>
-                  <div className={styles.breadcrumb}>
-                    <button
-                      type="button"
-                      className={styles.breadcrumbBtn}
-                      onClick={() => choisirDossier(null)}
-                    >
-                      Tous les dossiers
-                    </button>
-                    <span aria-hidden="true">›</span>
-                    <span>{dossierCourant.nom}</span>
-                  </div>
-                  {dossierCourant.documents.length === 0 ? (
-                    <p className={styles.s4Empty}>
-                      Ce dossier est vide. Déposez un document avec sa note de version.
-                    </p>
-                  ) : (
-                    <ul className={styles.docsList} aria-label="Documents">
-                      {dossierCourant.documents.map((doc) => (
-                        <li key={doc.id}>
-                          <button
-                            type="button"
-                            className={styles.docRow}
-                            onClick={() => {
-                              setCommentaire("");
-                              setCommentError(null);
-                              setDocId(doc.id);
-                            }}
-                          >
-                            <span className={styles.docRowTop}>
-                              <span className={styles.docIcon}>
-                                <IconFile size={22} />
-                              </span>
-                              <span className={styles.docInfo}>
-                                <span className={styles.docName} style={{ display: "block" }}>
-                                  {doc.nom}
-                                </span>
-                                <span className={styles.docMeta} style={{ display: "block" }}>
-                                  {doc.type} · {doc.date_label}
-                                  {doc.note_version ? ` · ${doc.note_version}` : ""}
-                                </span>
-                              </span>
-                            </span>
-                            <span className={styles.docRowBottom}>
-                              <span className={styles.docVersion}>v{doc.version_courante}</span>
-                              <StatusChip tone={tonePourStatut(doc.statut)}>{doc.statut_label}</StatusChip>
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </section>
-              ) : (
-                <p className={styles.s4Empty}>
-                  Choisissez un dossier ci-dessus pour afficher ses documents.
-                </p>
-              )}
-            </>
-          )}
-        </div>
+            <ul aria-label="Documents" className="border-t border-[#e3e8ef]">
+              {dossierCourant.documents.map((doc) => (
+                <FileRow
+                  key={doc.id}
+                  doc={doc}
+                  onDetails={(d) => setDocId(d.id)}
+                  onMenu={ouvrirMenuFichier}
+                  onRename={(d) =>
+                    setFolderDialog({ mode: "rename", itemId: d.id, initialName: d.nom })
+                  }
+                  onDelete={(d) => setDeleteTarget({ kind: "FILE", id: d.id, name: d.nom })}
+                />
+              ))}
+            </ul>
+          )
+        ) : dossiers.length === 0 ? (
+          <div className="px-6 py-10 text-center">
+            <p className="text-sm font-semibold text-[#26313d]">Aucun dossier</p>
+            <p className="mt-1 text-sm text-[#5f7083] md:hidden">
+              Touchez ⋮ à droite pour créer un dossier.
+            </p>
+            <p className="mt-1 hidden text-sm text-[#5f7083] md:block">
+              Utilisez « Nouveau dossier » ou « Déposer un document ».
+            </p>
+          </div>
+        ) : (
+          <>
+            <ul
+              aria-label="Dossiers"
+              className="flex flex-wrap items-start gap-x-3 gap-y-4 px-4 pb-2 pt-3 md:px-8"
+            >
+              {dossiers.map((dossier) => (
+                <FolderTile
+                  key={dossier.id}
+                  folder={dossier}
+                  onOpen={ouvrirDossier}
+                  onMenu={ouvrirMenuDossier}
+                />
+              ))}
+            </ul>
+            <p className="px-4 pb-3 pt-1 text-center text-[12px] leading-snug text-[#4b5c70] md:px-8">
+              <span className="md:hidden">{SUPPORT_HINT_TOUCH}</span>
+              <span className="hidden md:inline">{SUPPORT_HINT_DESKTOP}</span>
+            </p>
+          </>
+        )}
       </div>
 
-      <TeacherFooter />
+      <footer className="page-foot border-t border-[var(--border)] bg-[#EEF1F6] px-4 py-2 text-center sm:px-6">
+        <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">
+          U-Connect · Espace professionnel enseignant
+        </p>
+      </footer>
 
-      {/* ---- Nouveau dossier ---- */}
-      {newFolderOpen && (
-        <div className={styles.modalBackdrop} role="presentation" onClick={() => setNewFolderOpen(false)}>
-          <div
-            className={styles.modalCard}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="dossier-modal-title"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className={styles.modalHead}>
-              <h2 id="dossier-modal-title" className={styles.modalTitle}>
-                Nouveau dossier
-              </h2>
-              <button
-                type="button"
-                className={styles.iconBtn}
-                aria-label="Fermer"
-                onClick={() => setNewFolderOpen(false)}
-              >
-                <IconClose size={20} />
-              </button>
-            </div>
-            <form onSubmit={(e) => void creerDossier(e)} noValidate>
-              <div className={styles.modalBody}>
-                <div className={styles.dialogField}>
-                  <label className={styles.label} htmlFor="dossier-nom">
-                    Nom du dossier
-                  </label>
-                  <input
-                    id="dossier-nom"
-                    className={`${styles.input} ${dossierError ? styles.inputError : ""}`}
-                    value={dossierNom}
-                    maxLength={60}
-                    onChange={(e) => {
-                      setDossierNom(e.target.value);
-                      setDossierError(null);
-                    }}
-                    placeholder="Ex. Chapitres"
-                    autoComplete="off"
-                    autoFocus
-                    aria-invalid={Boolean(dossierError)}
-                    aria-describedby={dossierError ? "dossier-nom-err" : undefined}
-                  />
-                  {dossierError && (
-                    <p id="dossier-nom-err" className={styles.errorText}>
-                      {dossierError}
-                    </p>
-                  )}
-                </div>
-              </div>
-              <div className={styles.modalFoot}>
-                <button type="submit" className={styles.btnPrimary} disabled={dossierSending}>
-                  {dossierSending ? "Création…" : "Créer le dossier"}
-                </button>
-                <button type="button" className={styles.btnSecondary} onClick={() => setNewFolderOpen(false)}>
-                  Annuler
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+      <p aria-live="polite" className="sr-only">
+        {annonce}
+      </p>
+
+      {menu && (
+        <ActionMenu
+          x={menu.x}
+          y={menu.y}
+          label={menu.label}
+          items={menu.items}
+          onClose={() => setMenu(null)}
+        />
       )}
 
-      {/* ---- Dépôt / nouvelle version ---- */}
+      {folderDialog && (
+        <ItemNameDialog
+          key={`${folderDialog.mode}-${folderDialog.itemId ?? "new"}`}
+          kind="FOLDER"
+          mode={folderDialog.mode}
+          initialName={folderDialog.initialName}
+          context={
+            folderDialog.mode === "create"
+              ? [
+                  { label: "Encadré", value: nomComplet },
+                  { label: "Niveau", value: niveau },
+                ]
+              : undefined
+          }
+          onCancel={() => setFolderDialog(null)}
+          onSubmit={soumettreNom}
+        />
+      )}
+
       {upload && (
-        <div className={styles.modalBackdrop} role="presentation" onClick={() => setUpload(null)}>
-          <div
-            className={styles.modalCard}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="upload-modal-title"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className={styles.modalHead}>
-              <h2 id="upload-modal-title" className={styles.modalTitle}>
-                {upload.documentId ? `Nouvelle version — ${upload.docNom}` : "Déposer un document"}
-              </h2>
-              <button
-                type="button"
-                className={styles.iconBtn}
-                aria-label="Fermer"
-                onClick={() => setUpload(null)}
-              >
-                <IconClose size={20} />
-              </button>
-            </div>
-            <form onSubmit={(e) => void soumettreUpload(e)} noValidate>
-              <div className={styles.modalBody}>
-                <p className={styles.subtitle} style={{ margin: 0 }}>
-                  Dossier : {data.dossiers.find((d) => d.id === upload.dossierId)?.nom ?? "—"}
-                </p>
-                <div className={styles.dialogField}>
-                  <label className={styles.label} htmlFor="upload-fichier">
-                    Fichier
-                  </label>
-                  <input
-                    ref={fileInputRef}
-                    id="upload-fichier"
-                    type="file"
-                    className={styles.input}
-                    accept={FORMATS_FICHIERS_ACCEPTES.join(",")}
-                    onChange={(e) => {
-                      const f = e.target.files?.[0] ?? null;
-                      setUpload((u) => (u ? { ...u, file: f, error: null, phase: "idle", progress: 0 } : u));
-                    }}
-                    aria-describedby="upload-fichier-hint"
-                  />
-                  <p id="upload-fichier-hint" className={styles.hintText}>
-                    {upload.file
-                      ? `${upload.file.name} · ${formatTaille(upload.file.size)}`
-                      : "PDF, Word, Excel, PowerPoint, images, texte ou ZIP (50 Mo max.)."}
-                  </p>
-                </div>
-                <div className={styles.dialogField}>
-                  <label className={styles.label} htmlFor="upload-note">
-                    Note de version
-                  </label>
-                  <textarea
-                    id="upload-note"
-                    className={`${styles.textarea} ${styles.dialogTextarea}`}
-                    value={upload.noteVersion}
-                    maxLength={300}
-                    onChange={(e) => setUpload((u) => (u ? { ...u, noteVersion: e.target.value } : u))}
-                    placeholder="Ex. Ajout des résultats numériques en annexe"
-                  />
-                </div>
-                {upload.phase === "sending" && (
-                  <div>
-                    <p className={styles.hintText} style={{ marginBottom: 4 }}>
-                      Envoi en cours… {upload.progress} %
-                    </p>
-                    <div className={styles.progressTrack} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={upload.progress}>
-                      <div className={styles.progressFill} style={{ width: `${upload.progress}%` }} />
-                    </div>
-                  </div>
-                )}
-                {upload.error && (
-                  <p className={styles.errorText} role="alert">
-                    {upload.error}
-                  </p>
-                )}
-              </div>
-              <div className={styles.modalFoot}>
-                <button
-                  type="submit"
-                  className={styles.btnPrimary}
-                  disabled={upload.phase === "sending" || !upload.file}
-                >
-                  {upload.phase === "sending"
-                    ? "Envoi…"
-                    : upload.phase === "error"
-                      ? "Réessayer"
-                      : upload.documentId
-                        ? "Déposer la version"
-                        : "Déposer le document"}
-                </button>
-                <button
-                  type="button"
-                  className={styles.btnSecondary}
-                  onClick={() => setUpload(null)}
-                  disabled={upload.phase === "sending"}
-                >
-                  Annuler
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <DeposerDocumentDialog
+          dossiers={dossiers.map((d) => ({ id: d.id, nom: d.nom }))}
+          dossierId={upload.dossierId}
+          documentId={upload.documentId}
+          docNom={upload.docNom}
+          destination={upload.destination}
+          onCancel={() => setUpload(null)}
+          onUploaded={(idDossier) => {
+            const docIdDepose = upload.documentId ?? null;
+            setUpload(null);
+            void rafraichir();
+            if (docIdDepose) {
+              setDocId(docIdDepose);
+              setAnnonce("Nouvelle version déposée.");
+            } else {
+              if (dossierCourant && dossierCourant.id !== idDossier) {
+                router.push(`${basePath}?dossier=${encodeURIComponent(idDossier)}`);
+              }
+              setAnnonce("Document déposé.");
+            }
+          }}
+        />
       )}
 
-      {/* ---- Détail d'un document : versions, statut, commentaires ---- */}
       {docSelectionne && (
-        <div className={styles.modalBackdrop} role="presentation" onClick={() => setDocId(null)}>
-          <div
-            className={styles.modalCard}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="doc-modal-title"
-            onClick={(e) => e.stopPropagation()}
-            style={{ width: "min(640px, 100%)" }}
-          >
-            <div className={styles.modalHead}>
-              <h2 id="doc-modal-title" className={styles.modalTitle}>
-                {docSelectionne.nom}
-              </h2>
-              <button
-                type="button"
-                className={styles.iconBtn}
-                aria-label="Fermer"
-                onClick={() => setDocId(null)}
-              >
-                <IconClose size={20} />
-              </button>
-            </div>
-            <div className={styles.modalBody}>
-              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-                <span className={styles.docVersion}>v{docSelectionne.version_courante}</span>
-                <StatusChip tone={tonePourStatut(docSelectionne.statut)}>
-                  {docSelectionne.statut_label}
-                </StatusChip>
-                <span className={styles.hintText}>{docSelectionne.type}</span>
-              </div>
-
-              <section aria-labelledby="doc-statut-title">
-                <h3 id="doc-statut-title" className={styles.sectionTitle} style={{ fontSize: 14 }}>
-                  Statut de relecture
-                </h3>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                  {(
-                    [
-                      ["a_relire", "À relire"],
-                      ["commente", "Commenté"],
-                      ["valide", "Validé"],
-                    ] as const
-                  ).map(([statut, label]) => (
-                    <button
-                      key={statut}
-                      type="button"
-                      className={`${styles.btnSmall} ${
-                        docSelectionne.statut === statut ? styles.btnPrimary : styles.btnSecondary
-                      }`}
-                      aria-pressed={docSelectionne.statut === statut}
-                      disabled={statutSending}
-                      onClick={() => void changerStatut(statut)}
-                    >
-                      {docSelectionne.statut === statut && <IconCheck size={14} />}
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </section>
-
-              <section aria-labelledby="doc-versions-title">
-                <h3 id="doc-versions-title" className={styles.sectionTitle} style={{ fontSize: 14 }}>
-                  Versions
-                </h3>
-                <ul className={styles.versionList}>
-                  {docSelectionne.versions.map((v) => (
-                    <li key={v.id} className={styles.versionRow}>
-                      <span className={styles.docVersion}>{v.libelle}</span>
-                      <div className={styles.versionMain}>
-                        <p className={styles.versionName}>{v.nom_fichier}</p>
-                        <p className={styles.versionMeta}>
-                          {v.date_label} · {formatTaille(v.taille)} ·{" "}
-                          {v.depose_par === "encadre" ? "Déposé par l'encadré" : "Déposé par l'enseignant"}
-                          {v.note_version ? ` — ${v.note_version}` : ""}
-                        </p>
-                      </div>
-                      <a
-                        href={`/api/v1/documents/${encodeURIComponent(docSelectionne.id)}/versions/${v.numero}/fichier`}
-                        className={styles.iconBtn}
-                        aria-label={`Télécharger ${v.nom_fichier} (${v.libelle})`}
-                        title="Télécharger"
-                      >
-                        <IconDownload size={20} />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-                <div style={{ marginTop: 10 }}>
-                  <button
-                    type="button"
-                    className={styles.btnSecondary}
-                    onClick={() => ouvrirUpload(docSelectionne.dossier_id, docSelectionne)}
-                  >
-                    Déposer une nouvelle version
-                  </button>
-                </div>
-              </section>
-
-              <section aria-labelledby="doc-commentaires-title">
-                <h3 id="doc-commentaires-title" className={styles.sectionTitle} style={{ fontSize: 14 }}>
-                  Commentaires de relecture
-                </h3>
-                {docSelectionne.commentaires.length === 0 ? (
-                  <p className={styles.hintText}>Aucun commentaire pour le moment.</p>
-                ) : (
-                  <ul className={styles.commentList}>
-                    {docSelectionne.commentaires.map((c) => (
-                      <li key={c.id} className={styles.commentItem}>
-                        <p className={styles.commentAuthor}>
-                          {c.auteur} · {c.date_label}
-                        </p>
-                        <p className={styles.commentText}>{c.texte}</p>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <form onSubmit={(e) => void ajouterCommentaire(e)} noValidate style={{ marginTop: 10 }}>
-                  <div className={styles.dialogField}>
-                    <label className={styles.label} htmlFor="doc-commentaire">
-                      Ajouter un commentaire
-                    </label>
-                    <textarea
-                      id="doc-commentaire"
-                      className={`${styles.textarea} ${styles.dialogTextarea} ${commentError ? styles.inputError : ""}`}
-                      value={commentaire}
-                      maxLength={2000}
-                      onChange={(e) => {
-                        setCommentaire(e.target.value);
-                        setCommentError(null);
-                      }}
-                      placeholder="Remarque de relecture à destination de l'encadré"
-                      aria-invalid={Boolean(commentError)}
-                    />
-                    {commentError && (
-                      <p className={styles.errorText} role="alert">
-                        {commentError}
-                      </p>
-                    )}
-                  </div>
-                  <div style={{ marginTop: 8 }}>
-                    <button type="submit" className={styles.btnPrimary} disabled={commentSending}>
-                      {commentSending ? "Envoi…" : "Ajouter le commentaire"}
-                    </button>
-                  </div>
-                </form>
-              </section>
-            </div>
-            <div className={styles.modalFoot}>
-              <button type="button" className={styles.btnSecondary} onClick={() => setDocId(null)}>
-                Fermer
-              </button>
-            </div>
-          </div>
-        </div>
+        <DocumentDetailDialog
+          doc={docSelectionne}
+          onClose={() => setDocId(null)}
+          onRefresh={rafraichir}
+          onNouvelleVersion={() => {
+            const dossierDuDoc = dossiers.find((d) => d.id === docSelectionne.dossier_id);
+            setDocId(null);
+            setUpload({
+              dossierId: docSelectionne.dossier_id,
+              destination: dossierDuDoc?.nom ?? "Dossier",
+              documentId: docSelectionne.id,
+              docNom: docSelectionne.nom,
+            });
+          }}
+        />
       )}
 
-      {toast && <Toast message={toast} onClose={() => setToast(null)} />}
+      {deleteTarget && (
+        <DeleteDialog
+          key={deleteTarget.id}
+          name={deleteTarget.name}
+          message={messageSuppression}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={confirmerSuppression}
+        />
+      )}
+
+      {infoDialog && (
+        <InfoDialog
+          title={infoDialog.title}
+          message={infoDialog.message}
+          onClose={() => setInfoDialog(null)}
+        />
+      )}
     </section>
   );
 }

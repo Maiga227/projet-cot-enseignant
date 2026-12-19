@@ -64,7 +64,6 @@ export default async function TeacherEncadreDetailPage({
         initialSelected={detail}
         initialNiveau={niveau}
         initialQ={q}
-        selectedId={id}
         mode="detail"
         toastInvitation={toastInvitation}
       />

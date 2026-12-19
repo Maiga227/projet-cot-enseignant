@@ -8,7 +8,6 @@ import styles from "@/app/enseignant/encadrement/encadrement.module.css";
 import { api } from "../api/client";
 import {
   NIVEAUX,
-  levelTag,
   libelleNonLus,
   niveauAnneeCourt,
   statutConnu,
@@ -19,10 +18,7 @@ import {
 import {
   EmptyState,
   ErrorState,
-  InfoBanner,
-  LevelTag,
   OfflineBanner,
-  SkeletonLines,
   StatusChip,
   TeacherFooter,
   Toast,
@@ -51,7 +47,6 @@ export function EncadresView({
   initialSelected,
   initialNiveau,
   initialQ,
-  selectedId: selectedIdInitial,
   mode,
   toastInvitation = null,
 }: {
@@ -59,7 +54,6 @@ export function EncadresView({
   initialSelected: EncadrementDetailView | null;
   initialNiveau: string;
   initialQ: string;
-  selectedId: string | null;
   mode: "list" | "detail";
   toastInvitation?: string | null;
 }) {
@@ -74,32 +68,8 @@ export function EncadresView({
   const [loadingList, setLoadingList] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(selectedIdInitial);
-  const [detail, setDetail] = useState<EncadrementDetailView | null>(initialSelected);
-  const [loadingDetail, setLoadingDetail] = useState(false);
-  const [detailError, setDetailError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(toastInvitation);
-  const [isDesktop, setIsDesktop] = useState(false);
-
-  const niveauRef = useRef(niveau);
-  const queryRef = useRef(query);
-  niveauRef.current = niveau;
-  queryRef.current = query;
-
-  // Détection de la largeur (maître-détail ≥ 1200 px).
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1200px)");
-    const apply = () => setIsDesktop(mq.matches);
-    apply();
-    mq.addEventListener("change", apply);
-    return () => mq.removeEventListener("change", apply);
-  }, []);
-
-  // Recherche temporisée (300 ms).
-  useEffect(() => {
-    const timer = setTimeout(() => setQuery(qInput.trim()), 300);
-    return () => clearTimeout(timer);
-  }, [qInput]);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   // Toast 6 s + nettoyage du paramètre ?toast de l'URL.
   useEffect(() => {
@@ -116,6 +86,12 @@ export function EncadresView({
       window.history.replaceState(null, "", `${url.pathname}${url.search}`);
     }
   }, [toastInvitation]);
+
+  // Recherche temporisée (300 ms).
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(qInput.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [qInput]);
 
   const chargerListe = useCallback(
     async (pageDemandee: number, remplacer: boolean, filtreNiveau: FiltreNiveau, texte: string) => {
@@ -153,78 +129,42 @@ export function EncadresView({
   // Recharge la liste quand le niveau ou la recherche changent (après le premier rendu).
   const premierRendu = useRef(true);
   useEffect(() => {
+    if (mode !== "list") return;
     if (premierRendu.current) {
       premierRendu.current = false;
       return;
     }
     void chargerListe(1, true, niveau, query);
-    const cible =
-      mode === "detail" && selectedId
-        ? `${BASE_PATH}/${selectedId}${construireQs(niveau, query)}`
-        : `${BASE_PATH}${construireQs(niveau, query)}`;
-    if (typeof window !== "undefined" && mode === "list") {
-      window.history.replaceState(null, "", cible);
-    } else if (typeof window !== "undefined") {
-      window.history.replaceState(null, "", cible);
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", `${BASE_PATH}${construireQs(niveau, query)}`);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [niveau, query]);
 
-  const choisir = useCallback(
-    async (id: string) => {
-      if (!isDesktop && mode === "list") {
-        router.push(`${BASE_PATH}/${encodeURIComponent(id)}${construireQs(niveauRef.current, queryRef.current)}`);
-        return;
-      }
-      setSelectedId(id);
-      setDetailError(null);
-      setLoadingDetail(true);
-      if (typeof window !== "undefined") {
-        window.history.replaceState(
-          null,
-          "",
-          `${BASE_PATH}/${encodeURIComponent(id)}${construireQs(niveauRef.current, queryRef.current)}`,
-        );
-      }
-      const res = await api.encadrement(id);
-      setLoadingDetail(false);
-      if (res.ok) {
-        setDetail(res.data);
-      } else {
-        setDetail(null);
-        setDetailError(res.status === 404 ? "Cet encadré n'existe plus." : res.message);
-      }
+  // Tous les écrans : la liste ouvre la page de détail de l'encadré.
+  const ouvrir = useCallback(
+    (id: string) => {
+      router.push(`${BASE_PATH}/${encodeURIComponent(id)}${construireQs(niveau, query)}`);
     },
-    [isDesktop, mode, router],
+    [niveau, query, router],
   );
 
-  // Sur grand écran, le premier encadré est sélectionné par défaut (URL synchronisée).
-  useEffect(() => {
-    if (!isDesktop) return;
-    if (mode !== "list") return;
-    if (typeof window === "undefined") return;
-    if (selectedId) {
-      if (window.location.pathname === BASE_PATH) {
-        window.history.replaceState(
-          null,
-          "",
-          `${BASE_PATH}/${encodeURIComponent(selectedId)}${construireQs(niveauRef.current, queryRef.current)}`,
-        );
-      }
-      return;
-    }
-    if (items.length > 0 && !loadingList) {
-      void choisir(items[0].id);
-    }
-  }, [isDesktop, mode, selectedId, items, loadingList, choisir]);
-
   const qsCourant = construireQs(niveau, query);
+
+  function toggleSearch() {
+    if (searchOpen) {
+      setSearchOpen(false);
+      setQInput("");
+    } else {
+      setSearchOpen(true);
+    }
+  }
 
   return (
     <section className={`page ${styles.root}`}>
       <OfflineBanner />
       <div className={`${styles.s1Layout} ${mode === "detail" ? styles.s1LayoutDetail : ""}`}>
-        {/* ---- Colonne liste (maître) ---- */}
+        {/* ---- Écran liste (maître) ---- */}
         <div className={styles.s1ListPane}>
           <div className={styles.s1Header}>
             <div className={styles.s1TitleRow}>
@@ -234,9 +174,9 @@ export function EncadresView({
               </p>
             </div>
             <div className={styles.s1Controls}>
-              <div className={styles.searchWrap}>
+              <div className={`${styles.searchWrap} ${styles.searchWrapDesktop}`}>
                 <span className={styles.searchIcon}>
-                  <IconSearch size={18} />
+                  <IconSearch size={16} />
                 </span>
                 <input
                   type="search"
@@ -263,10 +203,49 @@ export function EncadresView({
                   ))}
                 </select>
                 <span className={styles.selectChevron} aria-hidden="true">
-                  <IconChevronDown size={16} />
+                  <IconChevronDown size={14} />
                 </span>
               </div>
+              <button
+                type="button"
+                className={`${styles.searchToggle} ${searchOpen ? styles.searchToggleActive : ""}`}
+                onClick={toggleSearch}
+                aria-label={searchOpen ? "Fermer la recherche" : "Rechercher un encadré"}
+                aria-expanded={searchOpen}
+              >
+                <IconSearch size={18} />
+              </button>
             </div>
+            {searchOpen && (
+              <div className={styles.mobileSearchRow}>
+                <div className={styles.searchWrap}>
+                  <span className={styles.searchIcon}>
+                    <IconSearch size={16} />
+                  </span>
+                  <input
+                    type="search"
+                    className={styles.searchInput}
+                    value={qInput}
+                    onChange={(event) => setQInput(event.target.value)}
+                    placeholder="Rechercher…"
+                    aria-label="Rechercher par nom ou matricule"
+                    autoComplete="off"
+                    autoFocus
+                  />
+                </div>
+                <button
+                  type="button"
+                  className={styles.searchCloseBtn}
+                  onClick={() => {
+                    setSearchOpen(false);
+                    setQInput("");
+                  }}
+                  aria-label="Fermer la recherche"
+                >
+                  ×
+                </button>
+              </div>
+            )}
           </div>
 
           <div className={styles.s1ListBody}>
@@ -299,7 +278,7 @@ export function EncadresView({
             ) : (
               <>
                 <TableScroller
-                  cols={["26%", "24%", "25%", "25%"]}
+                  cols={["24%", "26%", "26%", "24%"]}
                   className={styles.s1Table}
                   ariaLabel="Liste des encadrés"
                   tableClassName="notes-table"
@@ -313,36 +292,32 @@ export function EncadresView({
                     </tr>
                   }
                 >
-                  {items.map((item) => {
-                    const actif = selectedId === item.id;
-                    return (
-                      <tr
-                        key={item.id}
-                        className={`${styles.s1Row} ${actif ? styles.s1RowActive : ""}`}
-                        onClick={() => void choisir(item.id)}
-                      >
-                        <td className={styles.s1CellMatricule}>{item.encadre.matricule}</td>
-                        <td className={styles.s1CellNom}>
-                          <button
-                            type="button"
-                            className={styles.s1RowBtn}
-                            aria-current={actif ? "true" : undefined}
-                            aria-label={`${item.encadre.prenom} ${item.encadre.nom}${
-                              item.non_lus > 0 ? `, ${libelleNonLus(item.non_lus)}` : ""
-                            }`}
-                            title={`${item.encadre.prenom} ${item.encadre.nom}`}
-                          >
-                            <span className={styles.s1RowName}>{item.encadre.nom}</span>
-                            {item.non_lus > 0 && <span className={styles.s1UnreadDot} aria-hidden="true" />}
-                          </button>
-                        </td>
-                        <td className={styles.s1CellPrenom}>{item.encadre.prenom}</td>
-                        <td className={styles.s1CellNiveau}>
-                          <LevelTag>{levelTag(item.niveau, item.annee)}</LevelTag>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                  {items.map((item) => (
+                    <tr key={item.id} className={styles.s1Row} onClick={() => ouvrir(item.id)}>
+                      <td className={styles.s1CellMatricule}>{item.encadre.matricule}</td>
+                      <td className={styles.s1CellNom}>
+                        <button
+                          type="button"
+                          className={styles.s1RowBtn}
+                          aria-label={`${item.encadre.prenom} ${item.encadre.nom}${
+                            item.non_lus > 0 ? `, ${libelleNonLus(item.non_lus)}` : ""
+                          }`}
+                          title={`${item.encadre.prenom} ${item.encadre.nom}`}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            ouvrir(item.id);
+                          }}
+                        >
+                          <span className={styles.s1RowName}>{item.encadre.nom}</span>
+                          {item.non_lus > 0 && <span className={styles.s1UnreadDot} aria-hidden="true" />}
+                        </button>
+                      </td>
+                      <td className={styles.s1CellPrenom}>{item.encadre.prenom}</td>
+                      <td className={styles.s1CellNiveau}>
+                        {niveauAnneeCourt(item.niveau, item.annee)}
+                      </td>
+                    </tr>
+                  ))}
                 </TableScroller>
                 {hasMore && (
                   <div className={styles.s1LoadMore}>
@@ -361,54 +336,16 @@ export function EncadresView({
           </div>
         </div>
 
-        {/* ---- Panneau détail (espace d'encadrement) ---- */}
+        {/* ---- Écran détail (espace d'encadrement) ---- */}
         <div className={styles.s1DetailPane}>
-          <div className={styles.s1DetailHeader}>
-            {detail && (
-              <>
-                <h2 className={styles.s1DetailHeaderTitle}>
-                  {detail.encadre.prenom} {detail.encadre.nom}
-                </h2>
-                <p className={styles.s1DetailHeaderMeta}>
-                  {detail.encadre.matricule} · {niveauAnneeCourt(detail.niveau, detail.annee)}
-                </p>
-              </>
-            )}
-          </div>
-
-          {loadingDetail && !detail ? (
-            <div className={styles.s1DetailScroll}>
-              <div style={{ padding: 24 }}>
-                <SkeletonLines count={6} height={16} />
-              </div>
-            </div>
-          ) : detailError ? (
-            <div className={styles.s1DetailEmpty}>
-              <ErrorState
-                message={detailError}
-                onRetry={selectedId ? () => void choisir(selectedId) : undefined}
-                action={
-                  mode === "detail" ? (
-                    <Link href={`${BASE_PATH}${qsCourant}`} className={styles.btnSecondary}>
-                      ‹ Mes encadrés
-                    </Link>
-                  ) : undefined
-                }
-              />
-            </div>
-          ) : detail ? (
+          {mode === "detail" && initialSelected ? (
             <EspaceEncadrement
-              detail={detail}
-              showBack={mode === "detail"}
+              detail={initialSelected}
               backHref={`${BASE_PATH}${qsCourant}`}
               onToast={setToast}
             />
           ) : (
-            <div className={styles.s1DetailEmpty}>
-              {mode === "detail"
-                ? "Sélectionnez un encadré."
-                : "Sélectionnez un encadré pour afficher son espace d'encadrement."}
-            </div>
+            <div className={styles.s1DetailEmpty}>Sélectionnez un encadré.</div>
           )}
         </div>
       </div>
@@ -422,53 +359,39 @@ export function EncadresView({
 
 function EspaceEncadrement({
   detail,
-  showBack,
   backHref,
   onToast,
 }: {
   detail: EncadrementDetailView;
-  showBack: boolean;
   backHref: string;
   onToast: (message: string) => void;
 }) {
   const router = useRouter();
-  const [ouverture, setOuverture] = useState(false);
-  const [convError, setConvError] = useState<string | null>(null);
-
   const nomComplet = `${detail.encadre.prenom} ${detail.encadre.nom}`;
 
-  const ouvrirConversation = async () => {
-    if (detail.conversation_id) {
-      router.push(`/enseignant/messages/${encodeURIComponent(detail.conversation_id)}`);
-      return;
-    }
-    setOuverture(true);
-    setConvError(null);
-    const res = await api.creerConversation({ type: "encadre", interlocuteur_id: detail.encadre.id });
-    setOuverture(false);
-    if (res.ok) {
-      router.push(`/enseignant/messages/${encodeURIComponent(res.data.id)}`);
-    } else {
-      setConvError(res.message);
-      onToast(res.message);
-    }
+  const ouvrirConversation = () => {
+    router.push(`/enseignant/messages?encadrement=${encodeURIComponent(detail.id)}`);
   };
 
   return (
     <div className={styles.s2Panel}>
-      {showBack && (
-        <header className={styles.s2Header}>
-          <Link href={backHref} className={styles.s2BackBtn} aria-label="Retour à Mes encadrés">
-            <IconBack size={22} />
-          </Link>
-          <div className={styles.s2HeaderMain}>
-            <h1 className={styles.s2Name}>{nomComplet}</h1>
-            <p className={styles.s2Subtitle}>
-              {detail.encadre.matricule} · {niveauAnneeCourt(detail.niveau, detail.annee)}
-            </p>
-          </div>
-        </header>
-      )}
+      <header className={styles.s2Header}>
+        <Link href={backHref} className={styles.s2BackBtn} aria-label="Retour à Mes encadrés">
+          <IconBack size={22} />
+        </Link>
+        <div className={styles.s2HeaderMain}>
+          <h1 className={styles.s2Name}>{nomComplet}</h1>
+          <p className={styles.s2Subtitle}>
+            {detail.encadre.matricule} · {niveauAnneeCourt(detail.niveau, detail.annee)}
+          </p>
+        </div>
+        <Link
+          href={`/enseignant/encadres/${encodeURIComponent(detail.id)}/reunions/nouvelle`}
+          className={styles.s2HeaderAction}
+        >
+          Planifier une réunion
+        </Link>
+      </header>
 
       <div className={styles.s2Scroll}>
         <div className={styles.s2Grid}>
@@ -477,9 +400,21 @@ function EspaceEncadrement({
               <div className={styles.keyValueRow}>
                 <dt className={styles.keyValueLabel}>Niveau</dt>
                 <dd className={styles.keyValueValue}>
-                  <LevelTag>{levelTag(detail.niveau, detail.annee)}</LevelTag>
+                  {niveauAnneeCourt(detail.niveau, detail.annee)}
                 </dd>
               </div>
+              {detail.faculte && (
+                <div className={styles.keyValueRow}>
+                  <dt className={styles.keyValueLabel}>Faculté</dt>
+                  <dd className={styles.keyValueValue}>{detail.faculte}</dd>
+                </div>
+              )}
+              {detail.departement && (
+                <div className={styles.keyValueRow}>
+                  <dt className={styles.keyValueLabel}>Département</dt>
+                  <dd className={styles.keyValueValue}>{detail.departement}</dd>
+                </div>
+              )}
               <div className={styles.keyValueRow}>
                 <dt className={styles.keyValueLabel}>{detail.libelle_sujet}</dt>
                 <dd className={styles.keyValueValue}>{detail.sujet}</dd>
@@ -530,12 +465,6 @@ function EspaceEncadrement({
                 </dd>
               </div>
             </dl>
-
-            <div style={{ marginTop: 14 }}>
-              <InfoBanner>
-                Messages et documents : accessibles uniquement à vous, aux co-encadrants et à l&apos;encadré.
-              </InfoBanner>
-            </div>
           </div>
 
           <section aria-labelledby={`jalons-${detail.id}`}>
@@ -558,33 +487,17 @@ function EspaceEncadrement({
             )}
           </section>
         </div>
-        {convError && (
-          <p role="alert" className={styles.errorText} style={{ marginTop: 12 }}>
-            {convError}
-          </p>
-        )}
       </div>
 
       <div className={styles.actionBar}>
-        <Link
-          href={`/enseignant/encadres/${encodeURIComponent(detail.id)}/reunions/nouvelle`}
-          className={styles.btnPrimary}
-        >
-          Planifier une réunion
-        </Link>
         <Link
           href={`/enseignant/encadres/${encodeURIComponent(detail.id)}/documents`}
           className={styles.btnSecondary}
         >
           Documents
         </Link>
-        <button
-          type="button"
-          className={styles.btnSecondary}
-          disabled={ouverture}
-          onClick={() => void ouvrirConversation()}
-        >
-          {ouverture ? "Ouverture…" : "Conversation"}
+        <button type="button" className={styles.btnSecondary} onClick={ouvrirConversation}>
+          Messages
         </button>
       </div>
     </div>

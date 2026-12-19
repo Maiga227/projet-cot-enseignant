@@ -184,6 +184,8 @@ export type JalonView = {
 export type EncadrementDetailView = {
   id: string;
   encadre: EncadreIdentite;
+  faculte: string | null;
+  departement: string | null;
   niveau: string;
   annee: string;
   libelle_sujet: string;

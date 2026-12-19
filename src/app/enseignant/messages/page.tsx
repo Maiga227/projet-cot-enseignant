@@ -1,39 +1,59 @@
 import { requireTeacher } from "@/lib/teacher-session";
-import { listConversations } from "@/features/encadrement/server/messaging-service";
-import { ListeConversations } from "@/features/encadrement/components/messagerie-shared";
-import { normaliserFiltreMessagerie } from "@/features/encadrement/domain/messagerie";
-import { OfflineBanner } from "@/features/encadrement/components/ui";
-import styles from "@/app/enseignant/encadrement/encadrement.module.css";
+import { listThreads, getDossiers } from "@/features/encadrement/server/mail-service";
+import { normaliserDossier, normaliserLibelle, normaliserFiltre } from "@/features/encadrement/domain/mail";
+import { MailWorkspace } from "@/features/encadrement/components/mail-workspace";
 import { TeacherAppShell } from "../teacher-app-shell";
 
 export const dynamic = "force-dynamic";
 
+function premier(v: string | string[] | undefined): string {
+  return Array.isArray(v) ? v[0] ?? "" : v ?? "";
+}
+
 export default async function TeacherMessagesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ filtre?: string | string[]; q?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const teacher = await requireTeacher();
   const sp = await searchParams;
-  const filtre = normaliserFiltreMessagerie(Array.isArray(sp.filtre) ? sp.filtre[0] : sp.filtre);
-  const q = (Array.isArray(sp.q) ? sp.q[0] ?? "" : sp.q ?? "").trim().slice(0, 80);
+  const dossier = normaliserDossier(premier(sp.dossier));
+  const libelle = normaliserLibelle(premier(sp.libelle));
+  const filtre = normaliserFiltre(premier(sp.filtre));
+  const q = premier(sp.q).trim().slice(0, 80);
+  const encadrement = premier(sp.encadrement).trim() || null;
 
-  const list = await listConversations(
-    { role: "enseignant", id: teacher.id },
-    { filtre: filtre === "tous" ? null : filtre, q: q || null },
-  );
+  const acteur = { role: "enseignant" as const, id: teacher.id };
+  const list = await listThreads(acteur, {
+    dossier: dossier ?? undefined,
+    libelle: libelle ?? undefined,
+    filtre: filtre ?? undefined,
+    q: q || undefined,
+    encadrement: encadrement ?? undefined,
+  });
+  const counters = await getDossiers(acteur);
+
+  const selection = {
+    dossier: dossier ?? (libelle ? null : "reception"),
+    libelle,
+    filtre,
+    q,
+    encadrement,
+  };
+
+  const titre = `${teacher.firstName} ${teacher.lastName}`;
 
   return (
-    <TeacherAppShell teacher={teacher} shellClassName="support-shell">
-      <section className={`page ${styles.root} ${styles.messagerieRoot}`}>
-        <OfflineBanner />
-        <div className={styles.listPane}>
-          <ListeConversations initial={list} initialFiltre={filtre} initialQ={q} activeId={null} />
-        </div>
-        <div className={styles.chatPane}>
-          <div className={styles.chatPlaceholder}>Sélectionnez une conversation</div>
-        </div>
-      </section>
+    <TeacherAppShell teacher={teacher} shellClassName="conversation-shell">
+      <MailWorkspace
+        initialList={list}
+        initialCounters={counters}
+        selection={selection}
+        activeId={null}
+        initialThread={null}
+        pageMode="liste"
+        teacherName={titre}
+      />
     </TeacherAppShell>
   );
 }

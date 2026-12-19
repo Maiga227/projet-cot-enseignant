@@ -150,6 +150,14 @@ export function formatJalonDate(echeance: string | null, libelle?: string | null
   return formatJourMois(jourDeDate(d));
 }
 
+/** Date et heure complètes : « 19 déc. 2026 · 09:12 ». */
+export function formatDateHeureComplete(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const p = partsNiamey(d);
+  return `${p.day} ${MOIS_COURTS[p.month - 1] ?? ""} ${p.year} · ${pad2(p.hour)}:${pad2(p.minute)}`;
+}
+
 /** Heure courte d'un message : « 09:12 ». */
 export function formatHeureMessage(iso: string): string {
   const d = new Date(iso);
