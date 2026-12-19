@@ -8,21 +8,29 @@ import { BrandLogo } from "@/components/brand-logo";
 import { useBrand } from "@/components/brand-provider";
 import { IconeDeconnexion } from "@/features/tiroir/icones";
 import { logoutTeacherAction } from "./actions";
+import { badgeUnread } from "@/features/encadrement/domain/types";
+import { useTeacherMsgUnread } from "./teacher-unread";
 
 const links = [
   { href: "/enseignant", label: "Tableau de bord" },
   { href: "/enseignant/profil", label: "Mon profil" },
   { href: "/enseignant/enseignements", label: "Mes enseignements" },
+  { href: "/enseignant/emploi-du-temps", label: "Emploi du temps" },
   { href: "/enseignant/notes", label: "Notes et évaluations" },
   { href: "/enseignant/support-de-cours", label: "Support de cours" },
+  { href: "/enseignant/encadres", label: "Mes encadrés" },
+  { href: "/enseignant/messages", label: "Messagerie" },
 ];
 
 type Props = {
   /** Rattachement lu cote serveur (faculte • niveau • parcours). Null : rien sous « Espace enseignant ». */
   affiliationLabel?: string | null;
+  /** Messages non lus (badge de l'entrée Messagerie). */
+  msgUnread?: number;
 };
 
-export function TeacherMobileMenu({ affiliationLabel = null }: Props) {
+export function TeacherMobileMenu({ affiliationLabel = null, msgUnread = 0 }: Props) {
+  const nonLus = useTeacherMsgUnread(msgUnread);
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const brand = useBrand();
@@ -176,18 +184,35 @@ export function TeacherMobileMenu({ affiliationLabel = null }: Props) {
 
               <nav aria-label="Navigation enseignant" className="relative z-10 flex min-h-0 flex-1 flex-col px-3 py-4">
                 <ul className="flex w-full flex-col gap-1">
-                  {links.map((link) => (
-                    <li key={link.href}>
-                      <Link
-                        href={link.href}
-                        onClick={() => setOpen(false)}
-                        aria-current={pathname === link.href ? "page" : undefined}
-                        className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-white hover:bg-white/10"
-                      >
-                        {link.label}
-                      </Link>
-                    </li>
-                  ))}
+                  {links.map((link) => {
+                    const estMessagerie = link.href === "/enseignant/messages";
+                    return (
+                      <li key={link.href}>
+                        <Link
+                          href={link.href}
+                          onClick={() => setOpen(false)}
+                          aria-current={pathname === link.href || pathname.startsWith(`${link.href}/`) ? "page" : undefined}
+                          aria-label={
+                            estMessagerie && nonLus > 0
+                              ? `Messagerie, ${nonLus} message${nonLus > 1 ? "s" : ""} non lu${nonLus > 1 ? "s" : ""}`
+                              : undefined
+                          }
+                          className={`flex min-h-11 items-center rounded-lg px-3 text-sm text-white hover:bg-white/10 ${pathname === link.href || pathname.startsWith(`${link.href}/`) ? "bg-white/15 font-semibold" : "font-medium"}`}
+                        >
+                          <span className="min-w-0 flex-1 truncate">{link.label}</span>
+                          {estMessagerie && nonLus > 0 && (
+                            <span
+                              aria-hidden="true"
+                              className="ml-2 inline-flex min-w-[22px] shrink-0 items-center justify-center rounded-full px-1.5 text-[11px] font-bold leading-[18px]"
+                              style={{ backgroundColor: "#ffffff", color: "var(--brand)" }}
+                            >
+                              {badgeUnread(nonLus)}
+                            </span>
+                          )}
+                        </Link>
+                      </li>
+                    );
+                  })}
                 </ul>
               </nav>
 

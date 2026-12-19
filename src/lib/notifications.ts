@@ -23,6 +23,9 @@ export type NotificationType =
   | "ANNONCE_URGENTE"
   | "EMPLOI_DU_TEMPS"
   | "CHOIX_FILIERE"
+  | "MESSAGE"
+  | "REUNION"
+  | "ENCADREMENT"
   | "GENERAL";
 
 export type NotificationView = {
@@ -47,6 +50,9 @@ const TYPES: NotificationType[] = [
   "ANNONCE_URGENTE",
   "EMPLOI_DU_TEMPS",
   "CHOIX_FILIERE",
+  "MESSAGE",
+  "REUNION",
+  "ENCADREMENT",
   "GENERAL",
 ];
 
@@ -120,6 +126,10 @@ export function hrefFor(n: {
     }
     case "CHOIX_FILIERE":
       return "/choix-filiere";
+    case "MESSAGE":
+    case "REUNION":
+    case "ENCADREMENT":
+      return null;
     default:
       return null;
   }

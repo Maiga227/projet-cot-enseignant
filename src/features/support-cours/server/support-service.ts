@@ -81,12 +81,22 @@ async function getModalities(client: DbClient, teacherId: string, courseId: stri
     },
     select: { modality: true, permissionCodes: true },
   });
-  return [
+  const modalites = [
     ...new Set(
       rows
         .filter((row) => hasPermission(row.permissionCodes, "ASSIGNMENT_READ"))
         .map((row) => row.modality.trim().toUpperCase())
         .filter(Boolean),
+    ),
+  ];
+  if (modalites.length > 0) return modalites;
+  // Les séances de l'emploi du temps donnent aussi accès au support de cours.
+  const slots = await client.scheduleSlot.findMany({ where: { teacherId, courseId }, select: { kind: true } });
+  return [
+    ...new Set(
+      slots
+        .map((slot) => slot.kind.trim().toUpperCase())
+        .filter((kind) => kind === "CM" || kind === "TD" || kind === "TP"),
     ),
   ];
 }
@@ -117,6 +127,18 @@ export async function getTeacherSupportCourses(teacherId: string): Promise<Suppo
     const entree = parMatiere.get(row.courseId) ?? { course: row.course, modalities: [] };
     entree.modalities.push(row.modality);
     parMatiere.set(row.courseId, entree);
+  }
+  // Les séances de l'emploi du temps enseignant ouvrent aussi le support de cours.
+  const scheduleSlots = await db.scheduleSlot.findMany({
+    where: { teacherId },
+    select: { kind: true, course: { select: { id: true, code: true, title: true } } },
+  });
+  for (const slot of scheduleSlots) {
+    const kind = slot.kind.trim().toUpperCase();
+    if (kind !== "CM" && kind !== "TD" && kind !== "TP") continue;
+    const entree = parMatiere.get(slot.course.id) ?? { course: slot.course, modalities: [] };
+    entree.modalities.push(kind);
+    parMatiere.set(slot.course.id, entree);
   }
 
   return [...parMatiere.values()]

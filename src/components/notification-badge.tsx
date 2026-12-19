@@ -9,6 +9,8 @@ import { useEffect, useRef, useState } from "react";
  *   pour synchroniser les onglets), repli par interrogation toutes les 60 s.
  * - La pastille est décorative (aria-hidden) : le lien porte le libellé complet,
  *   tenu à jour par le layout via `data-unread` sur le lien cloche.
+ * - Paramétrable pour réutiliser exactement le même composant côté enseignant
+ *   (autre point d'accès, autre canal de synchronisation).
  */
 
 const CHANNEL = "schoolapp-notifications";
@@ -18,15 +20,29 @@ function labelFor(unread: number): string {
   return unread >= 10 ? "9+" : String(unread);
 }
 
-export function NotificationBadge({ initialUnread }: { initialUnread: number }) {
+export function NotificationBadge({
+  initialUnread,
+  endpoint = "/api/notifications/unread",
+  channel: channelName = CHANNEL,
+  eventName = "schoolapp:notif-unread",
+  linkSelector = "[data-bell-link]",
+  refreshEventName,
+}: {
+  initialUnread: number;
+  endpoint?: string;
+  channel?: string;
+  eventName?: string;
+  linkSelector?: string;
+  /** Événement qui demande un rafraîchissement immédiat (ex. compteur SSE). */
+  refreshEventName?: string;
+}) {
   const [unread, setUnread] = useState(initialUnread);
   const channelRef = useRef<BroadcastChannel | null>(null);
 
-  // Écoute : autre onglet, lecture dans cet onglet, repli 60 s.
   useEffect(() => {
     const apply = (value: number) => {
       setUnread(Math.max(0, value));
-      const link = document.querySelector<HTMLAnchorElement>("[data-bell-link]");
+      const link = document.querySelector<HTMLAnchorElement>(linkSelector);
       if (link) {
         link.setAttribute(
           "aria-label",
@@ -39,7 +55,7 @@ export function NotificationBadge({ initialUnread }: { initialUnread: number }) 
 
     let channel: BroadcastChannel | null = null;
     try {
-      channel = new BroadcastChannel(CHANNEL);
+      channel = new BroadcastChannel(channelName);
       channelRef.current = channel;
       channel.onmessage = (e: MessageEvent) => {
         if (typeof e.data === "number") apply(e.data);
@@ -55,11 +71,11 @@ export function NotificationBadge({ initialUnread }: { initialUnread: number }) 
         channel?.postMessage(detail);
       }
     };
-    window.addEventListener("schoolapp:notif-unread", onLocal);
+    window.addEventListener(eventName, onLocal);
 
     const poll = async () => {
       try {
-        const res = await fetch("/api/notifications/unread", { cache: "no-store" });
+        const res = await fetch(endpoint, { cache: "no-store" });
         if (!res.ok) return;
         const data = (await res.json()) as { unread?: number };
         if (typeof data.unread === "number") apply(data.unread);
@@ -68,9 +84,14 @@ export function NotificationBadge({ initialUnread }: { initialUnread: number }) 
       }
     };
     const timer = setInterval(poll, POLL_MS);
+    const onRefresh = () => void poll();
+    if (refreshEventName) {
+      window.addEventListener(refreshEventName, onRefresh);
+    }
 
     return () => {
-      window.removeEventListener("schoolapp:notif-unread", onLocal);
+      window.removeEventListener(eventName, onLocal);
+      if (refreshEventName) window.removeEventListener(refreshEventName, onRefresh);
       clearInterval(timer);
       channel?.close();
     };
@@ -112,4 +133,9 @@ export function NotificationBadge({ initialUnread }: { initialUnread: number }) 
 /** Émet le nouveau compteur (lecture immédiate + sync entre onglets). */
 export function announceUnread(unread: number) {
   window.dispatchEvent(new CustomEvent("schoolapp:notif-unread", { detail: unread }));
+}
+
+/** Émet le compteur côté enseignant (les autres composants et onglets suivent). */
+export function announceTeacherUnread(unread: number) {
+  window.dispatchEvent(new CustomEvent("schoolapp:teacher-notif-unread", { detail: unread }));
 }

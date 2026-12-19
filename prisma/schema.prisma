@@ -38,6 +38,8 @@ model Student {
   convocations     Convocation[]
   sanctions        Sanction[]
   announcementReads AnnouncementRead[]
+  sessionAttendances SessionAttendance[]
+  encadrements     Encadrement[]
 }
 
 model Course {
@@ -111,7 +113,66 @@ model ScheduleSlot {
   oldStart  String?
   oldEnd    String?
   oldKind   String?
+  /** Identifiant de l'élément « creneau » de la grille horaire (jamais une heure). */
+  creneauId String?
+  /** Origine d'un changement ou d'une annulation : ADMINISTRATION | ENSEIGNANT. */
+  changeOrigin String?
+  /** Information de rattrapage (« Séance à rattraper », « Rattrapage prévu le … »). */
+  makeupInfo String?
+  /** Enseignant propriétaire de la séance (espace enseignant). Null : séance étudiante seule. */
+  teacherId String?
+  /** Libelle public affiche (« Tous les etudiants », « Groupe A »...). Null : groupe de la seance. */
+  publicLabel String?
+  /** Validation par l'enseignant que le cours a ete effectue. */
+  conductedAt DateTime?
+  conductedById String?
   course    Course  @relation(fields: [courseId], references: [id])
+  teacherAccount Teacher? @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  attendances SessionAttendance[]
+  changeRequests ScheduleChangeRequest[]
+
+  @@index([teacherId, year, week])
+}
+
+/// Appel d'une seance par l'enseignant : un enregistrement par etudiant.
+model SessionAttendance {
+  id           String   @id @default(cuid())
+  slotId       String
+  studentId    String
+  /** PRESENT | ABSENT. */
+  status       String
+  recordedById String
+  recordedAt   DateTime @default(now())
+  slot         ScheduleSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  student      Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([slotId, studentId])
+  @@index([studentId])
+}
+
+/// Demande de changement ou d'absence envoyee a l'administration.
+model ScheduleChangeRequest {
+  id        String   @id @default(cuid())
+  reference String   @unique
+  slotId    String
+  teacherId String
+  /** REPORT | ANNULATION | SALLE | HORAIRE | REMPLACEMENT. */
+  type      String
+  motif     String
+  /** EN_ATTENTE | VALIDEE | REFUSEE. */
+  status    String   @default("EN_ATTENTE")
+  /** Proposition de l'enseignant : nouvelle salle, nouveau créneau, rattrapage. */
+  proposedRoom  String?
+  proposedDay   Int?
+  proposedStart String?
+  proposedEnd   String?
+  makeupInfo    String?
+  validatedAt   DateTime?
+  createdAt DateTime @default(now())
+  slot      ScheduleSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  teacher   Teacher      @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@index([teacherId, createdAt])
 }
 
 model DocumentRequest {
@@ -365,6 +426,26 @@ model CompteurAbsence {
 
 
 
+/// Grille horaire centralisée : liste ordonnée de créneaux et de pauses,
+/// résolue par portée (période > département > faculté > établissement)
+/// et par période de validité. Jamais écrite en dur dans l'interface.
+model HoraireGrille {
+  id            String   @id @default(cuid())
+  version       String
+  fuseau        String   @default("Africa/Niamey")
+  etablissement String?
+  faculte       String?
+  departement   String?
+  periode       String?
+  valideDu      String
+  valideAu      String
+  jours         String   @default("[1,2,3,4,5,6]")
+  elements      String
+  createdAt     DateTime @default(now())
+
+  @@index([etablissement, faculte, departement, periode, valideDu, valideAu])
+}
+
 // ---------------------------------------------------------------------------
 // Espace enseignant — comptes et sessions de test.
 // En production, l'identité et l'authentification seront fournies par la
@@ -382,11 +463,23 @@ model Teacher {
   gradeCode      String?
   accountStatus  String           @default("ACTIF")
   profileDonnees String           @default("UNIVERSITE_LMD")
+  etablissement  String?
+  faculte        String?
+  departement    String?
+  periode        String?
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
   sessions       TeacherSession[]
   assignments    TeachingAssignment[]
   supportItems   SupportItem[]
+  scheduleSlots  ScheduleSlot[]
+  changeRequests ScheduleChangeRequest[]
+  /// Compteur dénormalisé des notifications de l'espace enseignant.
+  unreadNotifs   Int              @default(0)
+  encadrements   Encadrement[]
+  reunions       ReunionEncadrement[]
+  conversations  Conversation[]
+  notifications  TeacherNotification[]
 
   @@index([profileDonnees, accountStatus])
 }
@@ -403,6 +496,212 @@ model TeacherSession {
   @@index([teacherId, expiresAt])
 }
 
+
+// ---------------------------------------------------------------------------
+// Espace d'encadrement & messagerie (compte enseignant).
+// L'affectation des encadrés est faite par l'administration : aucune route
+// d'écriture d'encadrement n'est exposée à l'enseignant.
+// ---------------------------------------------------------------------------
+
+model Encadrement {
+  id           String   @id @default(cuid())
+  teacherId    String
+  studentId    String
+  /// licence | master | doctorat
+  niveau       String
+  /// L3, M2, D2…
+  annee        String
+  sujet        String
+  /// en_cours | rapport_a_relire | sujet_a_valider | soutenance_prevue | …
+  statut       String   @default("en_cours")
+  /// JSON [{ id, nom }] des co-encadrants déclarés.
+  coEncadrants String   @default("[]")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  teacher      Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  student      Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  reunions     ReunionEncadrement[]
+  jalons       EncadrementJalon[]
+  conversation Conversation?
+  dossiers     EncadrementDossier[]
+
+  @@unique([teacherId, studentId])
+  @@index([teacherId, niveau])
+  @@index([studentId])
+}
+
+model EncadrementJalon {
+  id            String   @id @default(cuid())
+  encadrementId String
+  intitule      String
+  /// Date précise (ISO) ou null si seule la période (« Mars ») est connue.
+  echeance      DateTime?
+  /// Libellé de période fourni par le central (« Mars », « 15 janv. »).
+  libelleDate   String?
+  ordre         Int      @default(0)
+  fait          Boolean  @default(false)
+  encadrement   Encadrement @relation(fields: [encadrementId], references: [id], onDelete: Cascade)
+
+  @@index([encadrementId, ordre])
+}
+
+model ReunionEncadrement {
+  id            String   @id @default(cuid())
+  encadrementId String
+  teacherId     String
+  /// Jour de la réunion « YYYY-MM-DD » (fuseau Africa/Niamey).
+  date          String
+  debut         String
+  fin           String
+  /// salle | visio
+  lieuType      String   @default("salle")
+  lieuLibelle   String
+  ordreDuJour   String   @default("")
+  /// proposee | confirmee | refusee | annulee
+  statut        String   @default("proposee")
+  motifAnnulation String?
+  idempotencyKey String?  @unique
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  encadrement   Encadrement @relation(fields: [encadrementId], references: [id], onDelete: Cascade)
+  teacher       Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@index([encadrementId, date])
+  @@index([teacherId, date])
+}
+
+model Conversation {
+  id               String   @id @default(cuid())
+  /// encadre | administration
+  type             String
+  teacherId        String
+  studentId        String?
+  encadrementId    String?  @unique
+  /// Libellé du service d'administration (« Administration · Département »).
+  adminLabel       String?
+  teacherLastReadAt DateTime?
+  studentLastReadAt DateTime?
+  lastMessageAt    DateTime @default(now())
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  teacher          Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  encadrement      Encadrement? @relation(fields: [encadrementId], references: [id], onDelete: SetNull)
+  messages         Message[]
+
+  @@index([teacherId, lastMessageAt])
+  @@index([studentId, lastMessageAt])
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  /// enseignant | encadre | administration
+  auteurRole     String
+  auteurId       String?
+  texte          String
+  /// JSON [{ id, nom, type, taille, version }]
+  piecesJointes  String   @default("[]")
+  /// envoye | distribue | lu
+  statut         String   @default("envoye")
+  idempotencyKey String?  @unique
+  creeLe         DateTime @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, creeLe])
+}
+
+model FichierMessage {
+  id           String   @id @default(cuid())
+  nom          String
+  type         String
+  taille       Int
+  version      String?
+  content      Bytes?
+  uploadedPar  String
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// Dossier de documents d'un encadré (Bibliographie, Chapitres, Données…).
+model EncadrementDossier {
+  id            String   @id @default(cuid())
+  encadrementId String
+  nom           String
+  createdById   String
+  createdAt     DateTime @default(now())
+  encadrement   Encadrement @relation(fields: [encadrementId], references: [id], onDelete: Cascade)
+  documents     EncadrementDocument[]
+
+  @@unique([encadrementId, nom])
+  @@index([encadrementId])
+}
+
+model EncadrementDocument {
+  id             String   @id @default(cuid())
+  dossierId       String
+  nom            String
+  type           String
+  /// a_relire | commente | valide
+  statut         String   @default("a_relire")
+  noteVersion    String?
+  currentVersion Int      @default(1)
+  createdById    String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  dossier        EncadrementDossier @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  versions       EncadrementDocumentVersion[]
+  commentaires   EncadrementDocumentCommentaire[]
+
+  @@index([dossierId, createdAt])
+}
+
+model EncadrementDocumentVersion {
+  id          String   @id @default(cuid())
+  documentId  String
+  numero      Int
+  nomFichier  String
+  type        String
+  taille      Int
+  noteVersion String?
+  content     Bytes?
+  deposePar   String
+  deposeParId String?
+  createdAt   DateTime @default(now())
+  document    EncadrementDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, numero])
+}
+
+model EncadrementDocumentCommentaire {
+  id          String   @id @default(cuid())
+  documentId  String
+  auteur      String
+  auteurRole  String
+  texte       String
+  createdAt   DateTime @default(now())
+  document    EncadrementDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, createdAt])
+}
+
+model TeacherNotification {
+  id        String    @id @default(cuid())
+  teacherId String
+  /// MESSAGE | REUNION | DOCUMENT | JALON | ENCADREMENT | GENERAL
+  type      String    @default("GENERAL")
+  title     String
+  body      String
+  link      String?
+  important Boolean   @default(false)
+  dedupeKey String?   @unique
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  teacher   Teacher   @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@index([teacherId, createdAt(sort: Desc)])
+  @@index([teacherId, readAt, createdAt(sort: Desc)])
+}
 
 // Affectations pédagogiques locales de démonstration. En production, le périmètre
 // officiel sera lu depuis la plateforme centrale via TeacherAdapter.

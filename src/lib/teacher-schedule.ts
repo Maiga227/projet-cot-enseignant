@@ -1,0 +1,235 @@
+/**
+ * Emploi du temps enseignant — calculs calendaires et libellés (sans accès
+ * base, utilisable côté client et côté serveur).
+ *
+ * Les données centrales fourniront la date réelle et les semaines ; en
+ * attendant, la démonstration est ancrée sur le semestre commencé le
+ * lundi 28 septembre 2026 (semaine 12 = semaine 51, 14–20 décembre 2026)
+ * et sur la journée de référence du jeudi 17 décembre 2026 (maquettes).
+ */
+
+/** Lundi de la semaine 1 (28 septembre 2026), à midi pour éviter les décalages. */
+export const EDT_SEMESTER_START = new Date(2026, 8, 28, 12, 0, 0);
+export const EDT_WEEKS_COUNT = 14;
+/** Semaine de démonstration ouverte par défaut (semaine 51 : 14–20 déc. 2026). */
+export const EDT_CURRENT_WEEK = 12;
+/** Journée de référence des maquettes (jeudi 17 décembre 2026). */
+export const EDT_TODAY = new Date(2026, 11, 17, 12, 0, 0);
+
+export const EDT_DAYS: ReadonlyArray<{ day: number; court: string; long: string }> = [
+  { day: 1, court: "Lun", long: "lundi" },
+  { day: 2, court: "Mar", long: "mardi" },
+  { day: 3, court: "Mer", long: "mercredi" },
+  { day: 4, court: "Jeu", long: "jeudi" },
+  { day: 5, court: "Ven", long: "vendredi" },
+  { day: 6, court: "Sam", long: "samedi" },
+];
+
+export const EDT_GRID_DAYS = EDT_DAYS;
+export const EDT_GRID_START_MINUTES = 8 * 60;
+export const EDT_GRID_END_MINUTES = 19 * 60;
+
+export type EdtSlotView = {
+  id: string;
+  week: number;
+  day: number;
+  start: string;
+  end: string;
+  kind: string;
+  room: string;
+  /** Libellé public affiché (« Tous les étudiants », « Groupe A »…). */
+  publicLabel: string;
+  group: string;
+  course: { code: string; title: string };
+  studentCount: number;
+  conducted: boolean;
+  cancelled: boolean;
+  modified: boolean;
+  oldRoom: string | null;
+  oldDay: number | null;
+  oldStart: string | null;
+  oldEnd: string | null;
+  changeOrigin: string | null;
+  makeupInfo: string | null;
+};
+
+/** Nature du changement affiché sur une séance. */
+export type EdtSlotChange = "none" | "cancelled" | "rescheduled" | "room" | "modified";
+
+export function slotChange(slot: {
+  cancelled: boolean;
+  modified: boolean;
+  oldRoom: string | null;
+  oldDay: number | null;
+  oldStart: string | null;
+  oldEnd: string | null;
+}): EdtSlotChange {
+  if (slot.cancelled) return "cancelled";
+  if (!slot.modified) return "none";
+  if (slot.oldDay !== null || (slot.oldStart && slot.oldEnd)) return "rescheduled";
+  if (slot.oldRoom) return "room";
+  return "modified";
+}
+
+/** Libellé lisible de l'origine d'un changement. */
+export function changeOriginLabel(origin: string | null | undefined): string | null {
+  if (origin === "ADMINISTRATION") return "Décision de l'administration";
+  if (origin === "ENSEIGNANT") return "À la demande de l'enseignant";
+  return null;
+}
+
+/** Nom court d'un jour (1 = lundi … 6 = samedi). */
+export function shortDayName(day: number): string {
+  return EDT_DAYS.find((item) => item.day === day)?.court ?? "";
+}
+
+function addDays(base: Date, days: number): Date {
+  const result = new Date(base);
+  result.setDate(result.getDate() + days);
+  return result;
+}
+
+/** Lundi de la semaine pédagogique (1 à 14). */
+export function mondayOfWeek(week: number): Date {
+  return addDays(EDT_SEMESTER_START, (week - 1) * 7);
+}
+
+/** Date (lundi = 1 … samedi = 6) d'une séance dans une semaine. */
+export function dateOfSlot(week: number, day: number): Date {
+  return addDays(mondayOfWeek(week), day - 1);
+}
+
+/** Numéro de semaine ISO 8601 d'une date (ex. 14 déc. 2026 → 51). */
+export function isoWeekNumber(date: Date): number {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+}
+
+function sameDay(a: Date, b: Date): boolean {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+function monthShort(date: Date): string {
+  return date.toLocaleDateString("fr-FR", { month: "short" });
+}
+
+/** Plage de la semaine : « 14 – 20 déc. » ou « 28 sept. – 4 oct. ». */
+export function weekRangeLabel(week: number): string {
+  const start = mondayOfWeek(week);
+  const end = addDays(start, 6);
+  if (start.getMonth() === end.getMonth()) {
+    return `${start.getDate()} – ${end.getDate()} ${monthShort(start)}`;
+  }
+  return `${start.getDate()} ${monthShort(start)} – ${end.getDate()} ${monthShort(end)}`;
+}
+
+/** Libellé complet du sélecteur : « Semaine 51 · 14 – 20 déc. ». */
+export function weekOptionLabel(week: number): string {
+  return `Semaine ${isoWeekNumber(mondayOfWeek(week))} · ${weekRangeLabel(week)}`;
+}
+
+/** Jour et date complets : « jeudi 17 décembre ». */
+export function longDayDate(date: Date): string {
+  return date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+}
+
+/** Jour et date avec capitale : « Jeudi 17 décembre ». */
+export function longDayDateCapitalized(date: Date): string {
+  const label = longDayDate(date);
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+/** Date courte : « jeu. 17 déc. ». */
+export function shortDayDate(date: Date): string {
+  return date.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+}
+
+/** Titre de section de la liste mobile : Aujourd'hui / Demain / date. */
+export function daySectionLabel(week: number, day: number, today: Date = EDT_TODAY): string {
+  const date = dateOfSlot(week, day);
+  if (sameDay(date, today)) return `Aujourd'hui · ${longDayDate(date)}`;
+  const tomorrow = addDays(today, 1);
+  if (sameDay(date, tomorrow)) return `Demain · ${longDayDate(date)}`;
+  return longDayDateCapitalized(date);
+}
+
+export function isSlotToday(week: number, day: number, today: Date = EDT_TODAY): boolean {
+  return sameDay(dateOfSlot(week, day), today);
+}
+
+/** Une séance est-elle strictement après aujourd'hui (délai de 24 h) ? */
+export function isSlotFuture(week: number, day: number, today: Date = EDT_TODAY): boolean {
+  const date = dateOfSlot(week, day);
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const t = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  return d.getTime() > t.getTime();
+}
+
+export function roleLabel(kind: string): string {
+  const k = kind.trim().toUpperCase();
+  if (k === "CM") return "Cours magistral";
+  if (k === "TD") return "Chargé de TD";
+  if (k === "TP") return "Chargé de TP";
+  return kind;
+}
+
+export function modaliteCourte(kind: string): string {
+  return kind.trim().toUpperCase();
+}
+
+export type SessionStatus = "À effectuer" | "Programmée" | "Effectuée" | "Non effectuée";
+
+export function sessionStatus(slot: { week: number; day: number; conducted: boolean }, today: Date = EDT_TODAY): SessionStatus {
+  if (slot.conducted) return "Effectuée";
+  const date = dateOfSlot(slot.week, slot.day);
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const t = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  if (d.getTime() > t.getTime()) return "Programmée";
+  if (d.getTime() === t.getTime()) return "À effectuer";
+  return "Non effectuée";
+}
+
+/** Public affiché : « Tous les étudiants · 8 » ou « Groupe A · 8 étudiants ». */
+export function audienceLabel(slot: { publicLabel: string; group: string; studentCount: number }): string {
+  const label = (slot.publicLabel || slot.group || "").trim();
+  const suffix = slot.studentCount > 1 ? "étudiants" : "étudiant";
+  if (/^tous/i.test(label)) return `${label} · ${slot.studentCount}`;
+  return `${label} · ${slot.studentCount} ${suffix}`;
+}
+
+/** Métadonnée sous le titre dans la liste : « 10:00 · Amphi A · Groupe A ». */
+export function slotMetaLine(slot: EdtSlotView): string {
+  const parts = [slot.end, slot.room];
+  const kind = slot.kind.trim().toUpperCase();
+  if (kind !== "CM") parts.push(slot.publicLabel || slot.group);
+  return parts.filter(Boolean).join(" · ");
+}
+
+/** Contexte du sous-titre de détail : aujourd'hui, ou le groupe public. */
+export function slotDetailContext(slot: EdtSlotView, today: Date = EDT_TODAY): string {
+  if (isSlotToday(slot.week, slot.day, today)) return "aujourd'hui";
+  return slot.publicLabel || slot.group;
+}
+
+export function timeRange(start: string, end: string): string {
+  return `${start} – ${end}`;
+}
+
+export function minutesOf(time: string): number {
+  const [h, m] = time.split(":").map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+export function gridPosition(slot: { start: string; end: string }) {
+  const total = EDT_GRID_END_MINUTES - EDT_GRID_START_MINUTES;
+  const start = Math.min(Math.max(minutesOf(slot.start), EDT_GRID_START_MINUTES), EDT_GRID_END_MINUTES);
+  const end = Math.min(Math.max(minutesOf(slot.end), EDT_GRID_START_MINUTES), EDT_GRID_END_MINUTES);
+  const top = ((start - EDT_GRID_START_MINUTES) / total) * 100;
+  const height = (Math.max(end - start, 45) / total) * 100;
+  return { top: `${top}%`, height: `${height}%` };
+}
+
+export const EDT_GRID_HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];

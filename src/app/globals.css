@@ -37,6 +37,21 @@
   --row-compact: 40px;
   /* Menu latéral permanent (ordinateur ≥ 1024 px). */
   --sidebar-w: 236px;
+  /* Tokens du module Encadrement & Messagerie (maquettes enseignant). */
+  --bleu-principal: #1b4a8a;
+  --bleu-pale: #dfe8f7;
+  --gris-fond: #edf0f5;
+  --gris-fond-chat: #f3f5f9;
+  --texte: #111827;
+  --texte-secondaire: #4b5563;
+  --bordure-champ: #8a93a6;
+  --bordure-fine: #dde1e8;
+  --blanc: #ffffff;
+  --rouge-absent: #b3261e;
+  --radius-card: 6px;
+  --radius-field: 12px;
+  --radius-chip: 999px;
+  --radius-tag: 6px;
   color-scheme: light;
 }
 
@@ -278,6 +293,13 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   overflow: hidden;
   overflow: clip;
   padding-bottom: var(--bottom-clear);
+}
+
+/* Conversation mobile plein écran : sans l'en-tête U-Connect (maquette S6). */
+@media (max-width: 699px) {
+  .conversation-shell .topbar {
+    display: none;
+  }
 }
 
 /* Coquille enseignant : pas de barre du bas, donc pas de reserve en bas ;

@@ -26,9 +26,24 @@ export async function seedUAM(db){
   }
   await db.grade.deleteMany({where:{course:{code:{startsWith:"MAT3"}}}}).catch(()=>{});
   // Cours de démo déjà présents : on les purge avant recréation (idempotent).
-  const codesDemo=["MAT3011","MAT3012","MAT3013","MAT3014","CHM3011","PHY3011","INF302","ANG301","STA3011","MAT1011","MAT1012","MAT2011","MAT2012"];
+  const codesDemo=["MAT3011","MAT3012","MAT3013","MAT3014","CHM3011","PHY3011","INF302","ANG301","STA3011","MAT1011","MAT1012","MAT2011","MAT2012","MAT-301-1","INF-303-1","PHY-302-1"];
+  // Espace encadrement & messagerie : purge explicite avant étudiants/enseignants.
+  await db.message.deleteMany();
+  await db.conversation.deleteMany();
+  await db.fichierMessage.deleteMany();
+  await db.encadrementDocumentCommentaire.deleteMany();
+  await db.encadrementDocumentVersion.deleteMany();
+  await db.encadrementDocument.deleteMany();
+  await db.encadrementDossier.deleteMany();
+  await db.reunionEncadrement.deleteMany();
+  await db.encadrementJalon.deleteMany();
+  await db.encadrement.deleteMany();
+  await db.teacherNotification.deleteMany();
   await db.supportItem.deleteMany(); // support de cours de démonstration (même arborescence)
+  await db.scheduleChangeRequest.deleteMany(); // demandes de changement de démonstration
+  await db.sessionAttendance.deleteMany(); // appels de démonstration
   await db.scheduleSlot.deleteMany(); // emploi du temps de démonstration
+  await db.horaireGrille.deleteMany(); // grilles horaires centralisées de démonstration
   await db.classementValide.deleteMany();
   await db.filiere.deleteMany();
   await db.campagne.deleteMany();
@@ -44,7 +59,7 @@ export async function seedUAM(db){
     await db.teacher.deleteMany({where:{id:{in:oldTeacherIds}}});
   }
   await db.teacher.createMany({data:[
-    {teacherNumber:"ENS240001",firstName:"Moussa",lastName:"Garba",email:"moussa.garba@uam.test",passwordHash:hashPassword("TeacherDemo2026!"),roleCode:"ENSEIGNANT",gradeCode:"PROFESSEUR_TITULAIRE",accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD"},
+    {teacherNumber:"ENS240001",firstName:"Moussa",lastName:"Garba",email:"moussa.garba@uam.test",passwordHash:hashPassword("TeacherDemo2026!"),roleCode:"ENSEIGNANT",gradeCode:"PROFESSEUR_TITULAIRE",accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD",etablissement:"UAM",faculte:"FAST",departement:"MATH",periode:"2026-S3"},
     {teacherNumber:"ENS240002",firstName:"Aïssata",lastName:"Mahamadou",email:"aissata.mahamadou@uam.test",passwordHash:hashPassword("TeacherDemo2026!"),roleCode:"ENSEIGNANT",gradeCode:null,accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD"},
     {teacherNumber:"ENS240003",firstName:"Oumarou",lastName:"Seyni",email:"oumarou.seyni@uam.test",passwordHash:hashPassword("TeacherDemo2026!"),roleCode:"ENSEIGNANT",gradeCode:null,accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD"}
   ]});
@@ -81,6 +96,117 @@ export async function seedUAM(db){
     program:"FAST — Licence 2 MPI", level:"Licence 2", group:"Groupe MPI-2B",
     enrollmentStatus:"INSCRIT", startYear:"2024", profilDonnees:"UNIVERSITE_LMD",
   }});
+  // -------------------------------------------------------------------------
+  // Espace encadrement & messagerie de démonstration (enseignant Moussa Garba)
+  // -------------------------------------------------------------------------
+  const NOW=new Date();
+  // Horodatage de démo : jamais dans le futur. Si le seed tourne avant la fin du
+  // créneau « du jour » (09:00–09:45), le bloc est replacé juste avant NOW en
+  // conservant l'ordre des messages et les libellés « Aujourd'hui ».
+  const FIN_BLOC_JOUR=9*60+45;
+  const ilYa=(jours,h,m)=>{let d=new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate()-jours,h,m,0,0);if(jours===0&&d>NOW){d=new Date(NOW.getTime()-(2+(FIN_BLOC_JOUR-(h*60+m)))*60000);}return d;};
+  const jourSuivant=(base,jours)=>{const d=new Date(base.getFullYear(),base.getMonth(),base.getDate()+jours,12,0,0);return d;};
+  const isoJour=(d)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  const encadresDemo=[
+    {studentNumber:"ETU2200031",firstName:"Fatouma",lastName:"Boubacar",niveau:"doctorat",annee:"D2",niveauLong:"Doctorat 2",sujet:"Modélisation des écoulements en milieu poreux",statut:"rapport_a_relire",co:[{id:"ens_17",nom:"Pr Issoufou Amadou"}]},
+    {studentNumber:"ETU2200032",firstName:"Ibrahim",lastName:"Moussa",niveau:"master",annee:"M2",niveauLong:"Master 2",sujet:"Méthodes spectrales pour les EDP",statut:"en_cours",co:[]},
+    {studentNumber:"ETU2200033",firstName:"Aïcha",lastName:"Saley",niveau:"licence",annee:"L3",niveauLong:"Licence 3",sujet:"EDO numériques",statut:"sujet_a_valider",co:[]},
+    {studentNumber:"ETU2200034",firstName:"Rabiou",lastName:"Mamane",niveau:"doctorat",annee:"D3",niveauLong:"Doctorat 3",sujet:"Optimisation stochastique des réseaux",statut:"soutenance_prevue",co:[{id:"ens_18",nom:"Pr Hamidou Souley"}]},
+  ];
+  const encadres={};
+  for(const e of encadresDemo){
+    const etu=await db.student.create({data:{
+      studentNumber:e.studentNumber,firstName:e.firstName,lastName:e.lastName,
+      email:`${e.studentNumber.toLowerCase()}@uam.test`,passwordHash:hashPassword("SchoolApp2026"),
+      program:"FAST — Mathématiques",level:e.niveauLong,group:"Encadrement",
+      enrollmentStatus:"INSCRIT",startYear:"2024",profilDonnees:"UNIVERSITE_LMD",
+    }});
+    const enc=await db.encadrement.create({data:{teacherId:teacher1.id,studentId:etu.id,niveau:e.niveau,annee:e.annee,sujet:e.sujet,statut:e.statut,coEncadrants:JSON.stringify(e.co)}});
+    encadres[e.studentNumber]={etu,enc};
+  }
+  const {etu: etuFatouma, enc: encFatouma}=encadres.ETU2200031;
+  const {etu: etuIbrahim, enc: encIbrahim}=encadres.ETU2200032;
+  const {etu: etuAicha, enc: encAicha}=encadres.ETU2200033;
+  const {etu: etuRabiou, enc: encRabiou}=encadres.ETU2200034;
+  const dateRef=NOW;
+  const j=(jours)=>isoJour(jourSuivant(dateRef,jours));
+  await db.encadrementJalon.createMany({data:[
+    {encadrementId:encFatouma.id,intitule:"Rapport annuel",echeance:new Date(`${j(27)}T10:00:00Z`),libelleDate:"15 janv.",ordre:1},
+    {encadrementId:encFatouma.id,intitule:"Comité de suivi",echeance:null,libelleDate:"Mars",ordre:2},
+    {encadrementId:encFatouma.id,intitule:"Pré-soutenance",echeance:new Date("2027-04-20T10:00:00Z"),libelleDate:"20 avr.",ordre:3},
+    {encadrementId:encFatouma.id,intitule:"Soutenance",echeance:new Date("2027-06-30T10:00:00Z"),libelleDate:"30 juin",ordre:4},
+    {encadrementId:encIbrahim.id,intitule:"Rapport intermédiaire",echeance:new Date(`${j(53)}T10:00:00Z`),libelleDate:"10 févr.",ordre:1},
+    {encadrementId:encIbrahim.id,intitule:"Dépôt et soutenance",echeance:new Date("2027-06-15T10:00:00Z"),libelleDate:"15 juin",ordre:2},
+    {encadrementId:encAicha.id,intitule:"Proposition de sujet",echeance:new Date(`${j(22)}T10:00:00Z`),libelleDate:"10 janv.",ordre:1},
+    {encadrementId:encAicha.id,intitule:"Dépôt et soutenance",echeance:new Date("2027-05-30T10:00:00Z"),libelleDate:"30 mai",ordre:2},
+    {encadrementId:encRabiou.id,intitule:"Dépôt du manuscrit",echeance:new Date(`${j(9)}T10:00:00Z`),libelleDate:"28 déc.",ordre:1},
+    {encadrementId:encRabiou.id,intitule:"Soutenance",echeance:new Date(`${j(32)}T10:00:00Z`),libelleDate:"20 janv.",ordre:2},
+  ]});
+  // Réunions : une en attente pour Fatouma (maquette), une confirmée pour Ibrahim (visible dans l'emploi du temps).
+  await db.reunionEncadrement.createMany({data:[
+    {encadrementId:encFatouma.id,teacherId:teacher1.id,date:j(3),debut:"10:00",fin:"11:00",lieuType:"salle",lieuLibelle:"Salle de réunion du laboratoire",ordreDuJour:"Relecture du chapitre 2 et plan du chapitre 3.",statut:"proposee"},
+    {encadrementId:encIbrahim.id,teacherId:teacher1.id,date:j(-3),debut:"10:30",fin:"12:30",lieuType:"salle",lieuLibelle:"Salle de réunion du laboratoire",ordreDuJour:"Plan du chapitre 1 et bibliographie.",statut:"confirmee"},
+    {encadrementId:encRabiou.id,teacherId:teacher1.id,date:j(4),debut:"14:00",fin:"15:00",lieuType:"visio",lieuLibelle:"Visioconférence",ordreDuJour:"Préparation de la soutenance.",statut:"proposee"},
+  ]});
+  // Pièce jointe de démonstration (Chapitre2_v3.pdf · v3).
+  const fichierDemo=await db.fichierMessage.create({data:{nom:"Chapitre2_v3.pdf",type:"PDF",taille:1843200,version:"v3",content:Buffer.from("%PDF-1.4\n% D\u00e9monstration U-Connect\n"),uploadedPar:`etudiant:${etuFatouma.id}`}});
+  const pieceDemo=JSON.stringify([{id:fichierDemo.id,nom:fichierDemo.nom,type:fichierDemo.type,taille:fichierDemo.taille,version:fichierDemo.version}]);
+  // Conversations de démonstration.
+  const convFatouma=await db.conversation.create({data:{type:"encadre",teacherId:teacher1.id,studentId:etuFatouma.id,encadrementId:encFatouma.id,teacherLastReadAt:ilYa(0,9,0),studentLastReadAt:ilYa(0,9,45),lastMessageAt:ilYa(0,9,44)}});
+  await db.message.createMany({data:[
+    {conversationId:convFatouma.id,auteurRole:"encadre",auteurId:etuFatouma.id,texte:"Bonjour Professeur, j'ai déposé la version 3 du chapitre 2.",piecesJointes:pieceDemo,statut:"envoye",creeLe:ilYa(0,9,12)},
+    {conversationId:convFatouma.id,auteurRole:"enseignant",auteurId:teacher1.id,texte:"Merci. Je le relis avant notre réunion de mardi.",piecesJointes:"[]",statut:"lu",creeLe:ilYa(0,9,40)},
+    {conversationId:convFatouma.id,auteurRole:"encadre",auteurId:etuFatouma.id,texte:"Parfait. J'ai ajouté les résultats numériques en annexe.",piecesJointes:"[]",statut:"envoye",creeLe:ilYa(0,9,44)},
+  ]});
+  const convRabiou=await db.conversation.create({data:{type:"encadre",teacherId:teacher1.id,studentId:etuRabiou.id,encadrementId:encRabiou.id,teacherLastReadAt:ilYa(2,8,0),studentLastReadAt:ilYa(1,17,31),lastMessageAt:ilYa(1,17,30)}});
+  await db.message.createMany({data:[
+    {conversationId:convRabiou.id,auteurRole:"enseignant",auteurId:teacher1.id,texte:"Merci d'avoir envoyé le manuscrit. Je vous fais un retour avant la soutenance.",piecesJointes:"[]",statut:"lu",creeLe:ilYa(2,8,10)},
+    {conversationId:convRabiou.id,auteurRole:"encadre",auteurId:etuRabiou.id,texte:"Version finale envoyée.",piecesJointes:"[]",statut:"envoye",creeLe:ilYa(1,17,30)},
+  ]});
+  const convAdmin=await db.conversation.create({data:{type:"administration",teacherId:teacher1.id,adminLabel:"Administration · Département",teacherLastReadAt:ilYa(1,12,0),lastMessageAt:ilYa(1,11,10)}});
+  await db.message.createMany({data:[
+    {conversationId:convAdmin.id,auteurRole:"administration",auteurId:null,texte:"Validation du comité de suivi",piecesJointes:"[]",statut:"lu",creeLe:ilYa(1,11,10)},
+  ]});
+  const convIbrahim=await db.conversation.create({data:{type:"encadre",teacherId:teacher1.id,studentId:etuIbrahim.id,encadrementId:encIbrahim.id,teacherLastReadAt:ilYa(5,15,0),studentLastReadAt:ilYa(5,16,0),lastMessageAt:ilYa(5,14,20)}});
+  await db.message.createMany({data:[
+    {conversationId:convIbrahim.id,auteurRole:"encadre",auteurId:etuIbrahim.id,texte:"Voici le plan du chapitre 1.",piecesJointes:"[]",statut:"lu",creeLe:ilYa(5,14,20)},
+    {conversationId:convIbrahim.id,auteurRole:"enseignant",auteurId:teacher1.id,texte:"Bien reçu. Nous en parlons mercredi.",piecesJointes:"[]",statut:"lu",creeLe:ilYa(5,15,0)},
+  ]});
+  const convAicha=await db.conversation.create({data:{type:"encadre",teacherId:teacher1.id,studentId:etuAicha.id,encadrementId:encAicha.id,teacherLastReadAt:ilYa(4,11,0),studentLastReadAt:ilYa(4,10,20),lastMessageAt:ilYa(4,10,15)}});
+  await db.message.createMany({data:[
+    {conversationId:convAicha.id,auteurRole:"enseignant",auteurId:teacher1.id,texte:"Votre proposition de sujet est à valider avant les vacances.",piecesJointes:"[]",statut:"lu",creeLe:ilYa(4,9,50)},
+    {conversationId:convAicha.id,auteurRole:"encadre",auteurId:etuAicha.id,texte:"Merci Professeur.",piecesJointes:"[]",statut:"lu",creeLe:ilYa(4,10,15)},
+  ]});
+  // Documents de l'encadré Fatouma (dossiers, versions, statuts de relecture).
+  const dossiersDemo=await Promise.all(["Bibliographie","Chapitres","Données","Articles","Comptes rendus"].map((nom)=>db.encadrementDossier.create({data:{encadrementId:encFatouma.id,nom,createdById:teacher1.id}})));
+  const dossierParNom=Object.fromEntries(dossiersDemo.map((d)=>[d.nom,d.id]));
+  const ajouterDoc=async(dossier,nom,type,statut,versions,commentaires=[])=>{
+    const doc=await db.encadrementDocument.create({data:{dossierId:dossierParNom[dossier],nom,type,statut,currentVersion:versions.length,createdById:teacher1.id,noteVersion:versions[versions.length-1].note||null}});
+    for(let i=0;i<versions.length;i++){
+      const v=versions[i];
+      await db.encadrementDocumentVersion.create({data:{documentId:doc.id,numero:i+1,nomFichier:v.fichier||`${nom.replace(/[^A-Za-z0-9]+/g,"_")}_v${i+1}.${type.toLowerCase()}`,type,taille:120000+i*40000,noteVersion:v.note||null,content:Buffer.from(`Démo U-Connect — ${nom} v${i+1}\n`),deposePar:v.par||"enseignant",deposeParId:v.par==="encadre"?etuFatouma.id:teacher1.id,createdAt:ilYa(20-i,10,0)}});
+    }
+    for(const c of commentaires){
+      await db.encadrementDocumentCommentaire.create({data:{documentId:doc.id,auteur:c.auteur||"Moussa Garba",auteurRole:c.role||"enseignant",texte:c.texte,createdAt:ilYa(3,16,0)}});
+    }
+    return doc;
+  };
+  await ajouterDoc("Bibliographie","Revue de littérature — écoulements poreux","PDF","valide",[{note:"Première version"},{note:"Bibliographie complétée"}]);
+  await ajouterDoc("Chapitres","Chapitre 1 — Cadre théorique","PDF","valide",[{note:"Première version"},{note:"Corrections mineures"}]);
+  await ajouterDoc("Chapitres","Chapitre 2 — Modélisation","PDF","a_relire",[{note:"Première version"},{note:"Ajout des équations"},{fichier:"Chapitre2_v3.pdf",note:"Ajout des résultats numériques en annexe"}],[{auteur:"Moussa Garba",role:"enseignant",texte:"Développez la partie 2.4 sur les conditions aux limites."}]);
+  await ajouterDoc("Chapitres","Plan du chapitre 3","DOCX","commente",[{note:"Proposition de plan"}],[{auteur:"Moussa Garba",role:"enseignant",texte:"Ajoutez une section sur la validation expérimentale."}]);
+  await ajouterDoc("Données","Résultats numériques — annexe","XLSX","commente",[{note:"Jeu de données v1"}],[{auteur:"Moussa Garba",role:"enseignant",texte:"Vérifiez les unités du tableau 2."}]);
+  await ajouterDoc("Articles","Article — Méthodes spectrales","PDF","a_relire",[{par:"encadre",note:"Soumission prévue en janvier"}]);
+  await ajouterDoc("Comptes rendus","CR réunion du 12 novembre","PDF","valide",[{par:"encadre",note:"Compte rendu validé"}]);
+  // Notifications de l'enseignant : 3 non lues sur 5.
+  await db.teacherNotification.createMany({data:[
+    {teacherId:teacher1.id,type:"MESSAGE",title:"Nouveau message de Fatouma Boubacar",body:"Parfait. J'ai ajouté les résultats numériques en annexe.",link:`/enseignant/messages/${convFatouma.id}`,dedupeKey:"uam-demo:teacher:msg:fatouma",createdAt:ilYa(0,9,44)},
+    {teacherId:teacher1.id,type:"DOCUMENT",title:"Document déposé — Chapitre 2 — Modélisation",body:"Fatouma Boubacar a déposé la version v3 de « Chapitre 2 — Modélisation » : ajout des résultats numériques en annexe.",link:`/enseignant/encadres/${encFatouma.id}/documents`,dedupeKey:"uam-demo:teacher:doc:chapitre2-v3",createdAt:ilYa(0,9,12)},
+    {teacherId:teacher1.id,type:"JALON",title:"Jalon proche : Rapport annuel",body:"Le jalon « Rapport annuel » de Fatouma Boubacar arrive à échéance le 15 janvier.",link:`/enseignant/encadres/${encFatouma.id}`,dedupeKey:"uam-demo:teacher:jalon:rapport-annuel",createdAt:ilYa(1,8,0)},
+    {teacherId:teacher1.id,type:"REUNION",title:"Réunion confirmée — Ibrahim Moussa",body:"Réunion du mercredi 16 décembre de 10:30 à 12:30 · Salle de réunion du laboratoire.",link:`/enseignant/encadres/${encIbrahim.id}`,readAt:ilYa(3,9,0),dedupeKey:"uam-demo:teacher:reunion:ibrahim",createdAt:ilYa(3,8,45)},
+    {teacherId:teacher1.id,type:"MESSAGE",title:"Nouveau message de Rabiou Mamane",body:"Version finale envoyée.",link:`/enseignant/messages/${convRabiou.id}`,readAt:ilYa(2,8,0),dedupeKey:"uam-demo:teacher:msg:rabiou",createdAt:ilYa(1,17,30)},
+  ]});
+  await db.teacher.update({where:{id:teacher1.id},data:{unreadNotifs:3}});
   const C=(code,title,credits,desc)=>db.course.create({data:{code,title,teacher:"Équipe pédagogique",credits,semester:"S3",year:YEAR,description:desc||title}});
   const mat1=await C("MAT3011","Suites et séries",3,"Limites, séries numériques.");
   const mat2=await C("MAT3012","Intégrales généralisées",3,"Intégrales multiples.");
@@ -93,6 +219,10 @@ export async function seedUAM(db){
   const inf=await C("INF302","Algorithmique et programmation",6,"Algorithmique, structures de données.");
   const geo=await C("ANG301","Anglais scientifique",3,"Lecture et rédaction scientifique.");
   const att=await C("STA3011","Statistiques descriptives",3,"En attente de publication (NORMAL).");
+  // Séances de démonstration de l'espace enseignant (emploi du temps).
+  const edtMat=await C("MAT-301-1","Algèbre linéaire",3,"Espaces vectoriels, applications linéaires et matrices.");
+  const edtInf=await C("INF-303-1","Algorithmique",3,"Structures de données et complexité.");
+  const edtPhy=await C("PHY-302-1","Mécanique quantique",3,"Fondements et applications.");
   // Année antérieure (2025/2026) : historique de démonstration (semestres S1 et S2).
   const Cpast=(code,title,credits,semester,desc)=>db.course.create({data:{code,title,teacher:"Équipe pédagogique",credits,semester,year:"2025/2026",description:desc||title}});
   const p1=await Cpast("MAT1011","Analyse élémentaire",4,"S1","Limites, continuité, dérivabilité.");
@@ -111,6 +241,42 @@ export async function seedUAM(db){
     {teacherId:teacher2.id,courseId:mat4.id,groupCode:"Groupe MPI-2",modality:"TD",responsibility:"ENSEIGNANT_TD",academicYear:YEAR,semester:"S3",permissionCodes:'["ASSIGNMENT_READ","STUDENT_LIST_READ"]',evaluationScopes:'[]'},
     {teacherId:teacher3.id,courseId:mat4.id,groupCode:"Groupe MPI-2",modality:"TP",responsibility:"ENSEIGNANT_TP",academicYear:YEAR,semester:"S3",permissionCodes:'["ASSIGNMENT_READ","STUDENT_LIST_READ"]',evaluationScopes:'[]'},
   ]});
+  // Grille horaire centralisée (données de test uniquement) : créneaux et
+  // pauses résolus par portée établissement/faculté/département/période.
+  await db.horaireGrille.create({data:{
+    version:"2026-12-01T08:00:00Z", fuseau:"Africa/Niamey",
+    etablissement:"UAM", faculte:"FAST", departement:null, periode:null,
+    valideDu:"2026-09-28", valideAu:"2027-02-06", jours:"[1,2,3,4,5,6]",
+    elements:JSON.stringify([
+      {id:"cr1",type:"creneau",ordre:1,libelle:"Créneau 1",debut:"08:00",fin:"10:00"},
+      {id:"pa1",type:"pause",ordre:2,libelle:"Pause du matin",debut:"10:00",fin:"10:30"},
+      {id:"cr2",type:"creneau",ordre:3,libelle:"Créneau 2",debut:"10:30",fin:"12:30"},
+      {id:"pa2",type:"pause",ordre:4,libelle:"Pause méridienne",debut:"12:30",fin:"14:00"},
+      {id:"cr3",type:"creneau",ordre:5,libelle:"Créneau 3",debut:"14:00",fin:"16:00"},
+      {id:"pa3",type:"pause",ordre:6,libelle:"Pause de l'après-midi",debut:"16:00",fin:"16:30"},
+      {id:"cr4",type:"creneau",ordre:7,libelle:"Créneau 4",debut:"16:30",fin:"18:30"},
+    ]),
+  }});
+  // Emploi du temps enseignant : semaine 12 du semestre (semaine 51, 14–20 déc. 2026).
+  // Ces séances appartiennent au seul enseignant Moussa Garba (teacherId).
+  // Chaque séance référence un créneau par son identifiant (creneauId), jamais par une heure.
+  const edtSlots=await Promise.all([
+    db.scheduleSlot.create({data:{courseId:edtMat.id,teacherId:teacher1.id,week:12,day:1,start:"08:00",end:"10:00",creneauId:"cr1",kind:"CM",room:"Amphi A",publicLabel:"Tous les étudiants",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR}}),
+    // Mardi 15 : changement de salle décidé par l'administration (créneau 2).
+    db.scheduleSlot.create({data:{courseId:edtPhy.id,teacherId:teacher1.id,week:12,day:2,start:"10:30",end:"12:30",creneauId:"cr2",kind:"TD",room:"Amphi B",publicLabel:"Groupe B",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR,modified:true,oldRoom:"Salle 12",changeOrigin:"ADMINISTRATION"}}),
+    db.scheduleSlot.create({data:{courseId:edtInf.id,teacherId:teacher1.id,week:12,day:3,start:"14:00",end:"16:00",creneauId:"cr3",kind:"TP",room:"Labo info 2",publicLabel:"Groupe 1",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR}}),
+    db.scheduleSlot.create({data:{courseId:edtMat.id,teacherId:teacher1.id,week:12,day:4,start:"08:00",end:"10:00",creneauId:"cr1",kind:"CM",room:"Amphi A",publicLabel:"Tous les étudiants",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR}}),
+    db.scheduleSlot.create({data:{courseId:edtInf.id,teacherId:teacher1.id,week:12,day:4,start:"14:00",end:"16:00",creneauId:"cr3",kind:"TP",room:"Labo info 2",publicLabel:"Groupe 1",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR}}),
+    // Vendredi 18 : séance annulée à la demande de l'enseignant, à rattraper (créneau 2).
+    db.scheduleSlot.create({data:{courseId:edtPhy.id,teacherId:teacher1.id,week:12,day:5,start:"10:30",end:"12:30",creneauId:"cr2",kind:"TD",room:"Salle 12",publicLabel:"Groupe A",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR,cancelled:true,changeOrigin:"ENSEIGNANT",makeupInfo:"Séance à rattraper"}}),
+  ]);
+  // Demande de changement validée correspondant à l'annulation du vendredi 18.
+  await db.scheduleChangeRequest.create({data:{reference:"CHG-2026-DEMO18",slotId:edtSlots[5].id,teacherId:teacher1.id,type:"ANNULATION",motif:"Enseignant en déplacement : séance annulée, à rattraper.",status:"VALIDEE",makeupInfo:"Séance à rattraper",validatedAt:new Date("2026-12-16T09:00:00Z")}});
+  // Appel de la séance du jeudi 17 décembre 08:00 déjà renseigné (6 présents, 2 absents).
+  const appelEmployees=["ETU2400001","ETU2400002","ETU2400003","ETU2400004","ETU2400005","ETU2400006","ETU2400007","ETU2400008"];
+  const etuParMatricule=new Map((await db.student.findMany({where:{profilDonnees:"UNIVERSITE_LMD",group:"Groupe MPI-2"},select:{id:true,studentNumber:true}})).map(s=>[s.studentNumber,s.id]));
+  const absentsDemo=new Set(["ETU2400003","ETU2400007"]);
+  await db.sessionAttendance.createMany({data:appelEmployees.filter(m=>etuParMatricule.has(m)).map(m=>({slotId:edtSlots[3].id,studentId:etuParMatricule.get(m),status:absentsDemo.has(m)?"ABSENT":"PRESENT",recordedById:teacher1.id}))});
   await db.grade.createMany({data:[
     {studentId:stu.id,courseId:mat1.id,cc:16,tp:16,value:16,coefficient:2,credits:3,semester:"S3",year:YEAR,publishedAt:pub},
     {studentId:stu.id,courseId:mat2.id,cc:12,tp:12,value:12,coefficient:1,credits:3,semester:"S3",year:YEAR,publishedAt:pub},
@@ -146,18 +312,18 @@ export async function seedUAM(db){
   }
   // Emploi du temps de démonstration : semaine 12 (14–19 déc. 2026), groupe MPI-2.
   await db.scheduleSlot.createMany({data:[
-    {courseId:mat1.id,week:12,day:1,start:"08:00",end:"10:00",kind:"CM",room:"Amphi 1",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR},
-    {courseId:mat1.id,week:12,day:1,start:"10:00",end:"12:00",kind:"TD",room:"B 204",teacher:"Mme Aïssata Mahamadou",group:"Groupe MPI-2",semester:"S3",year:YEAR},
-    {courseId:chm.id,week:12,day:2,start:"08:00",end:"10:00",kind:"CM",room:"Amphi 1",teacher:"M. Oumarou Seyni",group:"Groupe MPI-2",semester:"S3",year:YEAR},
-    {courseId:mat2.id,week:12,day:3,start:"08:00",end:"10:00",kind:"TD",room:"B 204",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR},
-    {courseId:inf.id,week:12,day:3,start:"10:00",end:"12:00",kind:"TP",room:"Salle info 2",teacher:"Mme Aïssata Mahamadou",group:"Groupe MPI-2",semester:"S3",year:YEAR},
-    {courseId:phy.id,week:12,day:4,start:"08:00",end:"10:00",kind:"CM",room:"Amphi 2",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR},
-    {courseId:mat4.id,week:12,day:4,start:"14:00",end:"16:00",kind:"TD",room:"A 203",teacher:"Mme Aïssata Mahamadou",group:"Groupe MPI-2",semester:"S3",year:YEAR},
-    {courseId:geo.id,week:12,day:5,start:"08:00",end:"10:00",kind:"CM",room:"A 110",teacher:"M. Oumarou Seyni",group:"Groupe MPI-2",semester:"S3",year:YEAR},
-    {courseId:mat3.id,week:12,day:5,start:"10:00",end:"12:00",kind:"TP",room:"Salle info 1",teacher:"Mme Aïssata Mahamadou",group:"Groupe MPI-2",semester:"S3",year:YEAR},
-    {courseId:mat1.id,week:11,day:1,start:"08:00",end:"10:00",kind:"CM",room:"Amphi 1",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR},
-    {courseId:mat2.id,week:11,day:3,start:"08:00",end:"10:00",kind:"TD",room:"B 204",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR},
-    {courseId:phy.id,week:13,day:4,start:"08:00",end:"10:00",kind:"CM",room:"Amphi 2",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR},
+    {courseId:mat1.id,week:12,day:1,start:"16:30",end:"18:30",creneauId:"cr4",kind:"CM",room:"Amphi 1",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR},
+    {courseId:mat1.id,week:12,day:1,start:"10:30",end:"12:30",creneauId:"cr2",kind:"TD",room:"B 204",teacher:"Mme Aïssata Mahamadou",group:"Groupe MPI-2",semester:"S3",year:YEAR},
+    {courseId:chm.id,week:12,day:2,start:"08:00",end:"10:00",creneauId:"cr1",kind:"CM",room:"Amphi 1",teacher:"M. Oumarou Seyni",group:"Groupe MPI-2",semester:"S3",year:YEAR},
+    {courseId:mat2.id,week:12,day:3,start:"08:00",end:"10:00",creneauId:"cr1",kind:"TD",room:"B 204",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR},
+    {courseId:inf.id,week:12,day:3,start:"10:30",end:"12:30",creneauId:"cr2",kind:"TP",room:"Salle info 2",teacher:"Mme Aïssata Mahamadou",group:"Groupe MPI-2",semester:"S3",year:YEAR},
+    {courseId:phy.id,week:12,day:4,start:"16:30",end:"18:30",creneauId:"cr4",kind:"CM",room:"Amphi 2",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR},
+    {courseId:mat4.id,week:12,day:4,start:"10:30",end:"12:30",creneauId:"cr2",kind:"TD",room:"A 203",teacher:"Mme Aïssata Mahamadou",group:"Groupe MPI-2",semester:"S3",year:YEAR},
+    {courseId:geo.id,week:12,day:5,start:"08:00",end:"10:00",creneauId:"cr1",kind:"CM",room:"A 110",teacher:"M. Oumarou Seyni",group:"Groupe MPI-2",semester:"S3",year:YEAR},
+    {courseId:mat3.id,week:12,day:5,start:"14:00",end:"16:00",creneauId:"cr3",kind:"TP",room:"Salle info 1",teacher:"Mme Aïssata Mahamadou",group:"Groupe MPI-2",semester:"S3",year:YEAR},
+    {courseId:mat1.id,week:11,day:1,start:"08:00",end:"10:00",creneauId:"cr1",kind:"CM",room:"Amphi 1",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR},
+    {courseId:mat2.id,week:11,day:3,start:"08:00",end:"10:00",creneauId:"cr1",kind:"TD",room:"B 204",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR},
+    {courseId:phy.id,week:13,day:4,start:"08:00",end:"10:00",creneauId:"cr1",kind:"CM",room:"Amphi 2",teacher:"M. Moussa Garba",group:"Groupe MPI-2",semester:"S3",year:YEAR},
   ]});
   // Historique 2025/2026 : notes publiées des deux semestres (S1 validé, S2 non validé).
   const pubOld=new Date("2026-07-10T10:00:00Z");
