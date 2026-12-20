@@ -129,28 +129,39 @@ export type MailSelection = {
   filtre?: MailFiltre | null;
   q?: string;
   encadrement?: string | null;
+  correspondant?: string | null;
 };
 
-export function construireQsMail(sel: MailSelection): string {
+export function construireQsMail(sel: MailSelection, opts: { dossier?: boolean } = {}): string {
   const p = new URLSearchParams();
   if (sel.libelle) {
     p.set("libelle", sel.libelle);
-  } else if (sel.dossier && sel.dossier !== "reception") {
+  } else if (opts.dossier && sel.dossier && sel.dossier !== "reception") {
     p.set("dossier", sel.dossier);
   }
   if (sel.filtre) p.set("filtre", sel.filtre);
   if (sel.q && sel.q.trim()) p.set("q", sel.q.trim());
   if (sel.encadrement) p.set("encadrement", sel.encadrement);
+  if (sel.correspondant) p.set("correspondant", sel.correspondant);
   const s = p.toString();
   return s ? `?${s}` : "";
 }
 
 export function urlListeMail(sel: MailSelection, hash = ""): string {
-  return `/enseignant/messages${construireQsMail(sel)}${hash}`;
+  const dossier = sel.libelle ? "reception" : sel.dossier ?? "reception";
+  return `/enseignant/messages/${dossier}${construireQsMail({ ...sel, dossier: null }, { dossier: false })}${hash}`;
+}
+
+export function urlCorrespondantMail(
+  dossier: MailDossierId,
+  correspondantId: string,
+  sel: MailSelection = {},
+): string {
+  return `/enseignant/messages/${dossier}/${encodeURIComponent(correspondantId)}${construireQsMail({ ...sel, dossier: null }, { dossier: false })}`;
 }
 
 export function urlFilMail(filId: string, sel: MailSelection): string {
-  return `/enseignant/messages/${encodeURIComponent(filId)}${construireQsMail(sel)}`;
+  return `/enseignant/messages/fil/${encodeURIComponent(filId)}${construireQsMail(sel, { dossier: true })}`;
 }
 
 /** Titre de la liste courante : dossier ou libellé sélectionné. */
@@ -174,6 +185,10 @@ export type MailRowView = {
   id: string;
   objet: string;
   expediteur: { nom: string; initiales: string };
+  correspondant_id: string;
+  correspondant_nom: string;
+  correspondant_initiales: string;
+  correspondant_type: "encadre" | "administration";
   apercu: string;
   date_iso: string;
   date_label: string;
@@ -187,6 +202,29 @@ export type MailRowView = {
   type: "encadre" | "administration";
   libelles: MailLibelleId[];
   brouillon: boolean;
+};
+
+export type MailCorrespondantView = {
+  id: string;
+  nom: string;
+  initiales: string;
+  type: "encadre" | "administration";
+  niveau_label: string | null;
+  dernier_objet: string;
+  apercu: string;
+  date_iso: string;
+  date_label: string;
+  nombre_conversations: number;
+  non_lus: number;
+};
+
+export type MailCorrespondantsResponse = {
+  donnees: MailCorrespondantView[];
+  pagination: { total: number; suivant: string | null };
+  dossier: MailDossierId;
+  libelle: MailLibelleId | null;
+  q: string;
+  total_non_lus: number;
 };
 
 export type MailListResponse = {
@@ -240,6 +278,9 @@ export type MailMessageView = {
 export type MailThreadView = {
   id: string;
   objet: string;
+  correspondant_id: string;
+  correspondant_nom: string;
+  correspondant_type: "encadre" | "administration";
   messages: MailMessageView[];
   nombre_messages: number;
   suivis: boolean;

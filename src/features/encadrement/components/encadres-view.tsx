@@ -370,7 +370,7 @@ function EspaceEncadrement({
   const nomComplet = `${detail.encadre.prenom} ${detail.encadre.nom}`;
 
   const ouvrirConversation = () => {
-    router.push(`/enseignant/messages?encadrement=${encodeURIComponent(detail.id)}`);
+    router.push(`/enseignant/messages/reception?encadrement=${encodeURIComponent(detail.id)}`);
   };
 
   return (

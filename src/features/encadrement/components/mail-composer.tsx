@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -55,11 +56,13 @@ export function MailComposer({
   directory,
   brouillonId: initialBrouillonId,
   retour,
+  retourLabel,
 }: {
   initial: MailComposeView;
   directory: MailDirectoryResponse;
   brouillonId: string | null;
   retour: string;
+  retourLabel: string;
 }) {
   const router = useRouter();
   const [de] = useState(initial.de);
@@ -467,11 +470,6 @@ export function MailComposer({
     corps === "<div><br></div>" ||
     corps.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim() === "";
 
-  const retourLabel =
-    retour.includes("/messages/") && !retour.endsWith("/messages") && !retour.includes("/messages?")
-      ? "Message"
-      : "Réception";
-
   function champPills(
     label: string,
     liste: MailParticipant[],
@@ -569,13 +567,125 @@ export function MailComposer({
     );
   }
 
+  function renderMenuPlus(mobile = false) {
+    return (
+      <div className={`mailMenu mailMenuUp mailMenuRight ${mobile ? "mailMenuMobile" : ""}`} role="menu">
+        <button
+          type="button"
+          className="mailMenuItem"
+          role="menuitem"
+          onClick={() => {
+            setMenuPlus(false);
+            memoriserSelection();
+            setColorPos({
+              left: Math.max(8, Math.min(window.innerWidth / 2 - 150, window.innerWidth - 303)),
+              bottom: 72,
+            });
+            setShowColors(true);
+          }}
+        >
+          Couleur du texte
+        </button>
+        <button
+          type="button"
+          className="mailMenuItem"
+          role="menuitem"
+          onClick={() => {
+            setMenuPlus(false);
+            exec("justifyLeft");
+          }}
+        >
+          Aligner à gauche
+        </button>
+        <button
+          type="button"
+          className="mailMenuItem"
+          role="menuitem"
+          onClick={() => {
+            setMenuPlus(false);
+            exec("justifyCenter");
+          }}
+        >
+          Centrer
+        </button>
+        <button
+          type="button"
+          className="mailMenuItem"
+          role="menuitem"
+          onClick={() => {
+            setMenuPlus(false);
+            exec("justifyRight");
+          }}
+        >
+          Aligner à droite
+        </button>
+        <button
+          type="button"
+          className="mailMenuItem"
+          role="menuitem"
+          onClick={() => {
+            setMenuPlus(false);
+            exec("insertOrderedList");
+          }}
+        >
+          Liste numérotée
+        </button>
+        <span className="mailMenuSep" aria-hidden="true" />
+        <button
+          type="button"
+          className="mailMenuItem"
+          role="menuitem"
+          onClick={() => {
+            setMenuPlus(false);
+            fileInputRef.current?.click();
+          }}
+        >
+          Joindre un fichier
+        </button>
+        <button
+          type="button"
+          className="mailMenuItem"
+          role="menuitem"
+          onClick={() => {
+            setMenuPlus(false);
+            fileInputRef.current?.click();
+          }}
+        >
+          Insérer une photo
+        </button>
+        <button
+          type="button"
+          className="mailMenuItem"
+          role="menuitem"
+          onClick={() => {
+            setMenuPlus(false);
+            setProgramOpen(true);
+          }}
+        >
+          Programmer l&apos;envoi
+        </button>
+        <button
+          type="button"
+          className="mailMenuItem mailMenuDanger"
+          role="menuitem"
+          onClick={() => {
+            setMenuPlus(false);
+            void supprimerBrouillon();
+          }}
+        >
+          Supprimer le brouillon
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="mailComposeApp">
       <h1 className="mailSrOnly">{titre}</h1>
 
-      <div className="mailComposeTopBar">
+      <div className="mailComposeMobileBar brand-head mailMobileOnly">
         <button type="button" className="mailBarBtn" aria-label="Fermer" onClick={() => void fermer()}>
-          <IconClose size={22} />
+          <IconBack size={22} />
         </button>
         <span className="mailBarSpacer" />
         <button
@@ -586,497 +696,382 @@ export function MailComposer({
         >
           <IconPaperclip size={21} />
         </button>
-        <button
-          type="button"
-          className="mailBarBtn"
-          aria-label="Joindre une image"
-          onClick={() => fileInputRef.current?.click()}
-        >
-          <IconImage size={21} />
-        </button>
-        <button
-          type="button"
-          className="mailBarBtn mailComposeTopSend"
-          aria-label="Envoyer"
-          disabled={sending}
-          onClick={() => void envoyer()}
-        >
-          <IconSend size={19} />
-        </button>
-        <button
-          type="button"
-          className="mailBarBtn"
-          aria-label="Plus d'options"
-          aria-haspopup="menu"
-          aria-expanded={menuPlus}
-          onClick={() => setMenuPlus((v) => !v)}
-        >
-          <IconMore size={21} />
-        </button>
-        {menuPlus ? (
-          <>
-            <button
-              type="button"
-              className="mailMenuBackdrop"
-              aria-label="Fermer le menu"
-              tabIndex={-1}
-              onClick={() => setMenuPlus(false)}
-            />
-            <div className="mailMenu mailMenuDown" role="menu">
-              <button
-                type="button"
-                className="mailMenuItem"
-                role="menuitem"
-                onClick={() => {
-                  setMenuPlus(false);
-                  setFormatVisible((v) => !v);
-                }}
-              >
-                Mise en forme
-              </button>
-              <button
-                type="button"
-                className="mailMenuItem"
-                role="menuitem"
-                onClick={() => {
-                  setMenuPlus(false);
-                  setProgramOpen(true);
-                }}
-              >
-                Programmer l&apos;envoi
-              </button>
-              <button
-                type="button"
-                className="mailMenuItem mailMenuDanger"
-                role="menuitem"
-                onClick={() => {
-                  setMenuPlus(false);
-                  void supprimerBrouillon();
-                }}
-              >
-                Supprimer le brouillon
-              </button>
-            </div>
-          </>
-        ) : null}
+        <div className="mailMenuWrap">
+          <button
+            type="button"
+            className="mailBarBtn"
+            aria-label="Plus d'options"
+            aria-haspopup="menu"
+            aria-expanded={menuPlus}
+            onClick={() => setMenuPlus((v) => !v)}
+          >
+            <IconMore size={21} />
+          </button>
+          {menuPlus ? renderMenuPlus(true) : null}
+        </div>
       </div>
 
-      <div className="mailComposePage">
-        <div className="mailComposeInner">
-          <div className={`mailWindow ${expanded ? "mailWindowExpanded" : ""}`}>
-            <div className="mailWindowHead">
-              <a className="mailWindowBack" href={retour}>
-                <IconBack size={16} />
-                <span>{retourLabel}</span>
-              </a>
-              <span className="mailWindowTitle">{titre}</span>
-              <div className="mailWindowHeadEnd">
-                <div className="mailWindowTools">
-                  <button
-                    type="button"
-                    className="mailWinCtrl"
-                    aria-label="Joindre un fichier"
-                    title="Joindre un fichier"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    <IconPaperclip size={18} />
-                  </button>
-                  <button
-                    type="button"
-                    className="mailWinCtrl"
-                    aria-label="Joindre une image"
-                    title="Joindre une image"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    <IconImage size={18} />
-                  </button>
-                </div>
-                <div className="mailWindowControls">
-                  <button
-                    type="button"
-                    className="mailWinCtrl"
-                    aria-label="Réduire"
-                    title="Réduire"
-                    onClick={() => void fermer()}
-                  >
-                    <IconMinimize size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    className="mailWinCtrl"
-                    aria-label={expanded ? "Réduire la fenêtre" : "Agrandir"}
-                    title={expanded ? "Réduire la fenêtre" : "Agrandir"}
-                    aria-pressed={expanded}
-                    onClick={() => setExpanded((v) => !v)}
-                  >
-                    <IconMaximize size={15} />
-                  </button>
-                  <button
-                    type="button"
-                    className="mailWinCtrl"
-                    aria-label="Fermer"
-                    title="Fermer"
-                    onClick={() => void fermer()}
-                  >
-                    <IconClose size={16} />
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {sendError ? (
-              <div className="mailSendError" role="alert">
-                <span>{sendError}</span>
-                <button type="button" className="mailSendRetry" onClick={() => void envoyer()}>
+      <div className="mailComposeHead mailDesktopOnly">
+        <div className="mailComposeHeadLeft">
+          <Link href={retour} className="mailBackLink">
+            <IconBack size={16} />
+            <span>{retourLabel}</span>
+          </Link>
+          <strong className="mailComposeTitle">{titre}</strong>
+        </div>
+        <div className="mailComposeHeadRight">
+          <span className="mailSaveState" aria-live="polite">
+            {saveState === "saving" ? "Enregistrement…" : null}
+            {saveState === "saved" && savedAt ? `Brouillon enregistré à ${savedAt}` : null}
+            {saveState === "error" ? (
+              <>
+                Brouillon non enregistré —{" "}
+                <button type="button" className="mailInlineBtn" onClick={() => void saveBrouillon()}>
                   Réessayer
                 </button>
-              </div>
+              </>
             ) : null}
+          </span>
+          <button type="button" className="mailIconBtn" aria-label="Fermer" title="Fermer" onClick={() => void fermer()}>
+            <IconClose size={20} />
+          </button>
+        </div>
+      </div>
 
-            <div className="mailWindowBody">
-              <div className="mailComposeRow mailComposeRowDe">
-                <span className="mailComposeRowLabel">De</span>
-                <span className="mailComposeRowValue">
-                  {de.nom} · {de.sous_titre}
-                </span>
-                <span className="mailSaveState" aria-live="polite">
-                  {saveState === "saving" ? "Enregistrement…" : null}
-                  {saveState === "saved" && savedAt ? `Brouillon enregistré à ${savedAt}` : null}
-                  {saveState === "error" ? (
-                    <>
-                      Brouillon non enregistré —{" "}
-                      <button type="button" className="mailInlineBtn" onClick={() => void saveBrouillon()}>
-                        Réessayer
-                      </button>
-                    </>
-                  ) : null}
-                </span>
-              </div>
+      {sendError ? (
+        <div className="mailSendError" role="alert">
+          <span>{sendError}</span>
+          <button type="button" className="mailSendRetry" onClick={() => void envoyer()}>
+            Réessayer
+          </button>
+        </div>
+      ) : null}
 
-              {champPills("À", a, queryA, setQueryA, "a", excludeA, suggestionsA)}
+      <div className="mailComposeBody">
+        <div className="mailComposeRow mailComposeRowDe">
+          <span className="mailComposeRowLabel">De</span>
+          <span className="mailComposeRowValue">
+            {de.nom} · {de.sous_titre}
+          </span>
+        </div>
 
-              {showCc ? (
-                <>
-                  {champPills("Cc", cc, queryCc, setQueryCc, "cc", excludeCc, suggestionsCc)}
-                  {champPills("Cci", cci, queryCci, setQueryCci, "cci", excludeCci, suggestionsCci)}
-                </>
-              ) : null}
+        {champPills("À", a, queryA, setQueryA, "a", excludeA, suggestionsA)}
 
-              <label className="mailComposeRow mailComposeRowObjet">
-                <span className="mailComposeRowLabel">Objet</span>
-                <input
-                  className="mailObjetInput"
-                  type="text"
-                  value={objet}
-                  maxLength={200}
-                  onChange={(e) => {
-                    setObjet(e.target.value);
-                    markDirty();
-                  }}
-                  placeholder="Objet du message"
-                />
-              </label>
+        {showCc ? (
+          <>
+            {champPills("Cc", cc, queryCc, setQueryCc, "cc", excludeCc, suggestionsCc)}
+            {champPills("Cci", cci, queryCci, setQueryCci, "cci", excludeCci, suggestionsCci)}
+          </>
+        ) : null}
 
-              <div className="mailEditorWrap">
-                <div
-                  ref={bodyRef}
-                  className="mailEditor"
-                  contentEditable
-                  suppressContentEditableWarning
-                  role="textbox"
-                  aria-multiline="true"
-                  aria-label="Corps du message"
-                  onInput={() => {
-                    markDirty();
-                    setCorps(bodyRef.current?.innerHTML ?? "");
-                    refreshFormatState();
-                  }}
-                  onKeyUp={refreshFormatState}
-                  onMouseUp={refreshFormatState}
-                  onFocus={refreshFormatState}
-                />
-                {corpsVide ? (
-                  <div className="mailEditorPlaceholder" aria-hidden="true">
-                    Écrivez votre message…
-                  </div>
-                ) : null}
-              </div>
+        <label className="mailComposeRow mailComposeRowObjet">
+          <span className="mailComposeRowLabel">Objet</span>
+          <input
+            className="mailObjetInput"
+            type="text"
+            value={objet}
+            maxLength={200}
+            onChange={(e) => {
+              setObjet(e.target.value);
+              markDirty();
+            }}
+            placeholder="Objet du message"
+          />
+        </label>
 
-              {pieces.length > 0 ? (
-                <div className="mailPieceList">
-                  {pieces.map((p) => (
-                    <div key={p.localId} className={`mailPiece ${p.erreur ? "mailPieceError" : ""}`}>
-                      <IconPieceJointe nom={p.nom} />
-                      <span className="mailPieceInfo">
-                        <span className="mailPieceName" title={p.nom}>
-                          {p.nom}
-                        </span>
-                        {p.erreur ? (
-                          <span className="mailPieceErrText">{p.erreur}</span>
-                        ) : !p.id ? (
-                          <span className="mailPieceProgressRow">
-                            <span
-                              className="mailPieceProgress"
-                              role="progressbar"
-                              aria-label={`Envoi de ${p.nom}`}
-                              aria-valuenow={Math.round(p.progression)}
-                              aria-valuemin={0}
-                              aria-valuemax={100}
-                            >
-                              <span
-                                className="mailPieceProgressBar"
-                                style={{ width: `${p.progression}%` }}
-                              />
-                            </span>
-                            <span className="mailPieceProgressPct">
-                              {Math.round(p.progression)} %
-                            </span>
-                          </span>
-                        ) : (
-                          <span className="mailPieceSize">{tailleFr(p.taille)}</span>
-                        )}
+        <div className="mailEditorWrap">
+          <div
+            ref={bodyRef}
+            className="mailEditor"
+            contentEditable
+            suppressContentEditableWarning
+            role="textbox"
+            aria-multiline="true"
+            aria-label="Corps du message"
+            onInput={() => {
+              markDirty();
+              setCorps(bodyRef.current?.innerHTML ?? "");
+              refreshFormatState();
+            }}
+            onKeyUp={refreshFormatState}
+            onMouseUp={refreshFormatState}
+            onFocus={refreshFormatState}
+          />
+          {corpsVide ? (
+            <div className="mailEditorPlaceholder" aria-hidden="true">
+              Écrivez votre message…
+            </div>
+          ) : null}
+        </div>
+
+        {pieces.length > 0 ? (
+          <div className="mailPieceList">
+            {pieces.map((p) => (
+              <div key={p.localId} className={`mailPiece ${p.erreur ? "mailPieceError" : ""}`}>
+                <IconPieceJointe nom={p.nom} />
+                <span className="mailPieceInfo">
+                  <span className="mailPieceName" title={p.nom}>
+                    {p.nom}
+                  </span>
+                  {p.erreur ? (
+                    <span className="mailPieceErrText">{p.erreur}</span>
+                  ) : !p.id ? (
+                    <span className="mailPieceProgressRow">
+                      <span
+                        className="mailPieceProgress"
+                        role="progressbar"
+                        aria-label={`Envoi de ${p.nom}`}
+                        aria-valuenow={Math.round(p.progression)}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                      >
+                        <span className="mailPieceProgressBar" style={{ width: `${p.progression}%` }} />
                       </span>
-                      <button
-                        type="button"
-                        className="mailPieceRemove"
-                        aria-label={`Retirer ${p.nom}`}
-                        title="Retirer"
-                        onClick={() => {
-                          setPieces((prev) => prev.filter((x) => x.localId !== p.localId));
-                          markDirty();
-                        }}
-                      >
-                        <IconClose size={15} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-
-            </div>
-
-            <div className={`mailActionBar ${formatVisible ? "" : "mailActionBarSolo"}`}>
-              <div className="mailSendGroup">
+                      <span className="mailPieceProgressPct">{Math.round(p.progression)} %</span>
+                    </span>
+                  ) : (
+                    <span className="mailPieceSize">{tailleFr(p.taille)}</span>
+                  )}
+                </span>
                 <button
                   type="button"
-                  className="mailSendBtn"
-                  disabled={sending}
-                  onClick={() => void envoyer()}
-                >
-                  <IconSend size={16} />
-                  <span>{sending ? "Envoi…" : "Envoyer"}</span>
-                </button>
-                <button
-                  type="button"
-                  className="mailSendCaret"
-                  aria-label="Programmer l'envoi"
-                  title="Programmer l'envoi"
-                  aria-haspopup="dialog"
-                  aria-expanded={programOpen}
-                  onClick={() => setProgramOpen(true)}
-                >
-                  <IconChevronDown size={15} />
-                </button>
-              </div>
-
-              {formatVisible ? (
-                <div className="mailFormatBar" role="toolbar" aria-label="Mise en forme">
-                <button
-                  type="button"
-                  className={`mailFmtBtn ${bold ? "mailFmtBtnActive" : ""}`}
-                  aria-label="Gras"
-                  title="Gras (Ctrl+B)"
-                  aria-pressed={bold}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => exec("bold")}
-                >
-                  <strong>B</strong>
-                </button>
-                <button
-                  type="button"
-                  className={`mailFmtBtn ${italic ? "mailFmtBtnActive" : ""}`}
-                  aria-label="Italique"
-                  title="Italique (Ctrl+I)"
-                  aria-pressed={italic}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => exec("italic")}
-                >
-                  <em>I</em>
-                </button>
-                <button
-                  type="button"
-                  className={`mailFmtBtn ${underline ? "mailFmtBtnActive" : ""}`}
-                  aria-label="Souligné"
-                  title="Souligné (Ctrl+U)"
-                  aria-pressed={underline}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => exec("underline")}
-                >
-                  <u>U</u>
-                </button>
-                <span className="mailFmtSep" aria-hidden="true" />
-                <div className="mailColorWrap">
-                  <button
-                    type="button"
-                    className={`mailFmtBtn ${showColors ? "mailFmtBtnActive" : ""}`}
-                    aria-label="Couleur du texte"
-                    title="Couleur du texte"
-                    aria-haspopup="menu"
-                    aria-expanded={showColors}
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={ouvrirCouleurs}
-                  >
-                    <span className="mailFmtColorA">A</span>
-                  </button>
-                </div>
-                <span className="mailFmtSep" aria-hidden="true" />
-                <button
-                  type="button"
-                  className={`mailFmtBtn ${align === "left" ? "mailFmtBtnActive" : ""}`}
-                  aria-label="Aligner à gauche"
-                  title="Aligner à gauche"
-                  aria-pressed={align === "left"}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => exec("justifyLeft")}
-                >
-                  <IconAlignLeft size={17} />
-                </button>
-                <button
-                  type="button"
-                  className={`mailFmtBtn ${align === "center" ? "mailFmtBtnActive" : ""}`}
-                  aria-label="Centrer"
-                  title="Centrer"
-                  aria-pressed={align === "center"}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => exec("justifyCenter")}
-                >
-                  <IconAlignCenter size={17} />
-                </button>
-                <button
-                  type="button"
-                  className={`mailFmtBtn ${align === "right" ? "mailFmtBtnActive" : ""}`}
-                  aria-label="Aligner à droite"
-                  title="Aligner à droite"
-                  aria-pressed={align === "right"}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => exec("justifyRight")}
-                >
-                  <IconAlignRight size={17} />
-                </button>
-                <button
-                  type="button"
-                  className={`mailFmtBtn ${align === "justify" ? "mailFmtBtnActive" : ""}`}
-                  aria-label="Justifier"
-                  title="Justifier"
-                  aria-pressed={align === "justify"}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => exec("justifyFull")}
-                >
-                  <IconAlignJustify size={17} />
-                </button>
-                <button
-                  type="button"
-                  className="mailFmtBtn"
-                  aria-label="Liste à puces"
-                  title="Liste à puces"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => exec("insertUnorderedList")}
-                >
-                  •
-                </button>
-                <button
-                  type="button"
-                  className="mailFmtBtn"
-                  aria-label="Liste numérotée"
-                  title="Liste numérotée"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => exec("insertOrderedList")}
-                >
-                  1.
-                </button>
-                <button
-                  type="button"
-                  className="mailFmtBtn"
-                  aria-label="Insérer un lien"
-                  title="Insérer un lien"
-                  onMouseDown={(e) => e.preventDefault()}
+                  className="mailPieceRemove"
+                  aria-label={`Retirer ${p.nom}`}
+                  title="Retirer"
                   onClick={() => {
-                    const url = window.prompt("Adresse du lien :", "https://");
-                    if (url && /^(https?:\/\/|mailto:)/i.test(url.trim())) {
-                      exec("createLink", url.trim());
-                    }
+                    setPieces((prev) => prev.filter((x) => x.localId !== p.localId));
+                    markDirty();
                   }}
                 >
-                  <IconLink size={16} />
+                  <IconClose size={15} />
                 </button>
-                </div>
-              ) : null}
-
-              <div className="mailActionEnd">
-                <button
-                  type="button"
-                  className="mailIconBtn mailIconBtnDanger"
-                  aria-label="Supprimer le brouillon"
-                  title="Supprimer le brouillon"
-                  onClick={() => void supprimerBrouillon()}
-                >
-                  <IconTrash size={19} />
-                </button>
-                <div className="mailMenuWrap">
-                  <button
-                    type="button"
-                    className="mailIconBtn"
-                    aria-label="Plus d'options"
-                    title="Plus d'options"
-                    aria-haspopup="menu"
-                    aria-expanded={menuPlus}
-                    onClick={() => setMenuPlus((v) => !v)}
-                  >
-                    <IconMore size={19} />
-                  </button>
-                  {menuPlus ? (
-                    <div className="mailMenu mailMenuUp" role="menu">
-                      <button
-                        type="button"
-                        className="mailMenuItem"
-                        role="menuitem"
-                        onClick={() => {
-                          setMenuPlus(false);
-                          setFormatVisible((v) => !v);
-                        }}
-                      >
-                        Mise en forme
-                      </button>
-                      <button
-                        type="button"
-                        className="mailMenuItem"
-                        role="menuitem"
-                        onClick={() => {
-                          setMenuPlus(false);
-                          setProgramOpen(true);
-                        }}
-                      >
-                        Programmer l&apos;envoi
-                      </button>
-                      <button
-                        type="button"
-                        className="mailMenuItem mailMenuDanger"
-                        role="menuitem"
-                        onClick={() => {
-                          setMenuPlus(false);
-                          void supprimerBrouillon();
-                        }}
-                      >
-                        Supprimer le brouillon
-                      </button>
-                    </div>
-                  ) : null}
-                </div>
               </div>
+            ))}
+          </div>
+        ) : null}
+
+        <div className="mailSaveState mailSaveStateMobile mailMobileOnly" aria-live="polite">
+          {saveState === "saving" ? "Enregistrement…" : null}
+          {saveState === "saved" && savedAt ? `Brouillon enregistré à ${savedAt}` : null}
+          {saveState === "error" ? (
+            <>
+              Brouillon non enregistré —{" "}
+              <button type="button" className="mailInlineBtn" onClick={() => void saveBrouillon()}>
+                Réessayer
+              </button>
+            </>
+          ) : null}
+        </div>
+      </div>
+
+      <div className={`mailActionBar ${formatVisible ? "" : "mailActionBarSolo"}`}>
+        <div className="mailSendGroup">
+          <button type="button" className="mailSendBtn" disabled={sending} onClick={() => void envoyer()}>
+            <span>{sending ? "Envoi…" : "Envoyer"}</span>
+          </button>
+          <button
+            type="button"
+            className="mailSendCaret"
+            aria-label="Programmer l'envoi"
+            title="Programmer l'envoi"
+            aria-haspopup="dialog"
+            aria-expanded={programOpen}
+            onClick={() => setProgramOpen(true)}
+          >
+            <IconChevronDown size={15} />
+          </button>
+        </div>
+
+        {formatVisible ? (
+          <div className="mailFormatBar" role="toolbar" aria-label="Mise en forme">
+            <button
+              type="button"
+              className={`mailFmtBtn ${bold ? "mailFmtBtnActive" : ""}`}
+              aria-label="Gras"
+              title="Gras (Ctrl+B)"
+              aria-pressed={bold}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => exec("bold")}
+            >
+              <strong>B</strong>
+            </button>
+            <button
+              type="button"
+              className={`mailFmtBtn ${italic ? "mailFmtBtnActive" : ""}`}
+              aria-label="Italique"
+              title="Italique (Ctrl+I)"
+              aria-pressed={italic}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => exec("italic")}
+            >
+              <em>I</em>
+            </button>
+            <button
+              type="button"
+              className={`mailFmtBtn ${underline ? "mailFmtBtnActive" : ""}`}
+              aria-label="Souligné"
+              title="Souligné (Ctrl+U)"
+              aria-pressed={underline}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => exec("underline")}
+            >
+              <u>U</u>
+            </button>
+            <span className="mailFmtSep mailFmtDesktopOnly" aria-hidden="true" />
+            <div className="mailColorWrap mailFmtDesktopOnly">
+              <button
+                type="button"
+                className={`mailFmtBtn ${showColors ? "mailFmtBtnActive" : ""}`}
+                aria-label="Couleur du texte"
+                title="Couleur du texte"
+                aria-haspopup="menu"
+                aria-expanded={showColors}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={ouvrirCouleurs}
+              >
+                <span className="mailFmtColorA">A</span>
+              </button>
             </div>
+            <button
+              type="button"
+              className={`mailFmtBtn mailFmtDesktopOnly ${align === "left" ? "mailFmtBtnActive" : ""}`}
+              aria-label="Aligner à gauche"
+              title="Aligner à gauche"
+              aria-pressed={align === "left"}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => exec("justifyLeft")}
+            >
+              <IconAlignLeft size={17} />
+            </button>
+            <button
+              type="button"
+              className={`mailFmtBtn mailFmtDesktopOnly ${align === "center" ? "mailFmtBtnActive" : ""}`}
+              aria-label="Centrer"
+              title="Centrer"
+              aria-pressed={align === "center"}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => exec("justifyCenter")}
+            >
+              <IconAlignCenter size={17} />
+            </button>
+            <button
+              type="button"
+              className={`mailFmtBtn mailFmtDesktopOnly ${align === "right" ? "mailFmtBtnActive" : ""}`}
+              aria-label="Aligner à droite"
+              title="Aligner à droite"
+              aria-pressed={align === "right"}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => exec("justifyRight")}
+            >
+              <IconAlignRight size={17} />
+            </button>
+            <button
+              type="button"
+              className={`mailFmtBtn mailFmtDesktopOnly ${align === "justify" ? "mailFmtBtnActive" : ""}`}
+              aria-label="Justifier"
+              title="Justifier"
+              aria-pressed={align === "justify"}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => exec("justifyFull")}
+            >
+              <IconAlignJustify size={17} />
+            </button>
+            <button
+              type="button"
+              className="mailFmtBtn"
+              aria-label="Liste à puces"
+              title="Liste à puces"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => exec("insertUnorderedList")}
+            >
+              •
+            </button>
+            <button
+              type="button"
+              className="mailFmtBtn mailFmtDesktopOnly"
+              aria-label="Liste numérotée"
+              title="Liste numérotée"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => exec("insertOrderedList")}
+            >
+              1.
+            </button>
+            <span className="mailFmtSep mailFmtDesktopOnly" aria-hidden="true" />
+            <button
+              type="button"
+              className="mailFmtBtn mailFmtDesktopOnly"
+              aria-label="Joindre un fichier"
+              title="Joindre un fichier"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <IconPaperclip size={17} />
+            </button>
+            <button
+              type="button"
+              className="mailFmtBtn"
+              aria-label="Insérer un lien"
+              title="Insérer un lien"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                const url = window.prompt("Adresse du lien :", "https://");
+                if (url && /^(https?:\/\/|mailto:)/i.test(url.trim())) {
+                  exec("createLink", url.trim());
+                }
+              }}
+            >
+              <IconLink size={17} />
+            </button>
+            <button
+              type="button"
+              className="mailFmtBtn mailFmtDesktopOnly"
+              aria-label="Insérer une photo"
+              title="Insérer une photo"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <IconImage size={17} />
+            </button>
+          </div>
+        ) : null}
+
+        <span className="mailComposeBarSpacer" />
+        <div className="mailActionEnd">
+          <button
+            type="button"
+            className="mailIconBtn mailIconBtnDanger mailFmtDesktopOnly"
+            aria-label="Supprimer le brouillon"
+            title="Supprimer le brouillon"
+            onClick={() => void supprimerBrouillon()}
+          >
+            <IconTrash size={19} />
+          </button>
+          <div className="mailMenuWrap">
+            <button
+              type="button"
+              className="mailIconBtn"
+              aria-label="Plus d'options"
+              title="Plus d'options"
+              aria-haspopup="menu"
+              aria-expanded={menuPlus}
+              onClick={() => setMenuPlus((v) => !v)}
+            >
+              <IconMore size={19} />
+            </button>
+            {menuPlus ? renderMenuPlus(false) : null}
           </div>
         </div>
       </div>
+
+      {menuPlus ? (
+        <button
+          type="button"
+          className="mailMenuBackdrop"
+          aria-label="Fermer le menu"
+          tabIndex={-1}
+          onClick={() => setMenuPlus(false)}
+        />
+      ) : null}
 
       <input
         ref={fileInputRef}
@@ -1196,7 +1191,6 @@ export function MailComposer({
           </div>
         </div>
       ) : null}
-
     </div>
   );
 }

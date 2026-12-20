@@ -41,6 +41,8 @@ import {
   prefixerSujet,
   type MailComposeDe,
   type MailComposeView,
+  type MailCorrespondantView,
+  type MailCorrespondantsResponse,
   type MailCounters,
   type MailDirectoryResponse,
   type MailDossierId,
@@ -370,6 +372,7 @@ type SelectionInterne = {
   filtre: MailFiltre | null;
   q: string;
   encadrement: string | null;
+  correspondant: string | null;
 };
 
 function normaliserSelection(options: {
@@ -378,6 +381,7 @@ function normaliserSelection(options: {
   filtre?: string | null;
   q?: string | null;
   encadrement?: string | null;
+  correspondant?: string | null;
 }): SelectionInterne {
   const libelle = normaliserLibelle(options.libelle);
   const dossier = libelle ? null : (normaliserDossier(options.dossier) ?? "reception");
@@ -387,6 +391,7 @@ function normaliserSelection(options: {
     filtre: normaliserFiltre(options.filtre),
     q: (options.q ?? "").trim().slice(0, 100),
     encadrement: options.encadrement ? options.encadrement.trim().slice(0, 80) : null,
+    correspondant: options.correspondant ? options.correspondant.trim().slice(0, 120) : null,
   };
 }
 
@@ -396,6 +401,7 @@ function filCorrespond(res: FilResume, sel: SelectionInterne, acteur: Pick<Acteu
   const suivi = suiviDe(res.conv, acteur);
 
   if (sel.encadrement && res.conv.encadrementId !== sel.encadrement) return false;
+  if (sel.correspondant && res.correspondant.id !== sel.correspondant) return false;
 
   if (acteur.role === "enseignant") {
     if (sel.libelle) {
@@ -476,6 +482,10 @@ function ligneDepuisResume(
     id: conv.id,
     objet: res.objet,
     expediteur,
+    correspondant_id: res.correspondant.id,
+    correspondant_nom: res.correspondant.nom,
+    correspondant_initiales: res.correspondant.initiales,
+    correspondant_type: res.correspondant.role === "administration" ? "administration" : "encadre",
     apercu: dernier ? apercuMessage(dernier) : "",
     date_iso: iso,
     date_label: conversationTimeLabel(iso, maintenant),
@@ -649,6 +659,10 @@ async function lignesBrouillons(
         nom: destinataires.length ? `À : ${destinataires.map((p) => p.nom).join(", ")}` : "Brouillon",
         initiales: premier?.initiales ?? "BR",
       },
+      correspondant_id: premier?.id ?? "brouillon",
+      correspondant_nom: destinataires.length ? destinataires.map((p) => p.nom).join(", ") : "Brouillon",
+      correspondant_initiales: premier?.initiales ?? "BR",
+      correspondant_type: adminSeul ? "administration" : "encadre",
       apercu: apercu || "Brouillon vide",
       date_iso: iso,
       date_label: conversationTimeLabel(iso, maintenant),
@@ -907,6 +921,7 @@ export type ListMailOptions = {
   filtre?: string | null;
   q?: string | null;
   encadrement?: string | null;
+  correspondant?: string | null;
   curseur?: string | null;
   limite?: number;
 };
@@ -983,6 +998,77 @@ export async function listThreads(
   };
 }
 
+/** Regroupe les fils d'un dossier par correspondant (écran S6). */
+export async function listCorrespondants(
+  acteur: Pick<Acteur, "role" | "id">,
+  options: ListMailOptions = {},
+): Promise<MailCorrespondantsResponse> {
+  if (acteur.role === "enseignant") await traiterEnvoisProgrammes(acteur.id);
+  const sel = normaliserSelection(options);
+  const selSansCorrespondant: SelectionInterne = { ...sel, correspondant: null };
+  const { tous, ctx } = await chargerFilsActeur(acteur, selSansCorrespondant);
+  const maintenant = new Date();
+  const groupes = new Map<string, FilResume[]>();
+  for (const res of tous) {
+    const key = res.correspondant.id;
+    const list = groupes.get(key);
+    if (list) list.push(res);
+    else groupes.set(key, [res]);
+  }
+  const all: MailCorrespondantView[] = [];
+  for (const [id, list] of groupes.entries()) {
+    const firstRow = ligneDepuisResume(list[0], acteur, ctx, maintenant);
+    const nonLus = list.reduce((acc, r) => acc + r.nonLus, 0);
+    const niveau = list.find((r) => r.niveau_label)?.niveau_label ?? null;
+    all.push({
+      id,
+      nom: firstRow.correspondant_nom,
+      initiales: firstRow.correspondant_initiales,
+      type: firstRow.correspondant_type,
+      niveau_label: niveau,
+      dernier_objet: firstRow.objet,
+      apercu: firstRow.apercu,
+      date_iso: firstRow.date_iso,
+      date_label: firstRow.date_label,
+      nombre_conversations: list.length,
+      non_lus: nonLus,
+    });
+  }
+  all.sort((a, b) => new Date(b.date_iso).getTime() - new Date(a.date_iso).getTime());
+  const total = all.length;
+  let debut = 0;
+  if (options.curseur) {
+    const idx = all.findIndex((c) => c.id === options.curseur);
+    if (idx >= 0) debut = idx + 1;
+  }
+  const limite = Math.min(Math.max(options.limite ?? 100, 1), 200);
+  const page = all.slice(debut, debut + limite);
+  const suivant = debut + limite < total ? page[page.length - 1]?.id ?? null : null;
+  const totalNonLus = await getUnreadCounter(
+    acteur.role === "enseignant" ? { role: "enseignant", id: acteur.id } : { role: "etudiant", id: acteur.id },
+  );
+  return {
+    donnees: page,
+    pagination: { total, suivant },
+    dossier: (sel.libelle ? "reception" : sel.dossier ?? "reception") as MailDossierId,
+    libelle: sel.libelle,
+    q: sel.q,
+    total_non_lus: totalNonLus,
+  };
+}
+
+/** Retourne l'identifiant du correspondant (étudiant) lié à un encadrement. */
+export async function correspondantPourEncadrement(
+  teacherId: string,
+  encadrementId: string,
+): Promise<string | null> {
+  const e = await db.encadrement.findFirst({
+    where: { id: encadrementId, teacherId },
+    select: { studentId: true },
+  });
+  return e?.studentId ?? null;
+}
+
 async function chargerConv(acteur: Pick<Acteur, "role" | "id">, filId: string): Promise<{ conv: ConvChargee; ctx: ContexteIdentites }> {
   const conv = (await db.conversation.findUnique({
     where: { id: filId },
@@ -1057,9 +1143,13 @@ export async function getThread(
     // Navigation facultative.
   }
 
+  const correspondant = correspondantDe(conv, ctx);
   return {
     id: conv.id,
     objet: objetFilDe(conv),
+    correspondant_id: correspondant.id,
+    correspondant_nom: correspondant.nom,
+    correspondant_type: correspondant.role === "administration" ? "administration" : "encadre",
     messages,
     nombre_messages: messages.length,
     suivis: suiviDe(conv, acteur),
@@ -1500,7 +1590,7 @@ export async function repondreFil(
       type: "MESSAGE",
       title: `Nouveau message de ${acteur.prenom} ${acteur.nom}`,
       body: contenu.apercu.slice(0, 140),
-      link: `/enseignant/messages/${conv.id}`,
+      link: `/enseignant/messages/fil/${conv.id}`,
       dedupeKey: `message:${message.id}`,
     });
   }

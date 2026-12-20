@@ -1,0 +1,764 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  IconArchive,
+  IconBack,
+  IconChevronRight,
+  IconClose,
+  IconForward,
+  IconLabel,
+  IconMail,
+  IconMore,
+  IconPieceJointe,
+  IconReply,
+  IconReplyAll,
+  IconStar,
+  IconTrash,
+} from "./icons";
+import { MailRail } from "./mail-folder-nav";
+import { MailToastHost } from "./mail-toast-host";
+import { TeacherFooter } from "./ui";
+import { api } from "../api/client";
+import type {
+  MailCounters,
+  MailDossierId,
+  MailFiltre,
+  MailLibelleId,
+  MailThreadView,
+} from "../domain/mail";
+import { urlFilMail, urlListeMail } from "../domain/mail";
+import { retirerImagesJointes, sanitizeHtml } from "../domain/sanitize";
+import { formatTaille, type PieceJointeView } from "../domain/types";
+
+const FOLDER_LABEL: Record<MailDossierId | MailLibelleId, string> = {
+  reception: "Réception",
+  suivis: "Suivis",
+  envoyes: "Envoyés",
+  brouillons: "Brouillons",
+  archives: "Archives",
+  corbeille: "Corbeille",
+  encadres: "Encadrés",
+  administration: "Administration",
+};
+
+function initialeDe(nom: string): string {
+  const p = nom.trim().split(/\s+/).filter(Boolean);
+  if (p.length >= 2) return (p[0][0] + p[p.length - 1][0]).toUpperCase();
+  return (nom.trim().slice(0, 2) || "?").toUpperCase();
+}
+
+function nomsParticipants(liste: { nom: string }[]): string {
+  return liste.map((p) => p.nom).join(", ");
+}
+
+function tailleFr(taille: number): string {
+  return formatTaille(taille).replace(".", ",");
+}
+
+function estImage(nom: string): boolean {
+  return /\.(png|jpe?g|gif|webp)$/i.test(nom);
+}
+
+function versionFr(version: string | null | undefined): string {
+  if (!version) return "";
+  const v = version.replace(/^v/i, "");
+  return v ? ` · v${v}` : "";
+}
+
+export function MailThreadScreen({
+  thread: initialThread,
+  initialCounters,
+  selection,
+  userId,
+  teacherName,
+}: {
+  thread: MailThreadView;
+  initialCounters: MailCounters;
+  selection: {
+    dossier?: MailDossierId | null;
+    libelle?: MailLibelleId | null;
+    filtre?: MailFiltre | null;
+    q?: string;
+    encadrement?: string | null;
+  };
+  userId: string;
+  teacherName: string;
+}) {
+  const router = useRouter();
+  const [thread, setThread] = useState(initialThread);
+  const [counters, setCounters] = useState(initialCounters);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [details, setDetails] = useState<Set<string>>(new Set());
+  const [menuLibelles, setMenuLibelles] = useState(false);
+  const [menuPlus, setMenuPlus] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const marqueLuRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    setThread(initialThread);
+    setExpanded(new Set());
+    setDetails(new Set());
+  }, [initialThread]);
+
+  useEffect(() => {
+    setCounters(initialCounters);
+  }, [initialCounters]);
+
+  useEffect(() => {
+    try {
+      window.dispatchEvent(new CustomEvent("schoolapp:teacher-msg-unread", { detail: counters.non_lus }));
+    } catch {
+      /* ignore */
+    }
+  }, [counters.non_lus]);
+
+  const dossierActif: MailDossierId = (selection.dossier as MailDossierId) ?? thread.dossier;
+  const paramsActuels = {
+    dossier: dossierActif,
+    libelle: selection.libelle ?? null,
+    filtre: selection.filtre ?? null,
+    q: selection.q,
+    encadrement: selection.encadrement ?? null,
+  };
+
+  const retourCorrespondant = selection.libelle
+    ? `/enseignant/messages/reception/${encodeURIComponent(thread.correspondant_id)}?libelle=${selection.libelle}`
+    : `/enseignant/messages/${dossierActif}/${encodeURIComponent(thread.correspondant_id)}`;
+
+  async function rafraichirCompteurs() {
+    try {
+      const res = await api.dossiers();
+      if (res.ok) setCounters(res.data);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  useEffect(() => {
+    if (thread.non_lus <= 0) return;
+    if (marqueLuRef.current === thread.id) return;
+    marqueLuRef.current = thread.id;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await api.actionFil(thread.id, "lu");
+        if (cancelled) return;
+        if (res.ok) {
+          setThread((t) => ({ ...t, non_lus: 0 }));
+          await rafraichirCompteurs();
+        }
+      } catch {
+        /* ignore */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [thread.id, thread.non_lus]);
+
+  useEffect(() => {
+    let es: EventSource | null = null;
+    try {
+      es = new EventSource("/api/v1/messages/flux");
+      const handler = (ev: MessageEvent) => {
+        try {
+          const data = JSON.parse(ev.data) as { fil_id: string };
+          if (data.fil_id === thread.id) {
+            api.fil(thread.id, paramsActuels).then((r) => {
+              if (r.ok) setThread(r.data);
+              void rafraichirCompteurs();
+            });
+          } else {
+            void rafraichirCompteurs();
+          }
+        } catch {
+          /* ignore */
+        }
+      };
+      es.addEventListener("fil.mis_a_jour", handler as EventListener);
+      es.addEventListener("message.recu", handler as EventListener);
+    } catch {
+      /* ignore */
+    }
+    return () => {
+      if (es) es.close();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [thread.id, dossierActif, selection.libelle, selection.filtre, selection.q, selection.encadrement]);
+
+  function lienReponse(mode: "repondre" | "repondre_a_tous" | "transferer"): string {
+    const p = new URLSearchParams();
+    p.set("mode", mode);
+    if (selection.libelle) p.set("libelle", selection.libelle);
+    else if (dossierActif !== "reception") p.set("dossier", dossierActif);
+    if (selection.filtre) p.set("filtre", selection.filtre);
+    if (selection.q) p.set("q", selection.q);
+    if (selection.encadrement) p.set("encadrement", selection.encadrement);
+    return `/enseignant/messages/fil/${encodeURIComponent(thread.id)}/repondre?${p.toString()}`;
+  }
+
+  async function toggleSuivi() {
+    try {
+      const res = await api.actionFil(thread.id, thread.suivis ? "non_suivi" : "suivi");
+      if (res.ok) setThread((t) => ({ ...t, suivis: !t.suivis }));
+    } catch {
+      setToast("Impossible de modifier le suivi.");
+    }
+  }
+
+  async function archiver() {
+    try {
+      await api.actionFil(thread.id, "archive");
+      router.push(retourCorrespondant);
+      router.refresh();
+    } catch {
+      setToast("Archivage impossible.");
+    }
+  }
+
+  async function corbeille() {
+    try {
+      await api.actionFil(thread.id, "corbeille");
+      router.push(retourCorrespondant);
+      router.refresh();
+    } catch {
+      setToast("Suppression impossible.");
+    }
+  }
+
+  async function restaurer() {
+    try {
+      await api.actionFil(thread.id, "restaurer");
+      const r = await api.fil(thread.id, paramsActuels);
+      if (r.ok) setThread(r.data);
+      await rafraichirCompteurs();
+    } catch {
+      setToast("Restauration impossible.");
+    }
+  }
+
+  async function marquerNonLu() {
+    try {
+      await api.actionFil(thread.id, "non_lu");
+      setThread((t) => ({ ...t, non_lus: Math.max(t.messages.length, 1) }));
+      await rafraichirCompteurs();
+      setToast("Marqué comme non lu.");
+    } catch {
+      setToast("Action impossible.");
+    }
+  }
+
+  async function marquerLu() {
+    try {
+      await api.actionFil(thread.id, "lu");
+      setThread((t) => ({ ...t, non_lus: 0 }));
+      await rafraichirCompteurs();
+    } catch {
+      setToast("Action impossible.");
+    }
+  }
+
+  async function supprimerDefinitif() {
+    if (!window.confirm("Supprimer définitivement ce message ?")) return;
+    try {
+      await api.actionFil(thread.id, "supprimer");
+      router.push(retourCorrespondant);
+      router.refresh();
+    } catch {
+      setToast("Suppression impossible.");
+    }
+  }
+
+  const messages = thread.messages;
+  const lastId = messages.length ? messages[messages.length - 1].id : null;
+  const prevId = thread.precedent ?? null;
+  const nextId = thread.suivant ?? null;
+  const dossierChip = FOLDER_LABEL[thread.dossier] ?? "Réception";
+  const dossierLabel = FOLDER_LABEL[dossierActif] ?? "Réception";
+
+  function isExpanded(id: string): boolean {
+    if (messages.length <= 1) return true;
+    if (id === lastId) return !expanded.has(`collapse:${id}`);
+    return expanded.has(id);
+  }
+
+  function toggleExpand(id: string) {
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      const key = id === lastId ? `collapse:${id}` : id;
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  function toggleDetails(id: string) {
+    setDetails((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function allerFil(id: string) {
+    router.push(urlFilMail(id, { ...paramsActuels, dossier: dossierActif }));
+  }
+
+  function MenuPlusContenu({ mobile = false }: { mobile?: boolean }) {
+    return (
+      <div className={`mailMenu mailMenuRight ${mobile ? "mailMenuMobile" : ""}`} role="menu">
+        <button
+          type="button"
+          className="mailMenuItem"
+          role="menuitem"
+          onClick={() => {
+            setMenuPlus(false);
+            if (thread.non_lus > 0) void marquerLu();
+            else void marquerNonLu();
+          }}
+        >
+          {thread.non_lus > 0 ? "Marquer comme lu" : "Marquer comme non lu"}
+        </button>
+        <button
+          type="button"
+          className="mailMenuItem"
+          role="menuitem"
+          onClick={() => {
+            setMenuPlus(false);
+            void toggleSuivi();
+          }}
+        >
+          {thread.suivis ? "Ne plus suivre" : "Suivre"}
+        </button>
+        {thread.dossier === "corbeille" ? (
+          <>
+            <button
+              type="button"
+              className="mailMenuItem"
+              role="menuitem"
+              onClick={() => {
+                setMenuPlus(false);
+                void restaurer();
+              }}
+            >
+              Restaurer
+            </button>
+            <button
+              type="button"
+              className="mailMenuItem mailMenuDanger"
+              role="menuitem"
+              onClick={() => {
+                setMenuPlus(false);
+                void supprimerDefinitif();
+              }}
+            >
+              Supprimer définitivement
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            className="mailMenuItem"
+            role="menuitem"
+            onClick={() => {
+              setMenuPlus(false);
+              void archiver();
+            }}
+          >
+            Archiver
+          </button>
+        )}
+        <span className="mailMenuSep" aria-hidden="true" />
+        <Link href={urlListeMail({ libelle: "encadres" })} className="mailMenuItem" role="menuitem" onClick={() => setMenuPlus(false)}>
+          Voir les messages « Encadrés »
+        </Link>
+        <Link href={urlListeMail({ libelle: "administration" })} className="mailMenuItem" role="menuitem" onClick={() => setMenuPlus(false)}>
+          Voir les messages « Administration »
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mailPage mailThreadPage">
+      <div className="mailPageBody">
+        <MailRail
+          counters={counters}
+          dossierActif={libelleActif()}
+          libelleActif={selection.libelle ?? null}
+          mode="thread"
+          userId={userId}
+        />
+
+        <main className="mailContent mailThreadContent" aria-label={`Message : ${thread.objet}`}>
+          <div className="mailMobileBar brand-head mailMobileOnly">
+            <button type="button" className="mailBarBtn" aria-label="Retour" onClick={() => router.push(retourCorrespondant)}>
+              <IconBack size={22} />
+            </button>
+            <span className="mailBarSpacer" />
+            <button type="button" className="mailBarBtn" aria-label="Archiver" onClick={() => void archiver()}>
+              <IconArchive size={20} />
+            </button>
+            <button type="button" className="mailBarBtn" aria-label="Supprimer" onClick={() => void corbeille()}>
+              <IconTrash size={20} />
+            </button>
+            <button type="button" className="mailBarBtn" aria-label="Marquer comme non lu" onClick={() => void marquerNonLu()}>
+              <IconMail size={20} />
+            </button>
+            <div className="mailMenuWrap">
+              <button
+                type="button"
+                className="mailBarBtn"
+                aria-label="Plus d'actions"
+                aria-haspopup="menu"
+                aria-expanded={menuPlus}
+                onClick={() => setMenuPlus((v) => !v)}
+              >
+                <IconMore size={20} />
+              </button>
+              {menuPlus ? <MenuPlusContenu mobile /> : null}
+            </div>
+          </div>
+
+          <div className="mailDesktopTop mailDesktopOnly">
+            <nav className="mailBreadcrumb" aria-label="Fil d'Ariane">
+              <Link href="/enseignant/messages/reception">Messagerie</Link>
+              <span aria-hidden="true">›</span>
+              <Link href={selection.libelle ? urlListeMail({ libelle: selection.libelle }) : urlListeMail({ dossier: dossierActif })}>
+                {dossierLabel}
+              </Link>
+              <span aria-hidden="true">›</span>
+              <Link href={retourCorrespondant}>{thread.correspondant_nom}</Link>
+              <span aria-hidden="true">›</span>
+              <b>{thread.objet}</b>
+            </nav>
+            <div className="mailToolbar" role="toolbar" aria-label="Actions du message">
+              <button type="button" className="mailIconBtn" aria-label="Archiver" title="Archiver" onClick={() => void archiver()}>
+                <IconArchive size={19} />
+              </button>
+              <button type="button" className="mailIconBtn" aria-label="Supprimer" title="Supprimer" onClick={() => void corbeille()}>
+                <IconTrash size={19} />
+              </button>
+              <button type="button" className="mailIconBtn" aria-label="Marquer comme non lu" title="Marquer comme non lu" onClick={() => void marquerNonLu()}>
+                <IconMail size={19} />
+              </button>
+              <span className="mailToolbarSep" aria-hidden="true" />
+              <div className="mailMenuWrap">
+                <button
+                  type="button"
+                  className="mailIconBtn"
+                  aria-label="Libellés"
+                  title="Libellés"
+                  aria-haspopup="menu"
+                  aria-expanded={menuLibelles}
+                  onClick={() => setMenuLibelles((v) => !v)}
+                >
+                  <IconLabel size={19} />
+                </button>
+                {menuLibelles ? (
+                  <div className="mailMenu" role="menu">
+                    <p className="mailMenuHint">Attribués automatiquement selon le correspondant.</p>
+                    {thread.libelles.map((l) => (
+                      <span key={l} className="mailMenuItemStatic">
+                        <IconLabel size={14} /> {FOLDER_LABEL[l]}
+                      </span>
+                    ))}
+                    <Link href={urlListeMail({ libelle: "encadres" })} className="mailMenuItem" role="menuitem" onClick={() => setMenuLibelles(false)}>
+                      Voir les messages « Encadrés »
+                    </Link>
+                    <Link href={urlListeMail({ libelle: "administration" })} className="mailMenuItem" role="menuitem" onClick={() => setMenuLibelles(false)}>
+                      Voir les messages « Administration »
+                    </Link>
+                  </div>
+                ) : null}
+              </div>
+              <div className="mailMenuWrap">
+                <button
+                  type="button"
+                  className="mailIconBtn"
+                  aria-label="Plus d'actions"
+                  title="Plus d'actions"
+                  aria-haspopup="menu"
+                  aria-expanded={menuPlus}
+                  onClick={() => setMenuPlus((v) => !v)}
+                >
+                  <IconMore size={19} />
+                </button>
+                {menuPlus ? <MenuPlusContenu /> : null}
+              </div>
+              <span className="mailToolbarSpacer" />
+              {thread.position ? (
+                <span className="mailToolbarPos">
+                  {thread.position.index} sur {thread.position.total}
+                </span>
+              ) : null}
+              <button
+                type="button"
+                className="mailIconBtn"
+                aria-label="Message précédent"
+                title="Message précédent"
+                disabled={!prevId}
+                onClick={() => prevId && allerFil(prevId)}
+              >
+                <IconBack size={19} />
+              </button>
+              <button
+                type="button"
+                className="mailIconBtn"
+                aria-label="Message suivant"
+                title="Message suivant"
+                disabled={!nextId}
+                onClick={() => nextId && allerFil(nextId)}
+              >
+                <IconChevronRight size={19} />
+              </button>
+            </div>
+          </div>
+
+          {menuLibelles || menuPlus ? (
+            <button
+              type="button"
+              className="mailMenuBackdrop"
+              aria-label="Fermer le menu"
+              tabIndex={-1}
+              onClick={() => {
+                setMenuLibelles(false);
+                setMenuPlus(false);
+              }}
+            />
+          ) : null}
+
+          <div className="mailThreadScroll">
+            <div className="mailThreadInner">
+              <div className="mailSubjectRow">
+                <h1 className="mailSubject">{thread.objet}</h1>
+                <button
+                  type="button"
+                  className={`mailStarBtn ${thread.suivis ? "mailStarBtnOn" : ""}`}
+                  aria-label={thread.suivis ? "Ne plus suivre" : "Suivre"}
+                  aria-pressed={thread.suivis}
+                  onClick={() => void toggleSuivi()}
+                >
+                  <IconStar size={22} filled={thread.suivis} />
+                </button>
+              </div>
+
+              <div className="mailMeta">
+                <Link href={urlListeMail({ dossier: thread.dossier })} className="mailFolderChip">
+                  {dossierChip}
+                  <IconClose size={13} />
+                </Link>
+                {thread.niveau_label ? <span className="mailLevelTag">{thread.niveau_label}</span> : null}
+                <span className="mailMsgCount">
+                  {thread.nombre_messages} message{thread.nombre_messages > 1 ? "s" : ""}
+                </span>
+                {thread.encadrement_id ? (
+                  <Link href={`/enseignant/encadres/${encodeURIComponent(thread.encadrement_id)}`} className="mailContextLink">
+                    Espace d&apos;encadrement
+                  </Link>
+                ) : null}
+              </div>
+
+              <div className="mailMsgList">
+                {messages.map((m) => {
+                  const nomAffiche = m.de.moi ? "Moi" : m.de.nom;
+                  const initiales = m.de.moi ? initialeDe(teacherName) : initialeDe(m.de.nom);
+                  if (!isExpanded(m.id)) {
+                    return (
+                      <button
+                        type="button"
+                        key={m.id}
+                        className="mailCardCollapsed"
+                        aria-expanded={false}
+                        title="Ouvrir ce message"
+                        onClick={() => toggleExpand(m.id)}
+                      >
+                        <span className="mailAvatar mailAvatarSm" aria-hidden="true">
+                          {initiales}
+                        </span>
+                        <span className="mailCollapsedName">{nomAffiche}</span>
+                        <span className="mailCollapsedPreview">{m.apercu}</span>
+                        <span className="mailCollapsedTime">{m.heure_label}</span>
+                      </button>
+                    );
+                  }
+                  const detailsOuverts = details.has(m.id);
+                  const ccTxt = m.cc.length ? ` · Cc : ${nomsParticipants(m.cc)}` : "";
+                  const resumeDest = m.de.moi
+                    ? `à ${nomsParticipants(m.a) || "moi"}${ccTxt}`
+                    : `à moi${ccTxt}`;
+                  return (
+                    <article key={m.id} className="mailCard">
+                      <header className="mailCardHead">
+                        <span className="mailAvatar" aria-hidden="true">
+                          {initiales}
+                        </span>
+                        <div className="mailCardWho">
+                          <strong>{nomAffiche}</strong>
+                          <button
+                            type="button"
+                            className="mailDestBtn"
+                            aria-expanded={detailsOuverts}
+                            onClick={() => toggleDetails(m.id)}
+                          >
+                            {resumeDest} <span aria-hidden="true">▾</span>
+                          </button>
+                        </div>
+                        <span className="mailCardTime">{m.heure_label}</span>
+                        <button
+                          type="button"
+                          className="mailIconBtn"
+                          aria-label="Répondre à ce message"
+                          title="Répondre"
+                          onClick={() => router.push(lienReponse("repondre"))}
+                        >
+                          <IconReply size={18} />
+                        </button>
+                      </header>
+
+                      {detailsOuverts ? (
+                        <dl className="mailDestDetails">
+                          <div>
+                            <dt>De</dt>
+                            <dd>{m.de.moi ? `${teacherName} (moi)` : m.de.nom}</dd>
+                          </div>
+                          <div>
+                            <dt>À</dt>
+                            <dd>{nomsParticipants(m.a) || "Moi"}</dd>
+                          </div>
+                          {m.cc.length ? (
+                            <div>
+                              <dt>Cc</dt>
+                              <dd>{nomsParticipants(m.cc)}</dd>
+                            </div>
+                          ) : null}
+                          {m.cci.length ? (
+                            <div>
+                              <dt>Cci</dt>
+                              <dd>{nomsParticipants(m.cci)}</dd>
+                            </div>
+                          ) : null}
+                        </dl>
+                      ) : null}
+
+                      <div
+                        className="mailMsgBody"
+                        dangerouslySetInnerHTML={{
+                          __html: retirerImagesJointes(
+                            sanitizeHtml(m.corps_html),
+                            m.pieces_jointes.map((p) => p.id),
+                          ),
+                        }}
+                      />
+
+                      {m.pieces_jointes.length > 0 ? (
+                        <div className="mailAttachGrid">
+                          {m.pieces_jointes.map((p: PieceJointeView) => {
+                            const image = estImage(p.nom);
+                            const url = `/api/v1/fichiers/${encodeURIComponent(p.id)}/contenu`;
+                            return (
+                              <a
+                                key={p.id}
+                                className="mailAttachCard"
+                                href={image ? `${url}?inline=1` : url}
+                                {...(image
+                                  ? { target: "_blank", rel: "noopener noreferrer" }
+                                  : { download: p.nom })}
+                              >
+                                {image ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    className="mailAttachImg"
+                                    src={`${url}?inline=1`}
+                                    alt={`Aperçu de ${p.nom}`}
+                                  />
+                                ) : (
+                                  <span className="mailAttachIcon">
+                                    <IconPieceJointe nom={p.nom} grand />
+                                  </span>
+                                )}
+                                <span className="mailAttachMeta">
+                                  <span className="mailAttachName" title={p.nom}>
+                                    {p.nom}
+                                  </span>
+                                  <span className="mailAttachSub">
+                                    {tailleFr(p.taille)}
+                                    {versionFr(p.version)}
+                                  </span>
+                                </span>
+                              </a>
+                            );
+                          })}
+                        </div>
+                      ) : null}
+
+                      {messages.length > 1 && m.id !== lastId ? (
+                        <button type="button" className="mailCollapseLink" onClick={() => toggleExpand(m.id)}>
+                          Réduire
+                        </button>
+                      ) : null}
+                    </article>
+                  );
+                })}
+              </div>
+
+              <div className="mailReplyRow mailDesktopOnly">
+                <button type="button" className="mailReplyBtn" onClick={() => router.push(lienReponse("repondre"))}>
+                  <IconReply size={17} />
+                  <span>Répondre</span>
+                </button>
+                <button type="button" className="mailReplyBtn" onClick={() => router.push(lienReponse("repondre_a_tous"))}>
+                  <IconReplyAll size={17} />
+                  <span>Répondre à tous</span>
+                </button>
+                <button type="button" className="mailReplyBtn" onClick={() => router.push(lienReponse("transferer"))}>
+                  <IconForward size={17} />
+                  <span>Transférer</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="mailReplyBar mailMobileOnly">
+            <button type="button" className="mailReplyBarBtn" onClick={() => router.push(lienReponse("repondre"))}>
+              <IconReply size={17} />
+              <span>Répondre</span>
+            </button>
+            <button type="button" className="mailReplyBarBtn" onClick={() => router.push(lienReponse("repondre_a_tous"))}>
+              <IconReplyAll size={17} />
+              <span>Répondre à tous</span>
+            </button>
+            <button type="button" className="mailReplyBarBtn" onClick={() => router.push(lienReponse("transferer"))}>
+              <IconForward size={17} />
+              <span>Transférer</span>
+            </button>
+          </div>
+        </main>
+      </div>
+
+      <div className="mailFoot mailFootDesktop">
+        <TeacherFooter />
+      </div>
+      <MailToastHost />
+      {toast ? (
+        <div className="mailToastWrap">
+          <div className="mailToastSimple" role="alert">
+            <span>{toast}</span>
+            <button type="button" onClick={() => setToast(null)} aria-label="Fermer">
+              ×
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+
+  function libelleActif(): MailDossierId {
+    return selection.libelle ? "reception" : dossierActif;
+  }
+}

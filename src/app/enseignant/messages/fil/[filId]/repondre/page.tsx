@@ -1,8 +1,9 @@
+import { notFound } from "next/navigation";
 import { requireTeacher } from "@/lib/teacher-session";
-import { prefillComposition, chargerBrouillon, annuaireMail } from "@/features/encadrement/server/mail-service";
+import { chargerBrouillon, annuaireMail, getThread, prefillComposition } from "@/features/encadrement/server/mail-service";
 import { normaliserMode, normaliserDossier, normaliserLibelle, normaliserFiltre, construireQsMail } from "@/features/encadrement/domain/mail";
 import { MailComposer } from "@/features/encadrement/components/mail-composer";
-import { TeacherAppShell } from "../../../teacher-app-shell";
+import { TeacherAppShell } from "../../../../teacher-app-shell";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,13 @@ export default async function TeacherReplyPage({
   const brouillonId = premier(sp.brouillon).trim() || null;
 
   const acteurComplet = (await (await import("@/features/encadrement/server/actor")).getActeur())!;
+  const opts = {
+    dossier: dossier ?? undefined,
+    libelle: libelle ?? undefined,
+    filtre: filtre ?? undefined,
+    q: q || undefined,
+    encadrement: encadrement ?? undefined,
+  };
 
   let initial;
   let resolvedBrouillonId = brouillonId;
@@ -43,13 +51,30 @@ export default async function TeacherReplyPage({
     initial = await prefillComposition(acteurComplet, filId, mode);
   }
 
+  let thread;
+  try {
+    thread = await getThread({ role: "enseignant", id: teacher.id }, filId, opts);
+  } catch {
+    notFound();
+  }
+
   const directory = await annuaireMail(teacher.id);
-  const selection = { dossier: dossier ?? (libelle ? null : "reception"), libelle, filtre, q, encadrement };
-  const retour = `/enseignant/messages/${filId}${construireQsMail(selection)}`;
+  const selection = { dossier: dossier ?? thread.dossier, libelle, filtre, q, encadrement };
+  const retour = `/enseignant/messages/fil/${encodeURIComponent(filId)}${construireQsMail(selection, { dossier: true })}`;
+  const retourLabel =
+    mode === "transferer"
+      ? "Message"
+      : thread.correspondant_nom || "Message";
 
   return (
-    <TeacherAppShell teacher={teacher} shellClassName="conversation-shell">
-      <MailComposer initial={initial} directory={directory} brouillonId={resolvedBrouillonId} retour={retour} />
+    <TeacherAppShell teacher={teacher} shellClassName="conversation-shell mail-shell">
+      <MailComposer
+        initial={initial}
+        directory={directory}
+        brouillonId={resolvedBrouillonId}
+        retour={retour}
+        retourLabel={retourLabel}
+      />
     </TeacherAppShell>
   );
 }
