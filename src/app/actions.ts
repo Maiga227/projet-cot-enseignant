@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { getCurrentStudent, SESSION_COOKIE } from "@/lib/session";
+import { getCurrentStudent, SESSION_COOKIE, isSecureRequest } from "@/lib/session";
 import { createTeacherSession, revokeCurrentTeacherSession } from "@/lib/teacher-session";
 import { verifyPassword } from "@/lib/password";
 import { adapter, type CourseStats } from "@/lib/adapter";
@@ -120,7 +120,7 @@ export async function loginAction(
   store.set(SESSION_COOKIE, student.id, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: await isSecureRequest(),
     path: "/",
     maxAge: remember ? 60 * 60 * 24 * 30 : 60 * 60 * 8,
   });
