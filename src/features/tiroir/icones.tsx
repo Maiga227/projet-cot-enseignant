@@ -139,6 +139,34 @@ export function IconeProfil(p: IconeProps) {
   );
 }
 
+export function IconeEnseignements(p: IconeProps) {
+  return (
+    <Svg {...p}>
+      <path d="M12 6.5C10.5 5.2 8.4 4.5 4 4.5v13c4.4 0 6.5.7 8 2 1.5-1.3 3.6-2 8-2v-13c-4.4 0-6.5.7-8 2z" />
+      <path d="M12 6.5v13" />
+    </Svg>
+  );
+}
+
+export function IconeEncadres(p: IconeProps) {
+  return (
+    <Svg {...p}>
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M2.8 19c.7-3.1 3-4.8 6.2-4.8s5.5 1.7 6.2 4.8" />
+      <path d="M15.2 5.2a3 3 0 0 1 0 5.8M17.6 14.6c1.9.5 3.2 1.9 3.7 4.4" />
+    </Svg>
+  );
+}
+
+export function IconeMessagerie(p: IconeProps) {
+  return (
+    <Svg {...p}>
+      <rect x="3" y="5.5" width="18" height="13" rx="2" />
+      <path d="M3.5 7l8.5 6 8.5-6" />
+    </Svg>
+  );
+}
+
 export function IconeDeconnexion(p: IconeProps) {
   return (
     <Svg {...p}>

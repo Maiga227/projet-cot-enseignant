@@ -2,18 +2,29 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { ComponentType } from "react";
 import { badgeUnread } from "@/features/encadrement/domain/types";
+import {
+  IconeEmploiDuTemps,
+  IconeEncadres,
+  IconeEnseignements,
+  IconeMessagerie,
+  IconeNotes,
+  IconeProfil,
+  IconeSupportDeCours,
+  IconeTableauDeBord,
+} from "@/features/tiroir/icones";
 import { useTeacherMsgUnread } from "./teacher-unread";
 
-const LIENS = [
-  { href: "/enseignant", label: "Tableau de bord" },
-  { href: "/enseignant/profil", label: "Mon profil" },
-  { href: "/enseignant/enseignements", label: "Mes enseignements" },
-  { href: "/enseignant/emploi-du-temps", label: "Emploi du temps" },
-  { href: "/enseignant/notes", label: "Notes et évaluations" },
-  { href: "/enseignant/support-de-cours", label: "Support de cours" },
-  { href: "/enseignant/encadres", label: "Mes encadrés" },
-  { href: "/enseignant/messages", label: "Messagerie" },
+const LIENS: { href: string; label: string; Icone: ComponentType<{ size?: number }> }[] = [
+  { href: "/enseignant", label: "Tableau de bord", Icone: IconeTableauDeBord },
+  { href: "/enseignant/profil", label: "Mon profil", Icone: IconeProfil },
+  { href: "/enseignant/enseignements", label: "Mes enseignements", Icone: IconeEnseignements },
+  { href: "/enseignant/emploi-du-temps", label: "Emploi du temps", Icone: IconeEmploiDuTemps },
+  { href: "/enseignant/notes", label: "Notes et évaluations", Icone: IconeNotes },
+  { href: "/enseignant/support-de-cours", label: "Support de cours", Icone: IconeSupportDeCours },
+  { href: "/enseignant/encadres", label: "Mes encadrés", Icone: IconeEncadres },
+  { href: "/enseignant/messages", label: "Messagerie", Icone: IconeMessagerie },
 ];
 
 export function TeacherSidebarNav({ msgUnread = 0 }: { msgUnread?: number }) {
@@ -28,18 +39,23 @@ export function TeacherSidebarNav({ msgUnread = 0 }: { msgUnread?: number }) {
               ? pathname === "/enseignant"
               : pathname === lien.href || pathname.startsWith(`${lien.href}/`);
           const estMessagerie = lien.href === "/enseignant/messages";
+          const Icone = lien.Icone;
           return (
             <li key={lien.href}>
               <Link
                 href={lien.href}
+                title={lien.label}
                 aria-current={actif ? "page" : undefined}
                 aria-label={
                   estMessagerie && nonLus > 0 ? `Messagerie, ${nonLus} message${nonLus > 1 ? "s" : ""} non lu${nonLus > 1 ? "s" : ""}` : undefined
                 }
-                className={`flex min-h-11 items-center rounded-lg px-3 text-sm text-white hover:bg-white/10 ${
+                className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-white hover:bg-white/10 ${
                   actif ? "bg-white/15 font-semibold" : "font-medium"
                 }`}
               >
+                <span className="nav-icone inline-flex shrink-0" aria-hidden="true">
+                  <Icone size={22} />
+                </span>
                 <span className="min-w-0 flex-1 truncate">{lien.label}</span>
                 {estMessagerie && nonLus > 0 && (
                   <span

@@ -1,14 +1,30 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { useRouter } from "next/navigation";
-import { TeacherFooter } from "./ui";
-import { IconPlus, IconTrash, IconLink, IconImage, IconFormat, IconMinimize, IconMaximize, IconMore, IconReply, IconReplyAll, IconForward, IconSend } from "./icons";
+import {
+  IconClose,
+  IconPaperclip,
+  IconSend,
+  IconMore,
+  IconMinimize,
+  IconMaximize,
+  IconTrash,
+  IconLink,
+  IconImage,
+  IconPieceJointe,
+  IconChevronDown,
+  IconBack,
+  IconAlignLeft,
+  IconAlignCenter,
+  IconAlignRight,
+  IconAlignJustify,
+} from "./icons";
 import { api } from "../api/client";
 import type { MailComposeView, MailDirectoryResponse, MailParticipant } from "../domain/mail";
-import { sanitizeHtml } from "../domain/sanitize";
+import { PALETTE_COULEURS_TEXTE } from "../domain/mail";
+import { retirerImagesJointes, sanitizeHtml } from "../domain/sanitize";
 import { formatTaille } from "../domain/types";
-import { Toast } from "./ui";
 
 type PendingPiece = {
   localId: string;
@@ -19,8 +35,6 @@ type PendingPiece = {
   id: string | null;
 };
 
-
-
 function uid(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
   return "id-" + Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -30,6 +44,10 @@ function formatHeure(d: Date): string {
   const h = String(d.getHours()).padStart(2, "0");
   const m = String(d.getMinutes()).padStart(2, "0");
   return `${h}:${m}`;
+}
+
+function tailleFr(taille: number): string {
+  return formatTaille(taille).replace(".", ",");
 }
 
 export function MailComposer({
@@ -59,7 +77,7 @@ export function MailComposer({
       progression: 100,
       erreur: null,
       id: p.id,
-    }))
+    })),
   );
   const [brouillonId, setBrouillonId] = useState<string | null>(initialBrouillonId);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -69,8 +87,12 @@ export function MailComposer({
   const [formatVisible, setFormatVisible] = useState(true);
   const [expanded, setExpanded] = useState(false);
   const [menuPlus, setMenuPlus] = useState(false);
-  const [menuProgrammer, setMenuProgrammer] = useState(false);
+  const [programOpen, setProgramOpen] = useState(false);
   const [programmeLe, setProgrammeLe] = useState("");
+  const [programError, setProgramError] = useState<string | null>(null);
+  const [showColors, setShowColors] = useState(false);
+  const [colorPos, setColorPos] = useState<{ left: number; bottom: number } | null>(null);
+  const [align, setAlign] = useState<"left" | "center" | "right" | "justify">("left");
   const [queryA, setQueryA] = useState("");
   const [queryCc, setQueryCc] = useState("");
   const [queryCci, setQueryCci] = useState("");
@@ -82,21 +104,20 @@ export function MailComposer({
 
   const bodyRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const photoModeRef = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dirtyRef = useRef(false);
   const idemKeyRef = useRef<string>(uid());
   const initialSetRef = useRef(false);
+  const savedRangeRef = useRef<Range | null>(null);
 
-  // Set initial body html once.
   useEffect(() => {
     if (bodyRef.current && !initialSetRef.current) {
-      bodyRef.current.innerHTML = sanitizeHtml(initial.corps_html);
+      const ids = initial.pieces_jointes.map((p) => p.id);
+      bodyRef.current.innerHTML = retirerImagesJointes(sanitizeHtml(initial.corps_html), ids);
       initialSetRef.current = true;
     }
-  }, [initial.corps_html]);
+  }, [initial.corps_html, initial.pieces_jointes]);
 
-  // Autosave on dirty (5s).
   useEffect(() => {
     if (!dirtyRef.current) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
@@ -113,21 +134,24 @@ export function MailComposer({
     dirtyRef.current = true;
   }
 
-  async function saveBrouillon(): Promise<boolean> {
-    // Build payload; skip if completely empty.
-    const hasContent =
+  function hasContent(): boolean {
+    return (
       a.length > 0 ||
       cc.length > 0 ||
       cci.length > 0 ||
       objet.trim().length > 0 ||
       (bodyRef.current?.innerText?.trim().length ?? 0) > 0 ||
-      pieces.some((p) => p.id);
-    if (!hasContent && !brouillonId) return true;
+      pieces.some((p) => p.id)
+    );
+  }
+
+  async function saveBrouillon(): Promise<boolean> {
+    if (!hasContent() && !brouillonId) return true;
     setSaveState("saving");
     try {
       const html = bodyRef.current?.innerHTML ?? corps;
-      const clean = sanitizeHtml(html);
       const ids = pieces.filter((p) => p.id).map((p) => p.id as string);
+      const clean = retirerImagesJointes(sanitizeHtml(html), ids);
       const payload = {
         mode: initial.mode,
         fil_id: initial.fil_id,
@@ -143,11 +167,9 @@ export function MailComposer({
         id = uid();
         setBrouillonId(id);
       }
-      const res = await api.enregistrerBrouillon(id, payload);
+      await api.enregistrerBrouillon(id, payload);
       setSavedAt(formatHeure(new Date()));
       setSaveState("saved");
-      // update brouillonId from server? server uses our id. keep.
-      void res;
       return true;
     } catch {
       setSaveState("error");
@@ -155,21 +177,11 @@ export function MailComposer({
     }
   }
 
-  function hasContent(): boolean {
-    return (
-      a.length > 0 ||
-      cc.length > 0 ||
-      cci.length > 0 ||
-      objet.trim().length > 0 ||
-      (bodyRef.current?.innerText?.trim().length ?? 0) > 0 ||
-      pieces.some((p) => p.id)
-    );
-  }
-
   async function fermer() {
     if (hasContent()) {
       await saveBrouillon();
     }
+    window.dispatchEvent(new Event("schoolapp:mail-refresh"));
     router.push(retour);
   }
 
@@ -177,26 +189,33 @@ export function MailComposer({
     if (brouillonId) {
       try {
         await api.supprimerBrouillon(brouillonId);
-      } catch {}
+      } catch {
+        /* ignore */
+      }
     }
-    router.push(retour);
     window.dispatchEvent(new Event("schoolapp:mail-refresh"));
+    router.push(retour);
   }
 
   async function envoyer(programme?: string) {
     setSendError(null);
+    setProgramError(null);
     if (initial.mode !== "repondre" && initial.mode !== "repondre_a_tous" && a.length === 0) {
       setErrorsA("Ajoutez au moins un destinataire.");
       return;
     }
-    if (objet.trim() === "") {
+    if (pieces.some((p) => !p.id && !p.erreur)) {
+      setSendError("Attendez la fin de l'envoi des pièces jointes.");
+      return;
+    }
+    if (objet.trim() === "" && !programme) {
       const ok = window.confirm("Envoyer sans objet ?");
       if (!ok) return;
     }
     setSending(true);
     try {
-      const html = sanitizeHtml(bodyRef.current?.innerHTML ?? "");
       const ids = pieces.filter((p) => p.id).map((p) => p.id as string);
+      const html = retirerImagesJointes(sanitizeHtml(bodyRef.current?.innerHTML ?? ""), ids);
       if (programme) {
         const r = await api.programmerEnvoi({
           mode: initial.mode,
@@ -211,8 +230,13 @@ export function MailComposer({
         });
         if (!r.ok) throw new Error(r.message);
         if (brouillonId) {
-          try { await api.supprimerBrouillon(brouillonId); } catch {}
+          try {
+            await api.supprimerBrouillon(brouillonId);
+          } catch {
+            /* ignore */
+          }
         }
+        setProgramOpen(false);
         window.dispatchEvent(new Event("schoolapp:mail-refresh"));
         router.push(retour);
         return;
@@ -220,48 +244,61 @@ export function MailComposer({
       let res;
       if (initial.mode === "repondre" || initial.mode === "repondre_a_tous") {
         if (!initial.fil_id) throw new Error("Fil manquant.");
-        res = await api.repondreFil(initial.fil_id, {
-          mode: initial.mode,
-          a: a.map((p) => p.id),
-          cc: cc.map((p) => p.id),
-          cci: cci.map((p) => p.id),
-          objet,
-          corps_html: html,
-          pieces_jointes: ids,
-        }, idemKeyRef.current);
+        res = await api.repondreFil(
+          initial.fil_id,
+          {
+            mode: initial.mode,
+            a: a.map((p) => p.id),
+            cc: cc.map((p) => p.id),
+            cci: cci.map((p) => p.id),
+            objet,
+            corps_html: html,
+            pieces_jointes: ids,
+          },
+          idemKeyRef.current,
+        );
       } else {
-        res = await api.envoyerMail({
-          mode: initial.mode,
-          a: a.map((p) => p.id),
-          cc: cc.map((p) => p.id),
-          cci: cci.map((p) => p.id),
-          objet,
-          corps_html: html,
-          pieces_jointes: ids,
-        }, idemKeyRef.current);
+        res = await api.envoyerMail(
+          {
+            mode: initial.mode,
+            a: a.map((p) => p.id),
+            cc: cc.map((p) => p.id),
+            cci: cci.map((p) => p.id),
+            objet,
+            corps_html: html,
+            pieces_jointes: ids,
+          },
+          idemKeyRef.current,
+        );
       }
       if (!res.ok) throw new Error(res.message);
       if (brouillonId) {
         try {
           await api.supprimerBrouillon(brouillonId);
-        } catch {}
+        } catch {
+          /* ignore */
+        }
       }
       try {
         sessionStorage.setItem(
           "uconnect:mail-toast",
-          JSON.stringify({ filId: res.data.id, texte: "Message envoyé" })
+          JSON.stringify({ filId: res.data.id, texte: "Message envoyé" }),
         );
-      } catch {}
+      } catch {
+        /* ignore */
+      }
       window.dispatchEvent(new Event("schoolapp:mail-refresh"));
       router.push(retour);
     } catch (e) {
-      setSendError(e instanceof Error ? e.message : "Envoi impossible.");
+      const message = e instanceof Error ? e.message : "Envoi impossible.";
+      if (programme) setProgramError(message);
+      else setSendError(message);
     } finally {
       setSending(false);
     }
   }
 
-  async function televerser(file: File, insererApres = false): Promise<string | null> {
+  async function televerser(file: File): Promise<string | null> {
     const localId = uid();
     setPieces((prev) => [
       ...prev,
@@ -269,41 +306,22 @@ export function MailComposer({
     ]);
     try {
       const res = await api.televerserFichier(file, (pct) => {
-        setPieces((prev) =>
-          prev.map((x) => (x.localId === localId ? { ...x, progression: pct } : x))
-        );
+        setPieces((prev) => prev.map((x) => (x.localId === localId ? { ...x, progression: pct } : x)));
       });
       if (!res.ok) throw new Error(res.message);
       setPieces((prev) =>
-        prev.map((x) =>
-          x.localId === localId ? { ...x, progression: 100, id: res.data.id } : x
-        )
+        prev.map((x) => (x.localId === localId ? { ...x, progression: 100, id: res.data.id } : x)),
       );
-      if (insererApres && /\.(png|jpe?g|gif|webp)$/i.test(file.name)) {
-        insererImage(res.data.id, file.name);
-      }
       markDirty();
       return res.data.id;
     } catch (e) {
       setPieces((prev) =>
         prev.map((x) =>
-          x.localId === localId
-            ? { ...x, erreur: e instanceof Error ? e.message : "Échec" }
-            : x
-        )
+          x.localId === localId ? { ...x, erreur: e instanceof Error ? e.message : "Échec" } : x,
+        ),
       );
       return null;
     }
-  }
-
-  function insererImage(id: string, nom: string) {
-    const el = bodyRef.current;
-    if (!el) return;
-    el.focus();
-    const html = `<img src="/api/v1/fichiers/${id}/contenu?inline=1" alt="${nom.replace(/"/g, "&quot;")}" />`;
-    document.execCommand("insertHTML", false, html);
-    markDirty();
-    setCorps(el.innerHTML);
   }
 
   function exec(cmd: string, value?: string) {
@@ -321,7 +339,73 @@ export function MailComposer({
       setBold(document.queryCommandState("bold"));
       setItalic(document.queryCommandState("italic"));
       setUnderline(document.queryCommandState("underline"));
-    } catch {}
+      if (document.queryCommandState("justifyCenter")) setAlign("center");
+      else if (document.queryCommandState("justifyRight")) setAlign("right");
+      else if (document.queryCommandState("justifyFull")) setAlign("justify");
+      else setAlign("left");
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function fermerCouleurs() {
+    setShowColors(false);
+    setColorPos(null);
+  }
+
+  function memoriserSelection() {
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return;
+    const r = sel.getRangeAt(0);
+    if (bodyRef.current && bodyRef.current.contains(r.commonAncestorContainer)) {
+      savedRangeRef.current = r.cloneRange();
+    }
+  }
+
+  function restaurerSelection() {
+    const el = bodyRef.current;
+    if (!el) return;
+    el.focus();
+    const r = savedRangeRef.current;
+    if (!r) return;
+    const sel = window.getSelection();
+    if (!sel) return;
+    sel.removeAllRanges();
+    sel.addRange(r);
+  }
+
+  function appliquerCouleur(valeur: string) {
+    const el = bodyRef.current;
+    if (!el) return;
+    restaurerSelection();
+    try {
+      document.execCommand("styleWithCSS", false, "true");
+    } catch {
+      /* ignore */
+    }
+    document.execCommand("foreColor", false, valeur);
+    try {
+      document.execCommand("styleWithCSS", false, "false");
+    } catch {
+      /* ignore */
+    }
+    markDirty();
+    setCorps(el.innerHTML);
+    refreshFormatState();
+  }
+
+  function ouvrirCouleurs(e: ReactMouseEvent<HTMLButtonElement>) {
+    if (showColors) {
+      fermerCouleurs();
+      return;
+    }
+    memoriserSelection();
+    const r = e.currentTarget.getBoundingClientRect();
+    setColorPos({
+      left: Math.max(8, Math.min(r.left, window.innerWidth - 303)),
+      bottom: window.innerHeight - r.top + 8,
+    });
+    setShowColors(true);
   }
 
   function ajouterParticipant(p: MailParticipant, target: "a" | "cc" | "cci") {
@@ -331,6 +415,7 @@ export function MailComposer({
     if (target === "cc") setQueryCc("");
     if (target === "cci") setQueryCci("");
     setActiveField(null);
+    if (target === "a") setErrorsA(null);
     markDirty();
   }
 
@@ -342,426 +427,465 @@ export function MailComposer({
 
   function filtreDirectory(q: string, exclude: Set<string>): MailDirectoryResponse["interlocuteurs"] {
     const needle = q.trim().toLowerCase();
-    const all = directory.interlocuteurs;
-    return all
+    return directory.interlocuteurs
       .filter((p) => !exclude.has(p.id))
       .filter((p) => {
         if (!needle) return true;
-        return (
-          p.nom.toLowerCase().includes(needle) ||
-          p.sous_titre.toLowerCase().includes(needle)
-        );
+        return p.nom.toLowerCase().includes(needle) || p.sous_titre.toLowerCase().includes(needle);
       })
       .slice(0, 8);
+  }
+
+  function versParticipant(p: MailDirectoryResponse["interlocuteurs"][number]): MailParticipant {
+    return {
+      id: p.id,
+      nom: p.nom,
+      initiales: p.initiales,
+      role: p.type === "administration" ? "administration" : "encadre",
+    };
   }
 
   const titre =
     initial.mode === "repondre"
       ? "Répondre"
       : initial.mode === "repondre_a_tous"
-      ? "Répondre à tous"
-      : initial.mode === "transferer"
-      ? "Transférer"
-      : "Nouveau message";
+        ? "Répondre à tous"
+        : initial.mode === "transferer"
+          ? "Transférer"
+          : "Nouveau message";
 
   const excludeA = new Set(a.map((p) => p.id));
   const excludeCc = new Set([...a.map((p) => p.id), ...cc.map((p) => p.id)]);
   const excludeCci = new Set([...a.map((p) => p.id), ...cc.map((p) => p.id), ...cci.map((p) => p.id)]);
+  const suggestionsA = activeField === "a" ? filtreDirectory(queryA, excludeA) : [];
+  const suggestionsCc = activeField === "cc" ? filtreDirectory(queryCc, excludeCc) : [];
+  const suggestionsCci = activeField === "cci" ? filtreDirectory(queryCci, excludeCci) : [];
+
+  const corpsVide =
+    !corps ||
+    corps === "<br>" ||
+    corps === "<div><br></div>" ||
+    corps.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim() === "";
+
+  const retourLabel =
+    retour.includes("/messages/") && !retour.endsWith("/messages") && !retour.includes("/messages?")
+      ? "Message"
+      : "Réception";
+
+  function champPills(
+    label: string,
+    liste: MailParticipant[],
+    query: string,
+    setQuery: (v: string) => void,
+    target: "a" | "cc" | "cci",
+    exclude: Set<string>,
+    suggestions: MailDirectoryResponse["interlocuteurs"],
+  ) {
+    return (
+      <div className="mailComposeRow">
+        <span className="mailComposeRowLabel">{label}</span>
+        <div className="mailComposeToContent">
+          <div className="mailPillInput" role="group" aria-label={`${label} : destinataires`}>
+            {liste.map((p) => (
+              <span key={p.id} className="mailPill">
+                <span>{p.nom}</span>
+                <button
+                  type="button"
+                  className="mailPillRemove"
+                  aria-label={`Retirer ${p.nom}`}
+                  onClick={() => retirerParticipant(p.id, target)}
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+            <input
+              className="mailPillField"
+              type="text"
+              aria-label={
+                target === "a"
+                  ? "Ajouter un destinataire"
+                  : target === "cc"
+                    ? "Ajouter un destinataire en copie"
+                    : "Ajouter un destinataire en copie cachée"
+              }
+              placeholder={liste.length === 0 && target === "a" ? "Nom ou service…" : ""}
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setActiveField(target);
+              }}
+              onFocus={() => setActiveField(target)}
+              onBlur={() => {
+                setTimeout(() => setActiveField((f) => (f === target ? null : f)), 120);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setActiveField(null);
+                if (e.key === "Enter") {
+                  const list = filtreDirectory(query, exclude);
+                  if (list.length > 0) {
+                    e.preventDefault();
+                    ajouterParticipant(versParticipant(list[0]), target);
+                  }
+                }
+              }}
+            />
+          </div>
+          {target === "a" ? (
+            <button
+              type="button"
+              className="mailCcToggle"
+              aria-expanded={showCc}
+              onClick={() => setShowCc((v) => !v)}
+            >
+              <span>Cc Cci</span>
+              <IconChevronDown size={13} />
+            </button>
+          ) : null}
+        </div>
+        {suggestions.length > 0 ? (
+          <ul className="mailSuggest" role="listbox" aria-label={`Suggestions pour ${label}`}>
+            {suggestions.map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  className="mailSuggestItem"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => ajouterParticipant(versParticipant(p), target)}
+                >
+                  <span className="mailSuggestName">{p.nom}</span>
+                  <span className="mailSuggestSub">{p.sous_titre}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {target === "a" && errorsA ? (
+          <p className="mailFieldError" role="alert">
+            {errorsA}
+          </p>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
-    <div className="mailComposePage">
-      <div className="mailComposeTop mailMobileOnly">
-        <button type="button" className="mailIconBtn" aria-label="Fermer" onClick={fermer}>
-          ✕
+    <div className="mailComposeApp">
+      <h1 className="mailSrOnly">{titre}</h1>
+
+      <div className="mailComposeTopBar">
+        <button type="button" className="mailBarBtn" aria-label="Fermer" onClick={() => void fermer()}>
+          <IconClose size={22} />
         </button>
-        <div className="mailComposeTopSpacer" />
+        <span className="mailBarSpacer" />
         <button
           type="button"
-          className="mailIconBtn"
+          className="mailBarBtn"
           aria-label="Joindre un fichier"
           onClick={() => fileInputRef.current?.click()}
         >
-          📎
+          <IconPaperclip size={21} />
         </button>
         <button
           type="button"
-          className="mailIconBtn mailComposeSendIcon"
+          className="mailBarBtn"
+          aria-label="Joindre une image"
+          onClick={() => fileInputRef.current?.click()}
+        >
+          <IconImage size={21} />
+        </button>
+        <button
+          type="button"
+          className="mailBarBtn mailComposeTopSend"
           aria-label="Envoyer"
           disabled={sending}
-          onClick={() => envoyer()}
+          onClick={() => void envoyer()}
         >
-          <IconSend size={16} />
+          <IconSend size={19} />
         </button>
         <button
           type="button"
-          className="mailIconBtn"
+          className="mailBarBtn"
           aria-label="Plus d'options"
+          aria-haspopup="menu"
+          aria-expanded={menuPlus}
           onClick={() => setMenuPlus((v) => !v)}
         >
-          <IconMore size={16} />
+          <IconMore size={21} />
         </button>
         {menuPlus ? (
-          <div className="mailMenu mailMenuRight" role="menu">
+          <>
             <button
               type="button"
-              className="mailMenuItem"
-              role="menuitem"
-              onClick={() => {
-                setMenuPlus(false);
-                setFormatVisible((v) => !v);
-              }}
-            >
-              Mise en forme
-            </button>
-            <button
-              type="button"
-              className="mailMenuItem"
-              role="menuitem"
-              onClick={() => {
-                setMenuPlus(false);
-                setMenuProgrammer(true);
-              }}
-            >
-              Programmer l&apos;envoi
-            </button>
-            <button
-              type="button"
-              className="mailMenuItem mailMenuDanger"
-              role="menuitem"
-              onClick={() => {
-                setMenuPlus(false);
-                void supprimerBrouillon();
-              }}
-            >
-              Supprimer le brouillon
-            </button>
-          </div>
+              className="mailMenuBackdrop"
+              aria-label="Fermer le menu"
+              tabIndex={-1}
+              onClick={() => setMenuPlus(false)}
+            />
+            <div className="mailMenu mailMenuDown" role="menu">
+              <button
+                type="button"
+                className="mailMenuItem"
+                role="menuitem"
+                onClick={() => {
+                  setMenuPlus(false);
+                  setFormatVisible((v) => !v);
+                }}
+              >
+                Mise en forme
+              </button>
+              <button
+                type="button"
+                className="mailMenuItem"
+                role="menuitem"
+                onClick={() => {
+                  setMenuPlus(false);
+                  setProgramOpen(true);
+                }}
+              >
+                Programmer l&apos;envoi
+              </button>
+              <button
+                type="button"
+                className="mailMenuItem mailMenuDanger"
+                role="menuitem"
+                onClick={() => {
+                  setMenuPlus(false);
+                  void supprimerBrouillon();
+                }}
+              >
+                Supprimer le brouillon
+              </button>
+            </div>
+          </>
         ) : null}
       </div>
 
-      <div className="mailComposeWrap">
-        <a className="mailComposeBack mailDesktopOnly" href={retour}>
-          ‹ {retour.includes("/messages/") && !retour.endsWith("/messages") ? "Message" : "Réception"}
-        </a>
-
-        <div className={`mailWin ${expanded ? "mailWinExpanded" : ""}`}>
-          <div className="mailWinTitleBar">
-            <span className="mailWinTitle">{titre}</span>
-            <div className="mailWinControls">
-              <button
-                type="button"
-                className="mailWinCtrl"
-                aria-label="Réduire"
-                onClick={() => void fermer()}
-              >
-                <IconMinimize size={14} />
-              </button>
-              <button
-                type="button"
-                className="mailWinCtrl"
-                aria-label="Agrandir"
-                onClick={() => setExpanded((v) => !v)}
-              >
-                <IconMaximize size={14} />
-              </button>
-              <button
-                type="button"
-                className="mailWinCtrl mailWinCtrlClose"
-                aria-label="Fermer"
-                onClick={() => void fermer()}
-              >
-                ✕
-              </button>
+      <div className="mailComposePage">
+        <div className="mailComposeInner">
+          <div className={`mailWindow ${expanded ? "mailWindowExpanded" : ""}`}>
+            <div className="mailWindowHead">
+              <a className="mailWindowBack" href={retour}>
+                <IconBack size={16} />
+                <span>{retourLabel}</span>
+              </a>
+              <span className="mailWindowTitle">{titre}</span>
+              <div className="mailWindowHeadEnd">
+                <div className="mailWindowTools">
+                  <button
+                    type="button"
+                    className="mailWinCtrl"
+                    aria-label="Joindre un fichier"
+                    title="Joindre un fichier"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <IconPaperclip size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    className="mailWinCtrl"
+                    aria-label="Joindre une image"
+                    title="Joindre une image"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <IconImage size={18} />
+                  </button>
+                </div>
+                <div className="mailWindowControls">
+                  <button
+                    type="button"
+                    className="mailWinCtrl"
+                    aria-label="Réduire"
+                    title="Réduire"
+                    onClick={() => void fermer()}
+                  >
+                    <IconMinimize size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    className="mailWinCtrl"
+                    aria-label={expanded ? "Réduire la fenêtre" : "Agrandir"}
+                    title={expanded ? "Réduire la fenêtre" : "Agrandir"}
+                    aria-pressed={expanded}
+                    onClick={() => setExpanded((v) => !v)}
+                  >
+                    <IconMaximize size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    className="mailWinCtrl"
+                    aria-label="Fermer"
+                    title="Fermer"
+                    onClick={() => void fermer()}
+                  >
+                    <IconClose size={16} />
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
 
-          {sendError ? (
-            <div className="mailSendError" role="alert">
-              {sendError}{" "}
-              <button type="button" onClick={() => void envoyer()}>
-                Réessayer
-              </button>
-            </div>
-          ) : null}
-
-          <div className="mailWinBody">
-            <div className="mailField mailFieldDe">
-              <span className="mailFieldLabel">De</span>
-              <span className="mailFieldStatic">
-                {de.nom} · {de.sous_titre}
-              </span>
-            </div>
-
-            <div className="mailField">
-              <span className="mailFieldLabel">À</span>
-              <div className="mailPillsInput">
-                {a.map((p) => (
-                  <span key={p.id} className="mailPill">
-                    {p.nom}
-                    <button
-                      type="button"
-                      className="mailPillRemove"
-                      aria-label={`Retirer ${p.nom}`}
-                      onClick={() => retirerParticipant(p.id, "a")}
-                    >
-                      ×
-                    </button>
-                  </span>
-                ))}
-                <input
-                  className="mailPillsField"
-                  type="text"
-                  placeholder={a.length === 0 ? "Nom ou service…" : ""}
-                  value={queryA}
-                  onChange={(e) => {
-                    setQueryA(e.target.value);
-                    setActiveField("a");
-                  }}
-                  onFocus={() => setActiveField("a")}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") setActiveField(null);
-                    if (e.key === "Enter") {
-                      const list = filtreDirectory(queryA, excludeA);
-                      if (list.length > 0) {
-                        e.preventDefault();
-                        ajouterParticipant({ id: list[0].id, nom: list[0].nom, initiales: list[0].initiales, role: list[0].type === "administration" ? "administration" : "encadre" }, "a");
-                      }
-                    }
-                  }}
-                />
-                <button
-                  type="button"
-                  className="mailCcToggle"
-                  onClick={() => setShowCc((v) => !v)}
-                  aria-expanded={showCc}
-                >
-                  Cc Cci {showCc ? "▾" : "▸"}
+            {sendError ? (
+              <div className="mailSendError" role="alert">
+                <span>{sendError}</span>
+                <button type="button" className="mailSendRetry" onClick={() => void envoyer()}>
+                  Réessayer
                 </button>
               </div>
-              {activeField === "a" && filtreDirectory(queryA, excludeA).length > 0 ? (
-                <ul className="mailSuggest" role="listbox">
-                  {filtreDirectory(queryA, excludeA).map((p) => (
-                    <li key={p.id}>
-                      <button
-                        type="button"
-                        className="mailSuggestItem"
-                        onClick={() => ajouterParticipant({ id: p.id, nom: p.nom, initiales: p.initiales, role: p.type === "administration" ? "administration" : "encadre" }, "a")}
-                      >
-                        <span className="mailSuggestName">{p.nom}</span>
-                        <span className="mailSuggestSub">{p.sous_titre}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              {errorsA ? <p className="mailFieldError">{errorsA}</p> : null}
-            </div>
-
-            {showCc ? (
-              <>
-                <div className="mailField">
-                  <span className="mailFieldLabel">Cc</span>
-                  <div className="mailPillsInput">
-                    {cc.map((p) => (
-                      <span key={p.id} className="mailPill">
-                        {p.nom}
-                        <button
-                          type="button"
-                          className="mailPillRemove"
-                          aria-label={`Retirer ${p.nom}`}
-                          onClick={() => retirerParticipant(p.id, "cc")}
-                        >
-                          ×
-                        </button>
-                      </span>
-                    ))}
-                    <input
-                      className="mailPillsField"
-                      type="text"
-                      placeholder=""
-                      value={queryCc}
-                      onChange={(e) => {
-                        setQueryCc(e.target.value);
-                        setActiveField("cc");
-                      }}
-                      onFocus={() => setActiveField("cc")}
-                      onKeyDown={(e) => {
-                        if (e.key === "Escape") setActiveField(null);
-                        if (e.key === "Enter") {
-                          const list = filtreDirectory(queryCc, excludeCc);
-                          if (list.length > 0) {
-                            e.preventDefault();
-                            ajouterParticipant({ id: list[0].id, nom: list[0].nom, initiales: list[0].initiales, role: list[0].type === "administration" ? "administration" : "encadre" }, "cc");
-                          }
-                        }
-                      }}
-                    />
-                  </div>
-                  {activeField === "cc" && filtreDirectory(queryCc, excludeCc).length > 0 ? (
-                    <ul className="mailSuggest" role="listbox">
-                      {filtreDirectory(queryCc, excludeCc).map((p) => (
-                        <li key={p.id}>
-                          <button
-                            type="button"
-                            className="mailSuggestItem"
-                            onClick={() => ajouterParticipant({ id: p.id, nom: p.nom, initiales: p.initiales, role: p.type === "administration" ? "administration" : "encadre" }, "cc")}
-                          >
-                            <span className="mailSuggestName">{p.nom}</span>
-                            <span className="mailSuggestSub">{p.sous_titre}</span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </div>
-                <div className="mailField">
-                  <span className="mailFieldLabel">Cci</span>
-                  <div className="mailPillsInput">
-                    {cci.map((p) => (
-                      <span key={p.id} className="mailPill">
-                        {p.nom}
-                        <button
-                          type="button"
-                          className="mailPillRemove"
-                          aria-label={`Retirer ${p.nom}`}
-                          onClick={() => retirerParticipant(p.id, "cci")}
-                        >
-                          ×
-                        </button>
-                      </span>
-                    ))}
-                    <input
-                      className="mailPillsField"
-                      type="text"
-                      placeholder=""
-                      value={queryCci}
-                      onChange={(e) => {
-                        setQueryCci(e.target.value);
-                        setActiveField("cci");
-                      }}
-                      onFocus={() => setActiveField("cci")}
-                      onKeyDown={(e) => {
-                        if (e.key === "Escape") setActiveField(null);
-                        if (e.key === "Enter") {
-                          const list = filtreDirectory(queryCci, excludeCci);
-                          if (list.length > 0) {
-                            e.preventDefault();
-                            ajouterParticipant({ id: list[0].id, nom: list[0].nom, initiales: list[0].initiales, role: list[0].type === "administration" ? "administration" : "encadre" }, "cci");
-                          }
-                        }
-                      }}
-                    />
-                  </div>
-                  {activeField === "cci" && filtreDirectory(queryCci, excludeCci).length > 0 ? (
-                    <ul className="mailSuggest" role="listbox">
-                      {filtreDirectory(queryCci, excludeCci).map((p) => (
-                        <li key={p.id}>
-                          <button
-                            type="button"
-                            className="mailSuggestItem"
-                            onClick={() => ajouterParticipant({ id: p.id, nom: p.nom, initiales: p.initiales, role: p.type === "administration" ? "administration" : "encadre" }, "cci")}
-                          >
-                            <span className="mailSuggestName">{p.nom}</span>
-                            <span className="mailSuggestSub">{p.sous_titre}</span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </div>
-              </>
             ) : null}
 
-            <div className="mailField">
-              <span className="mailFieldLabel">Objet</span>
-              <input
-                className="mailObjet"
-                type="text"
-                value={objet}
-                maxLength={200}
-                onChange={(e) => {
-                  setObjet(e.target.value);
-                  markDirty();
-                }}
-                placeholder="Objet du message"
-              />
-            </div>
+            <div className="mailWindowBody">
+              <div className="mailComposeRow mailComposeRowDe">
+                <span className="mailComposeRowLabel">De</span>
+                <span className="mailComposeRowValue">
+                  {de.nom} · {de.sous_titre}
+                </span>
+                <span className="mailSaveState" aria-live="polite">
+                  {saveState === "saving" ? "Enregistrement…" : null}
+                  {saveState === "saved" && savedAt ? `Brouillon enregistré à ${savedAt}` : null}
+                  {saveState === "error" ? (
+                    <>
+                      Brouillon non enregistré —{" "}
+                      <button type="button" className="mailInlineBtn" onClick={() => void saveBrouillon()}>
+                        Réessayer
+                      </button>
+                    </>
+                  ) : null}
+                </span>
+              </div>
 
-            <div className="mailBodyWrap">
-              <div
-                ref={bodyRef}
-                className="mailBodyEditor"
-                contentEditable
-                suppressContentEditableWarning
-                role="textbox"
-                aria-multiline="true"
-                aria-label="Corps du message"
-                onInput={() => {
-                  markDirty();
-                  setCorps(bodyRef.current?.innerHTML ?? "");
-                  refreshFormatState();
-                }}
-                onKeyUp={refreshFormatState}
-                onMouseUp={refreshFormatState}
-                onFocus={refreshFormatState}
-              />
-              {(!corps || corps === "<br>" || corps === "") && !bodyRef.current?.innerText?.trim() ? (
-                <div className="mailBodyPlaceholder" aria-hidden="true">
-                  Écrivez votre message…
-                </div>
+              {champPills("À", a, queryA, setQueryA, "a", excludeA, suggestionsA)}
+
+              {showCc ? (
+                <>
+                  {champPills("Cc", cc, queryCc, setQueryCc, "cc", excludeCc, suggestionsCc)}
+                  {champPills("Cci", cci, queryCci, setQueryCci, "cci", excludeCci, suggestionsCci)}
+                </>
               ) : null}
-            </div>
 
-            {pieces.length > 0 ? (
-              <div className="mailPieces">
-                {pieces.map((p) => (
-                  <div key={p.localId} className={`mailPiece ${p.erreur ? "mailPieceError" : ""}`}>
-                    <span className="mailPieceName" title={p.nom}>
-                      📎 {p.nom}
-                    </span>
-                    <span className="mailPieceSize">{formatTaille(p.taille)}</span>
-                    {p.erreur ? (
-                      <>
-                        <span className="mailPieceErrText">{p.erreur}</span>
-                        <button
-                          type="button"
-                          className="mailPieceBtn"
-                          onClick={() => {
-                            // retry: remove then re-add not possible; just remove
-                            setPieces((prev) => prev.filter((x) => x.localId !== p.localId));
-                          }}
-                        >
-                          Retirer
-                        </button>
-                      </>
-                    ) : p.progression < 100 ? (
-                      <div className="mailPieceProgress">
-                        <div className="mailPieceProgressBar" style={{ width: `${p.progression}%` }} />
-                      </div>
-                    ) : (
+              <label className="mailComposeRow mailComposeRowObjet">
+                <span className="mailComposeRowLabel">Objet</span>
+                <input
+                  className="mailObjetInput"
+                  type="text"
+                  value={objet}
+                  maxLength={200}
+                  onChange={(e) => {
+                    setObjet(e.target.value);
+                    markDirty();
+                  }}
+                  placeholder="Objet du message"
+                />
+              </label>
+
+              <div className="mailEditorWrap">
+                <div
+                  ref={bodyRef}
+                  className="mailEditor"
+                  contentEditable
+                  suppressContentEditableWarning
+                  role="textbox"
+                  aria-multiline="true"
+                  aria-label="Corps du message"
+                  onInput={() => {
+                    markDirty();
+                    setCorps(bodyRef.current?.innerHTML ?? "");
+                    refreshFormatState();
+                  }}
+                  onKeyUp={refreshFormatState}
+                  onMouseUp={refreshFormatState}
+                  onFocus={refreshFormatState}
+                />
+                {corpsVide ? (
+                  <div className="mailEditorPlaceholder" aria-hidden="true">
+                    Écrivez votre message…
+                  </div>
+                ) : null}
+              </div>
+
+              {pieces.length > 0 ? (
+                <div className="mailPieceList">
+                  {pieces.map((p) => (
+                    <div key={p.localId} className={`mailPiece ${p.erreur ? "mailPieceError" : ""}`}>
+                      <IconPieceJointe nom={p.nom} />
+                      <span className="mailPieceInfo">
+                        <span className="mailPieceName" title={p.nom}>
+                          {p.nom}
+                        </span>
+                        {p.erreur ? (
+                          <span className="mailPieceErrText">{p.erreur}</span>
+                        ) : !p.id ? (
+                          <span className="mailPieceProgressRow">
+                            <span
+                              className="mailPieceProgress"
+                              role="progressbar"
+                              aria-label={`Envoi de ${p.nom}`}
+                              aria-valuenow={Math.round(p.progression)}
+                              aria-valuemin={0}
+                              aria-valuemax={100}
+                            >
+                              <span
+                                className="mailPieceProgressBar"
+                                style={{ width: `${p.progression}%` }}
+                              />
+                            </span>
+                            <span className="mailPieceProgressPct">
+                              {Math.round(p.progression)} %
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="mailPieceSize">{tailleFr(p.taille)}</span>
+                        )}
+                      </span>
                       <button
                         type="button"
-                        className="mailPieceBtn"
+                        className="mailPieceRemove"
                         aria-label={`Retirer ${p.nom}`}
+                        title="Retirer"
                         onClick={() => {
                           setPieces((prev) => prev.filter((x) => x.localId !== p.localId));
                           markDirty();
                         }}
                       >
-                        ✕
+                        <IconClose size={15} />
                       </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            ) : null}
+                    </div>
+                  ))}
+                </div>
+              ) : null}
 
-            {formatVisible ? (
-              <div className="mailFormatBar">
+            </div>
+
+            <div className={`mailActionBar ${formatVisible ? "" : "mailActionBarSolo"}`}>
+              <div className="mailSendGroup">
+                <button
+                  type="button"
+                  className="mailSendBtn"
+                  disabled={sending}
+                  onClick={() => void envoyer()}
+                >
+                  <IconSend size={16} />
+                  <span>{sending ? "Envoi…" : "Envoyer"}</span>
+                </button>
+                <button
+                  type="button"
+                  className="mailSendCaret"
+                  aria-label="Programmer l'envoi"
+                  title="Programmer l'envoi"
+                  aria-haspopup="dialog"
+                  aria-expanded={programOpen}
+                  onClick={() => setProgramOpen(true)}
+                >
+                  <IconChevronDown size={15} />
+                </button>
+              </div>
+
+              {formatVisible ? (
+                <div className="mailFormatBar" role="toolbar" aria-label="Mise en forme">
                 <button
                   type="button"
                   className={`mailFmtBtn ${bold ? "mailFmtBtnActive" : ""}`}
                   aria-label="Gras"
+                  title="Gras (Ctrl+B)"
                   aria-pressed={bold}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => exec("bold")}
@@ -772,6 +896,7 @@ export function MailComposer({
                   type="button"
                   className={`mailFmtBtn ${italic ? "mailFmtBtnActive" : ""}`}
                   aria-label="Italique"
+                  title="Italique (Ctrl+I)"
                   aria-pressed={italic}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => exec("italic")}
@@ -782,6 +907,7 @@ export function MailComposer({
                   type="button"
                   className={`mailFmtBtn ${underline ? "mailFmtBtnActive" : ""}`}
                   aria-label="Souligné"
+                  title="Souligné (Ctrl+U)"
                   aria-pressed={underline}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => exec("underline")}
@@ -789,49 +915,70 @@ export function MailComposer({
                   <u>U</u>
                 </button>
                 <span className="mailFmtSep" aria-hidden="true" />
+                <div className="mailColorWrap">
+                  <button
+                    type="button"
+                    className={`mailFmtBtn ${showColors ? "mailFmtBtnActive" : ""}`}
+                    aria-label="Couleur du texte"
+                    title="Couleur du texte"
+                    aria-haspopup="menu"
+                    aria-expanded={showColors}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={ouvrirCouleurs}
+                  >
+                    <span className="mailFmtColorA">A</span>
+                  </button>
+                </div>
+                <span className="mailFmtSep" aria-hidden="true" />
                 <button
                   type="button"
-                  className="mailFmtBtn"
-                  aria-label="Couleur du texte"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    const c = window.prompt("Couleur (hex, ex. #1b4a8a) :", "#1b4a8a");
-                    if (c) exec("foreColor", c);
-                  }}
-                >
-                  A
-                </button>
-                <button
-                  type="button"
-                  className="mailFmtBtn"
+                  className={`mailFmtBtn ${align === "left" ? "mailFmtBtnActive" : ""}`}
                   aria-label="Aligner à gauche"
+                  title="Aligner à gauche"
+                  aria-pressed={align === "left"}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => exec("justifyLeft")}
                 >
-                  ≡
+                  <IconAlignLeft size={17} />
                 </button>
                 <button
                   type="button"
-                  className="mailFmtBtn"
+                  className={`mailFmtBtn ${align === "center" ? "mailFmtBtnActive" : ""}`}
                   aria-label="Centrer"
+                  title="Centrer"
+                  aria-pressed={align === "center"}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => exec("justifyCenter")}
                 >
-                  ≡
+                  <IconAlignCenter size={17} />
                 </button>
                 <button
                   type="button"
-                  className="mailFmtBtn"
+                  className={`mailFmtBtn ${align === "right" ? "mailFmtBtnActive" : ""}`}
                   aria-label="Aligner à droite"
+                  title="Aligner à droite"
+                  aria-pressed={align === "right"}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => exec("justifyRight")}
                 >
-                  ≡
+                  <IconAlignRight size={17} />
+                </button>
+                <button
+                  type="button"
+                  className={`mailFmtBtn ${align === "justify" ? "mailFmtBtnActive" : ""}`}
+                  aria-label="Justifier"
+                  title="Justifier"
+                  aria-pressed={align === "justify"}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => exec("justifyFull")}
+                >
+                  <IconAlignJustify size={17} />
                 </button>
                 <button
                   type="button"
                   className="mailFmtBtn"
                   aria-label="Liste à puces"
+                  title="Liste à puces"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => exec("insertUnorderedList")}
                 >
@@ -841,6 +988,7 @@ export function MailComposer({
                   type="button"
                   className="mailFmtBtn"
                   aria-label="Liste numérotée"
+                  title="Liste numérotée"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => exec("insertOrderedList")}
                 >
@@ -850,134 +998,81 @@ export function MailComposer({
                   type="button"
                   className="mailFmtBtn"
                   aria-label="Insérer un lien"
+                  title="Insérer un lien"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
                     const url = window.prompt("Adresse du lien :", "https://");
-                    if (url) exec("createLink", url);
+                    if (url && /^(https?:\/\/|mailto:)/i.test(url.trim())) {
+                      exec("createLink", url.trim());
+                    }
                   }}
                 >
-                  <IconLink size={14} />
+                  <IconLink size={16} />
                 </button>
-              </div>
-            ) : null}
-
-            <div className="mailSaveState">
-              {saveState === "saving" ? "Enregistrement…" : null}
-              {saveState === "saved" && savedAt ? `Brouillon enregistré à ${savedAt}` : null}
-              {saveState === "error" ? (
-                <>
-                  Brouillon non enregistré —{" "}
-                  <button type="button" onClick={() => void saveBrouillon()}>
-                    Réessayer
-                  </button>
-                </>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="mailActionBar mailComposeActions">
-            <button
-              type="button"
-              className="mailSendSplit"
-              disabled={sending}
-              onClick={() => void envoyer()}
-            >
-              <IconSend size={14} /> {sending ? "Envoi…" : "Envoyer"}
-            </button>
-            <div className="mailSplitMenuWrap">
-              <button
-                type="button"
-                className="mailSendSplitCaret"
-                aria-label="Programmer l'envoi"
-                aria-haspopup="menu"
-                onClick={() => setMenuProgrammer((v) => !v)}
-              >
-                ▾
-              </button>
-              {menuProgrammer ? (
-                <div className="mailMenu mailMenuRight" role="menu">
-                  <label className="mailProgramLabel">
-                    Programmer pour
-                    <input
-                      type="datetime-local"
-                      value={programmeLe}
-                      onChange={(e) => setProgrammeLe(e.target.value)}
-                      className="mailProgramInput"
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    className="mailMenuItem"
-                    role="menuitem"
-                    disabled={!programmeLe}
-                    onClick={() => {
-                      setMenuProgrammer(false);
-                      void envoyer(new Date(programmeLe).toISOString());
-                    }}
-                  >
-                    Programmer
-                  </button>
                 </div>
               ) : null}
-            </div>
 
-            <button
-              type="button"
-              className={`mailIconBtn ${formatVisible ? "mailIconBtnActive" : ""}`}
-              aria-label="Mise en forme"
-              aria-pressed={formatVisible}
-              onClick={() => setFormatVisible((v) => !v)}
-            >
-              <IconFormat size={16} />
-            </button>
-            <button
-              type="button"
-              className="mailIconBtn"
-              aria-label="Joindre un fichier"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              📎
-            </button>
-            <button
-              type="button"
-              className="mailIconBtn"
-              aria-label="Insérer un lien"
-              onClick={() => {
-                const url = window.prompt("Adresse du lien :", "https://");
-                if (url) exec("createLink", url);
-              }}
-            >
-              <IconLink size={16} />
-            </button>
-            <button
-              type="button"
-              className="mailIconBtn"
-              aria-label="Insérer une photo"
-              onClick={() => { photoModeRef.current = true; fileInputRef.current?.click(); }}
-            >
-              <IconImage size={16} />
-            </button>
-
-            <div className="mailActionBarSpacer" />
-
-            <button
-              type="button"
-              className="mailIconBtn mailIconBtnDanger"
-              aria-label="Supprimer le brouillon"
-              onClick={() => void supprimerBrouillon()}
-            >
-              <IconTrash size={16} />
-            </button>
-            <div className="mailMenuWrap">
-              <button
-                type="button"
-                className="mailIconBtn"
-                aria-label="Plus d'options"
-                aria-haspopup="menu"
-                onClick={() => setMenuPlus((v) => !v)}
-              >
-                <IconMore size={16} />
-              </button>
+              <div className="mailActionEnd">
+                <button
+                  type="button"
+                  className="mailIconBtn mailIconBtnDanger"
+                  aria-label="Supprimer le brouillon"
+                  title="Supprimer le brouillon"
+                  onClick={() => void supprimerBrouillon()}
+                >
+                  <IconTrash size={19} />
+                </button>
+                <div className="mailMenuWrap">
+                  <button
+                    type="button"
+                    className="mailIconBtn"
+                    aria-label="Plus d'options"
+                    title="Plus d'options"
+                    aria-haspopup="menu"
+                    aria-expanded={menuPlus}
+                    onClick={() => setMenuPlus((v) => !v)}
+                  >
+                    <IconMore size={19} />
+                  </button>
+                  {menuPlus ? (
+                    <div className="mailMenu mailMenuUp" role="menu">
+                      <button
+                        type="button"
+                        className="mailMenuItem"
+                        role="menuitem"
+                        onClick={() => {
+                          setMenuPlus(false);
+                          setFormatVisible((v) => !v);
+                        }}
+                      >
+                        Mise en forme
+                      </button>
+                      <button
+                        type="button"
+                        className="mailMenuItem"
+                        role="menuitem"
+                        onClick={() => {
+                          setMenuPlus(false);
+                          setProgramOpen(true);
+                        }}
+                      >
+                        Programmer l&apos;envoi
+                      </button>
+                      <button
+                        type="button"
+                        className="mailMenuItem mailMenuDanger"
+                        role="menuitem"
+                        onClick={() => {
+                          setMenuPlus(false);
+                          void supprimerBrouillon();
+                        }}
+                      >
+                        Supprimer le brouillon
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -991,18 +1086,117 @@ export function MailComposer({
         className="mailHiddenInput"
         onChange={async (e) => {
           const files = Array.from(e.target.files ?? []);
-          const photo = photoModeRef.current;
-          photoModeRef.current = false;
           for (const f of files) {
-            await televerser(f, photo);
+            await televerser(f);
           }
           e.target.value = "";
         }}
       />
 
-      <TeacherFooter />
+      {showColors && colorPos ? (
+        <>
+          <button
+            type="button"
+            className="mailColorBackdrop"
+            aria-label="Fermer la palette de couleurs"
+            tabIndex={-1}
+            onClick={fermerCouleurs}
+          />
+          <div
+            className="mailColorMenu"
+            role="dialog"
+            aria-label="Couleur du texte"
+            style={{ left: colorPos.left, bottom: colorPos.bottom }}
+          >
+            <div className="mailColorGrid" role="group" aria-label="Palette de couleurs">
+              {PALETTE_COULEURS_TEXTE.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  className="mailColorSwatch"
+                  style={{ background: c.valeur }}
+                  title={c.label}
+                  aria-label={c.label}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    appliquerCouleur(c.valeur);
+                    fermerCouleurs();
+                  }}
+                />
+              ))}
+            </div>
+            <label className="mailColorCustom">
+              <span>Couleur personnalisée…</span>
+              <input
+                type="color"
+                className="mailColorInput"
+                aria-label="Couleur personnalisée"
+                onChange={(e) => {
+                  const valeur = e.target.value;
+                  appliquerCouleur(valeur);
+                  fermerCouleurs();
+                }}
+              />
+            </label>
+          </div>
+        </>
+      ) : null}
 
-      <div className="mailToastWrap" />
+      {programOpen ? (
+        <div className="mailDialogLayer">
+          <button
+            type="button"
+            className="mailDialogBackdrop"
+            aria-label="Fermer"
+            tabIndex={-1}
+            onClick={() => setProgramOpen(false)}
+          />
+          <div className="mailDialog" role="dialog" aria-modal="true" aria-label="Programmer l'envoi">
+            <h2 className="mailDialogTitle">Programmer l&apos;envoi</h2>
+            <label className="mailDialogField">
+              <span>Date et heure d&apos;envoi</span>
+              <input
+                type="datetime-local"
+                className="mailDialogInput"
+                value={programmeLe}
+                onChange={(e) => setProgrammeLe(e.target.value)}
+              />
+            </label>
+            {programError ? (
+              <p className="mailFieldError" role="alert">
+                {programError}
+              </p>
+            ) : null}
+            <div className="mailDialogActions">
+              <button
+                type="button"
+                className="mailDialogBtn"
+                onClick={() => {
+                  setProgramOpen(false);
+                  setProgramError(null);
+                }}
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                className="mailDialogBtn mailDialogBtnPrimary"
+                disabled={!programmeLe || sending}
+                onClick={() => {
+                  if (new Date(programmeLe).getTime() <= Date.now()) {
+                    setProgramError("Choisissez une date et une heure futures.");
+                    return;
+                  }
+                  void envoyer(new Date(programmeLe).toISOString());
+                }}
+              >
+                {sending ? "Programmation…" : "Programmer"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
     </div>
   );
 }

@@ -195,6 +195,16 @@ export function sanitizeHtml(input: string): string {
   return out;
 }
 
+/** Retire les images du corps qui sont déjà présentées comme pièces jointes. */
+export function retirerImagesJointes(html: string, ids: string[]): string {
+  if (!html || ids.length === 0) return html;
+  const ensemble = new Set(ids);
+  return html.replace(/<img\b[^>]*>/gi, (balise) => {
+    const m = /src="\/api\/v1\/fichiers\/([^"\/?]+)\/contenu/i.exec(balise);
+    return m && ensemble.has(decodeURIComponent(m[1])) ? "" : balise;
+  });
+}
+
 /** Texte brut d'un HTML : pour l'aperçu, la recherche et la longueur. */
 export function htmlVersTexte(html: string): string {
   if (!html) return "";

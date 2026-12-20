@@ -44,7 +44,7 @@ export default async function TeacherMessagesPage({
   const titre = `${teacher.firstName} ${teacher.lastName}`;
 
   return (
-    <TeacherAppShell teacher={teacher} shellClassName="conversation-shell">
+    <TeacherAppShell teacher={teacher}>
       <MailWorkspace
         initialList={list}
         initialCounters={counters}

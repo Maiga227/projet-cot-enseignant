@@ -18,6 +18,15 @@ function base({ size = 20, ...rest }: IconProps) {
   };
 }
 
+export function IconCompose(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  );
+}
+
 export function IconSearch(props: IconProps) {
   return (
     <svg {...base(props)}>
@@ -66,6 +75,65 @@ export function IconFile(props: IconProps) {
       <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" />
       <path d="M14 3v5h5" />
     </svg>
+  );
+}
+
+export type NaturePiece =
+  | "image"
+  | "pdf"
+  | "word"
+  | "excel"
+  | "powerpoint"
+  | "archive"
+  | "texte"
+  | "autre";
+
+const SIGLES_PIECE: Record<NaturePiece, string> = {
+  image: "",
+  pdf: "PDF",
+  word: "DOC",
+  excel: "XLS",
+  powerpoint: "PPT",
+  archive: "ZIP",
+  texte: "TXT",
+  autre: "",
+};
+
+export function naturePiece(nom: string): NaturePiece {
+  const m = /\.([a-z0-9]+)$/i.exec(nom);
+  const ext = m ? m[1].toLowerCase() : "";
+  if (["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg"].includes(ext)) return "image";
+  if (ext === "pdf") return "pdf";
+  if (["doc", "docx", "odt", "rtf"].includes(ext)) return "word";
+  if (["xls", "xlsx", "ods", "csv"].includes(ext)) return "excel";
+  if (["ppt", "pptx", "odp"].includes(ext)) return "powerpoint";
+  if (["zip", "rar", "7z"].includes(ext)) return "archive";
+  if (["txt", "md"].includes(ext)) return "texte";
+  return "autre";
+}
+
+/** Icône de pièce jointe selon la nature du fichier (image, PDF, DOC, XLS…). */
+export function IconPieceJointe({ nom, grand = false }: { nom: string; grand?: boolean }) {
+  const nature = naturePiece(nom);
+  const cls = `mailFileBadge mailFileBadge-${nature}${grand ? " mailFileBadgeLg" : ""}`;
+  if (nature === "image") {
+    return (
+      <span className={cls} aria-hidden="true">
+        <IconImage size={grand ? 26 : 17} />
+      </span>
+    );
+  }
+  if (nature === "autre") {
+    return (
+      <span className={cls} aria-hidden="true">
+        <IconFile size={grand ? 26 : 17} />
+      </span>
+    );
+  }
+  return (
+    <span className={cls} aria-hidden="true">
+      {SIGLES_PIECE[nature]}
+    </span>
   );
 }
 
@@ -346,6 +414,38 @@ export function IconMaximize(props: IconProps) {
   return (
     <svg {...base(props)}>
       <path d="M6 6h12v12H6z" />
+    </svg>
+  );
+}
+
+export function IconAlignLeft(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 6h16M4 10h10M4 14h16M4 18h10" />
+    </svg>
+  );
+}
+
+export function IconAlignCenter(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 6h16M7 10h10M4 14h16M7 18h10" />
+    </svg>
+  );
+}
+
+export function IconAlignRight(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 6h16M10 10h10M4 14h16M10 18h10" />
+    </svg>
+  );
+}
+
+export function IconAlignJustify(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 6h16M4 10h16M4 14h16M4 18h16" />
     </svg>
   );
 }

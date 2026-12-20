@@ -42,11 +42,38 @@ export const CORPS_HTML_MAX = 60_000;
 export const DESTINATAIRES_MAX = 20;
 export const BROUILLON_CORPS_MAX = 60_000;
 
-export const COULEURS_TEXTE: { id: string; label: string; valeur: string }[] = [
-  { id: "bleu", label: "Bleu", valeur: "#1b4a8a" },
+/** Palette de couleurs du texte : une rangée de gris, puis 8 teintes sur 4 niveaux. */
+const NIVEAUX_TEXTE = ["Clair", "Moyen", "Foncé", "Très foncé"] as const;
+const TEINTES_TEXTE: { id: string; label: string; valeurs: [string, string, string, string] }[] = [
+  { id: "rouge", label: "Rouge", valeurs: ["#f87171", "#dc2626", "#b91c1c", "#7f1d1d"] },
+  { id: "orange", label: "Orange", valeurs: ["#fdba74", "#ea580c", "#c2410c", "#7c2d12"] },
+  { id: "ambre", label: "Ambre", valeurs: ["#fcd34d", "#d97706", "#b45309", "#78350f"] },
+  { id: "vert", label: "Vert", valeurs: ["#86efac", "#16a34a", "#15803d", "#14532d"] },
+  { id: "turquoise", label: "Turquoise", valeurs: ["#5eead4", "#0d9488", "#0f766e", "#134e4a"] },
+  { id: "bleu", label: "Bleu", valeurs: ["#93c5fd", "#2563eb", "#1d4ed8", "#1e3a8a"] },
+  { id: "indigo", label: "Indigo", valeurs: ["#a5b4fc", "#4f46e5", "#4338ca", "#312e81"] },
+  { id: "violet", label: "Violet", valeurs: ["#d8b4fe", "#9333ea", "#7e22ce", "#581c87"] },
+];
+const GRIS_TEXTE: { id: string; label: string; valeur: string }[] = [
   { id: "noir", label: "Noir", valeur: "#111827" },
-  { id: "rouge", label: "Rouge", valeur: "#b3261e" },
-  { id: "vert", label: "Vert", valeur: "#1e6b3a" },
+  { id: "gris-fonce", label: "Gris foncé", valeur: "#374151" },
+  { id: "gris", label: "Gris", valeur: "#6b7280" },
+  { id: "gris-moyen", label: "Gris moyen", valeur: "#9ca3af" },
+  { id: "gris-clair", label: "Gris clair", valeur: "#d1d5db" },
+  { id: "gris-tres-clair", label: "Gris très clair", valeur: "#e5e7eb" },
+  { id: "blanc-casse", label: "Blanc cassé", valeur: "#f9fafb" },
+  { id: "blanc", label: "Blanc", valeur: "#ffffff" },
+];
+
+export const PALETTE_COULEURS_TEXTE: { id: string; label: string; valeur: string }[] = [
+  ...GRIS_TEXTE,
+  ...TEINTES_TEXTE.flatMap((t) =>
+    t.valeurs.map((valeur, i) => ({
+      id: `${t.id}-${i + 1}`,
+      label: i === 0 ? `${t.label} clair` : i === 1 ? t.label : `${t.label} ${NIVEAUX_TEXTE[i].toLowerCase()}`,
+      valeur,
+    })),
+  ),
 ];
 
 export function estDossierMail(v: unknown): v is MailDossierId {
