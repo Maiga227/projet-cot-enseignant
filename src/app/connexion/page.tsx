@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCurrentStudent } from "@/lib/session";
+import { getCurrentTeacher } from "@/lib/teacher-session";
 import { getBrand } from "@/lib/brand";
 import { BrandProvider } from "@/components/brand-provider";
 import { LoginForm } from "./login-form";
@@ -7,6 +8,9 @@ import { LoginForm } from "./login-form";
 export const dynamic = "force-dynamic";
 
 export default async function ConnexionPage() {
+  // Portail d'entrée unique : chaque session retrouve son espace.
+  const teacher = await getCurrentTeacher();
+  if (teacher) redirect("/enseignant");
   const student = await getCurrentStudent();
   if (student) redirect("/tableau-de-bord");
   const brand = await getBrand();
@@ -42,7 +46,7 @@ export default async function ConnexionPage() {
 
         <footer className="login-foot page-foot px-5 pb-3 pt-1 text-center">
           <p className="text-[0.6875rem] leading-relaxed text-[#7d8b99]">
-            Conformément à la Loi n° 2022-59 relative à la protection des données à caractère personnel (HAPDP), vos informations sont confidentielles et traitées uniquement pour la gestion de votre scolarité. Vous disposez d’un droit d’accès et de rectification auprès de l’administration.
+            Conformément à la Loi n° 2022-59 relative à la protection des données à caractère personnel (HAPDP), vos informations sont confidentielles et traitées uniquement pour la gestion de votre compte et de vos activités universitaires. Vous disposez d’un droit d’accès et de rectification auprès de l’administration.
           </p>
           <span className="login-foot-sep" aria-hidden="true"> | </span>
           <p className="text-[0.6875rem] text-[#7d8b99]">{brand.schoolName} © {year}</p>

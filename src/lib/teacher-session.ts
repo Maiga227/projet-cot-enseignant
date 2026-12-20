@@ -77,7 +77,7 @@ export async function getCurrentTeacher() {
 
 export async function requireTeacher() {
   const teacher = await getCurrentTeacher();
-  if (!teacher) redirect("/enseignant/connexion");
+  if (!teacher) redirect("/connexion");
   return teacher;
 }
 

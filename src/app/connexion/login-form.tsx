@@ -3,8 +3,6 @@
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { loginAction } from "@/app/actions";
-import { useBrand } from "@/components/brand-provider";
-import { vocabulaire } from "@/lib/vocabulaire";
 import type { LoginState } from "@/lib/login-state";
 
 const initialState: LoginState = {};
@@ -44,10 +42,6 @@ function EyeIcon({ off }: { off: boolean }) {
 
 export function LoginForm() {
   const [state, formAction, pending] = useActionState(loginAction, initialState);
-  const brand = useBrand();
-  // Exemple d'email : le domaine vient du contact scolarité fourni.
-  const voc = vocabulaire(brand.profilEtablissement);
-  const emailExample = `prenom.nom@${brand.contactScolarite.email.split("@")[1] ?? ""}`;
   const identifiantRef = useRef<HTMLInputElement>(null);
   const [show, setShow] = useState(false);
   const [touched, setTouched] = useState(false);
@@ -72,7 +66,7 @@ export function LoginForm() {
   const errorField = localField ?? state.field ?? null;
   const message =
     localField === "identifiant"
-      ? voc.identifiantAide
+      ? "Saisissez votre identifiant, votre e-mail ou votre matricule."
       : localField === "motDePasse"
         ? "Saisissez votre mot de passe."
         : state.error;
@@ -81,7 +75,7 @@ export function LoginForm() {
     <form action={formAction} className="mt-4" noValidate>
       <div>
         <label htmlFor="identifiant" className="lg-label">
-          {voc.identifiantLabel}
+          Identifiant, e-mail ou matricule
         </label>
         <div className="relative">
           <span className="field-icon">
@@ -96,7 +90,7 @@ export function LoginForm() {
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            placeholder={`ex: ${emailExample} ou 2201485`}
+            placeholder="Votre e-mail, identifiant ou matricule"
             value={identifiant}
             onChange={(e) => setIdentifiant(e.target.value)}
             aria-invalid={errorField === "identifiant"}

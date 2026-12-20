@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getCurrentStudent, SESSION_COOKIE } from "@/lib/session";
+import { createTeacherSession, revokeCurrentTeacherSession } from "@/lib/teacher-session";
 import { verifyPassword } from "@/lib/password";
 import { adapter, type CourseStats } from "@/lib/adapter";
 import { cached } from "@/lib/cache";
@@ -14,8 +15,6 @@ import {
   markAnnouncementRead,
 } from "@/lib/announcements";
 import type { LoginState } from "@/lib/login-state";
-import { getBrand } from "@/lib/brand";
-import { vocabulaire } from "@/lib/vocabulaire";
 import {
   DOCUMENT_TYPES,
   DOCUMENT_TYPE_LABELS,
@@ -38,13 +37,19 @@ export async function loginAction(
   const remember = formData.get("remember") === "on";
 
   if (!identifiant) {
-    const voc = vocabulaire((await getBrand()).profilEtablissement);
-    return { error: voc.identifiantAide, field: "identifiant" };
+    return {
+      error: "Saisissez votre identifiant, votre e-mail ou votre matricule.",
+      field: "identifiant",
+    };
   }
   if (!motDePasse) {
     return { error: "Saisissez votre mot de passe.", field: "motDePasse" };
   }
+  if (identifiant.length > 160 || motDePasse.length > 256) {
+    return { error: "Identifiant ou mot de passe incorrect.", field: null };
+  }
   const key = identifiant.toLowerCase();
+  const keyUpper = identifiant.toUpperCase();
   const now = Date.now();
   const record = attempts.get(key);
   if (record && record.until > now) {
@@ -55,20 +60,49 @@ export async function loginAction(
     };
   }
 
-  const student = await db.student.findFirst({
-    where: {
-      OR: [{ email: key }, { studentNumber: identifiant }],
-    },
-  });
+  // Portail unique : on cherche le compte étudiant et le compte enseignant.
+  const [student, teacher] = await Promise.all([
+    db.student.findFirst({
+      where: {
+        OR: [{ email: key }, { studentNumber: identifiant }, { studentNumber: keyUpper }],
+      },
+    }),
+    db.teacher.findFirst({
+      where: {
+        OR: [{ email: key }, { teacherNumber: keyUpper }],
+        profileDonnees: "UNIVERSITE_LMD",
+        roleCode: "ENSEIGNANT",
+        accountStatus: "ACTIF",
+      },
+      select: { id: true, teacherNumber: true, passwordHash: true },
+    }),
+  ]);
 
-  const valid = student ? verifyPassword(motDePasse, student.passwordHash) : false;
+  const studentValid = student ? verifyPassword(motDePasse, student.passwordHash) : false;
+  const teacherValid = teacher ? verifyPassword(motDePasse, teacher.passwordHash) : false;
 
-  if (!student || !valid) {
+  if (!studentValid && !teacherValid) {
     const count = (record && record.until <= now ? 0 : record?.count ?? 0) + 1;
     attempts.set(key, {
       count,
       until: count >= MAX_ATTEMPTS ? now + LOCK_MS : 0,
     });
+    return { error: "Identifiant ou mot de passe incorrect.", field: null };
+  }
+
+  // Le numéro enseignant (ex. ENS240001) désigne toujours l'espace enseignant.
+  const isTeacher =
+    teacherValid && teacher && (!studentValid || teacher.teacherNumber.toUpperCase() === keyUpper);
+
+  if (isTeacher) {
+    attempts.delete(key);
+    const store = await cookies();
+    store.delete(SESSION_COOKIE);
+    await createTeacherSession(teacher.id, remember);
+    redirect("/enseignant");
+  }
+
+  if (!student || !studentValid) {
     return { error: "Identifiant ou mot de passe incorrect.", field: null };
   }
 
@@ -80,6 +114,7 @@ export async function loginAction(
   }
 
   attempts.delete(key);
+  await revokeCurrentTeacherSession();
 
   const store = await cookies();
   store.set(SESSION_COOKIE, student.id, {
