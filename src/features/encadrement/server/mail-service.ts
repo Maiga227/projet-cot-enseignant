@@ -276,8 +276,15 @@ function participantAdmin(conv: ConvChargee): MailParticipant {
   return { id: ADMIN_ID, nom: conv.adminLabel || ADMIN_LABEL, initiales: "AD", role: "administration" };
 }
 
-function correspondantDe(conv: ConvChargee, ctx: ContexteIdentites): MailParticipant {
-  return conv.type === "administration" ? participantAdmin(conv) : participantEtudiant(conv, conv.studentId, ctx);
+function correspondantDe(
+  conv: ConvChargee,
+  ctx: ContexteIdentites,
+  acteur?: Pick<Acteur, "role" | "id">,
+): MailParticipant {
+  if (conv.type === "administration") return participantAdmin(conv);
+  // Vu depuis l'étudiant, le correspondant est l'enseignant (et non lui-même).
+  if (acteur?.role === "etudiant") return participantEnseignant(conv.teacherId, ctx);
+  return participantEtudiant(conv, conv.studentId, ctx);
 }
 
 function auteurDe(m: ConvChargee["messages"][number], conv: ConvChargee, ctx: ContexteIdentites): MailParticipant {
@@ -360,7 +367,7 @@ function resumeFil(conv: ConvChargee, acteur: Pick<Acteur, "role" | "id">, ctx: 
     recu: conv.messages.some((m) => m.auteurRole !== "enseignant"),
     envoye: conv.messages.some((m) => m.auteurRole === "enseignant"),
     objet: objetFilDe(conv),
-    correspondant: correspondantDe(conv, ctx),
+    correspondant: correspondantDe(conv, ctx, acteur),
     libelles: libellesDe(conv),
     niveau_label: conv.encadrement ? levelTag(conv.encadrement.niveau, conv.encadrement.annee) : null,
   };
@@ -1090,7 +1097,7 @@ async function messageVersView(
 ): Promise<MailMessageView> {
   const auteur = auteurDe(m, conv, ctx);
   const moi = estDeMoi(m, conv, acteur);
-  const correspondant = correspondantDe(conv, ctx);
+  const correspondant = correspondantDe(conv, ctx, acteur);
   const stockA = parseParticipants(m.destinataires);
   const stockCc = parseParticipants(m.copie);
   const stockCci = parseParticipants(m.copieCachee);
@@ -1143,7 +1150,7 @@ export async function getThread(
     // Navigation facultative.
   }
 
-  const correspondant = correspondantDe(conv, ctx);
+  const correspondant = correspondantDe(conv, ctx, acteur);
   return {
     id: conv.id,
     objet: objetFilDe(conv),
