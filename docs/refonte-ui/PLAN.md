@@ -20,8 +20,8 @@ Dernière mise à jour : 2026-12-21
 | Lot 1 | Base de données, connexion, emploi du temps, messages d'erreur | en attente de validation |
 | Lot 2 | Zoom à deux doigts et stabilité à la saisie | fait — branche `refonte-ui/lot-2-zoom-saisie` (viewport et `touch-action` déjà posés par l'autre agent ; règle champs 16 px + tests) |
 | Lot 3 | Système de design, épuration, écran pilote Feuille de notes | partiel — branche `refonte-ui/lot-3-design-feuille-notes` (textes techniques retirés, feuille de notes épurée, tests) |
-| Lot 4 | Espace doctorants (tests API, messagerie, incident, réunions, E2E, axe, captures) | à faire |
-| Intégration | Push de chaque branche de lot + pull request, fusion par le décideur uniquement | à faire |
+| Lot 4 | Espace doctorants (tests API, messagerie, incident, réunions, E2E, axe, captures) | fait en grande partie — branche `refonte-ui/lot-4-doctorant-tests` ; reste : tests messagerie base, axe, captures 390/1008/1456 |
+| Intégration | Push de chaque branche de lot + pull request, fusion par le décideur uniquement | branches poussées ; pull request et fusion par le décideur |
 
 ## Règles de travail
 
