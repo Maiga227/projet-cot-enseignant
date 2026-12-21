@@ -46,6 +46,8 @@ export async function seedUAM(db){
   await db.encadrementDossier.deleteMany();
   await db.reunionEncadrement.deleteMany();
   await db.encadrementJalon.deleteMany();
+  await db.encadrementMembre.deleteMany();
+  await db.auditEncadrement.deleteMany();
   await db.encadrement.deleteMany();
   await db.teacherNotification.deleteMany();
   await db.supportItem.deleteMany(); // support de cours de démonstration (même arborescence)
@@ -70,11 +72,16 @@ export async function seedUAM(db){
   await db.teacher.createMany({data:[
     {teacherNumber:"ENS240001",firstName:"Moussa",lastName:"Garba",email:"moussa.garba@uam.test",passwordHash:hashPassword("TeacherDemo2026!"),roleCode:"ENSEIGNANT",gradeCode:"PROFESSEUR_TITULAIRE",accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD",etablissement:"UAM",faculte:"FAST",departement:"MATH",periode:"2026-S3"},
     {teacherNumber:"ENS240002",firstName:"Aïssata",lastName:"Mahamadou",email:"aissata.mahamadou@uam.test",passwordHash:hashPassword("TeacherDemo2026!"),roleCode:"ENSEIGNANT",gradeCode:null,accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD"},
-    {teacherNumber:"ENS240003",firstName:"Oumarou",lastName:"Seyni",email:"oumarou.seyni@uam.test",passwordHash:hashPassword("TeacherDemo2026!"),roleCode:"ENSEIGNANT",gradeCode:null,accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD"}
+    {teacherNumber:"ENS240003",firstName:"Oumarou",lastName:"Seyni",email:"oumarou.seyni@uam.test",passwordHash:hashPassword("TeacherDemo2026!"),roleCode:"ENSEIGNANT",gradeCode:null,accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD"},
+    {teacherNumber:"ENS240004",firstName:"Halima",lastName:"Ousmane",email:"halima.ousmane@uam.test",passwordHash:hashPassword("TeacherDemo2026!"),roleCode:"ENSEIGNANT",gradeCode:"MAITRE_CONFERENCES",accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD",departement:"MATH"},
+    {teacherNumber:"ENS240005",firstName:"Souley",lastName:"Issaka",email:"souley.issaka@uam.test",passwordHash:hashPassword("TeacherDemo2026!"),roleCode:"ENSEIGNANT",gradeCode:"MAITRE_ASSISTANT",accountStatus:"ACTIF",profileDonnees:"UNIVERSITE_LMD",departement:"MATH"}
   ]});
   const teacher1=await db.teacher.findUnique({where:{teacherNumber:"ENS240001"}});
   const teacher2=await db.teacher.findUnique({where:{teacherNumber:"ENS240002"}});
   const teacher3=await db.teacher.findUnique({where:{teacherNumber:"ENS240003"}});
+  const teacher4=await db.teacher.findUnique({where:{teacherNumber:"ENS240004"}});
+  const teacher5=await db.teacher.findUnique({where:{teacherNumber:"ENS240005"}});
+  const nomEns=(t)=>`${t.firstName} ${t.lastName}`;
   // Groupe MPI-2 : huit etudiants de demonstration (__NOUVEAU__) — noms composes
   // sur deux ou trois mots (retour a la ligne dans Nom/Prenom), prenoms longs
   // composes, pour eprouver les tableaux enseignants. 2403101 : le nom est
@@ -116,12 +123,15 @@ export async function seedUAM(db){
   const ilYa=(jours,h,m)=>{let d=new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate()-jours,h,m,0,0);if(jours===0&&d>NOW){d=new Date(NOW.getTime()-(2+(FIN_BLOC_JOUR-(h*60+m)))*60000);}return d;};
   const jourSuivant=(base,jours)=>{const d=new Date(base.getFullYear(),base.getMonth(),base.getDate()+jours,12,0,0);return d;};
   const isoJour=(d)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  // Co-encadrement : le directeur et les co-encadrants sont des comptes enseignants
+  // normaux. Le rôle est porté par la relation (Encadrement.teacherId / EncadrementMembre).
+  // Double rôle : Halima Ousmane est directrice de Rabiou et co-encadrante de Fatouma et Hassane.
   const encadresDemo=[
-    {studentNumber:"ETU2200031",firstName:"Fatouma",lastName:"Boubacar",niveau:"doctorat",annee:"D2",niveauLong:"Doctorat 2",sujet:"Modélisation des écoulements en milieu poreux",statut:"rapport_a_relire",co:[{id:"ens_17",nom:"Pr Issoufou Amadou"}]},
-    {studentNumber:"ETU2200032",firstName:"Ibrahim",lastName:"Moussa",niveau:"master",annee:"M2",niveauLong:"Master 2",sujet:"Méthodes spectrales pour les EDP",statut:"en_cours",co:[]},
-    {studentNumber:"ETU2200033",firstName:"Aïcha",lastName:"Saley",niveau:"licence",annee:"L3",niveauLong:"Licence 3",sujet:"EDO numériques",statut:"sujet_a_valider",co:[]},
-    {studentNumber:"ETU2200034",firstName:"Rabiou",lastName:"Mamane",niveau:"doctorat",annee:"D3",niveauLong:"Doctorat 3",sujet:"Optimisation stochastique des réseaux",statut:"soutenance_prevue",co:[{id:"ens_18",nom:"Pr Hamidou Souley"}]},
-    {studentNumber:"ETU2200035",firstName:"Hassane",lastName:"Idrissa",niveau:"doctorat",annee:"D1",niveauLong:"Doctorat 1",sujet:"Apprentissage automatique pour la prévision climatique au Sahel",statut:"en_cours",co:[]},
+    {studentNumber:"ETU2200031",firstName:"Fatouma",lastName:"Boubacar",niveau:"doctorat",annee:"D2",niveauLong:"Doctorat 2",sujet:"Modélisation des écoulements en milieu poreux",statut:"rapport_a_relire",directeur:teacher1,co:[teacher4,teacher5]},
+    {studentNumber:"ETU2200032",firstName:"Ibrahim",lastName:"Moussa",niveau:"master",annee:"M2",niveauLong:"Master 2",sujet:"Méthodes spectrales pour les EDP",statut:"en_cours",directeur:teacher1,co:[teacher2]},
+    {studentNumber:"ETU2200033",firstName:"Aïcha",lastName:"Saley",niveau:"licence",annee:"L3",niveauLong:"Licence 3",sujet:"EDO numériques",statut:"sujet_a_valider",directeur:teacher1,co:[teacher3]},
+    {studentNumber:"ETU2200034",firstName:"Rabiou",lastName:"Mamane",niveau:"doctorat",annee:"D3",niveauLong:"Doctorat 3",sujet:"Optimisation stochastique des réseaux",statut:"soutenance_prevue",directeur:teacher4,co:[teacher5]},
+    {studentNumber:"ETU2200035",firstName:"Hassane",lastName:"Idrissa",niveau:"doctorat",annee:"D1",niveauLong:"Doctorat 1",sujet:"Apprentissage automatique pour la prévision climatique au Sahel",statut:"en_cours",directeur:teacher1,co:[teacher4,teacher5]},
   ];
   const encadres={};
   for(const e of encadresDemo){
@@ -131,7 +141,9 @@ export async function seedUAM(db){
       program:"FAST — Mathématiques",level:e.niveauLong,group:"Encadrement",
       enrollmentStatus:"INSCRIT",startYear:"2024",profilDonnees:"UNIVERSITE_LMD",
     }});
-    const enc=await db.encadrement.create({data:{teacherId:teacher1.id,studentId:etu.id,niveau:e.niveau,annee:e.annee,sujet:e.sujet,statut:e.statut,coEncadrants:JSON.stringify(e.co)}});
+    const coJson=e.co.map(t=>({id:t.id,nom:nomEns(t)}));
+    const enc=await db.encadrement.create({data:{teacherId:e.directeur.id,studentId:etu.id,niveau:e.niveau,annee:e.annee,sujet:e.sujet,statut:e.statut,coEncadrants:JSON.stringify(coJson)}});
+    if(e.co.length) await db.encadrementMembre.createMany({data:e.co.map(t=>({encadrementId:enc.id,teacherId:t.id,role:"co_encadrant"}))});
     encadres[e.studentNumber]={etu,enc};
   }
   const {etu: etuFatouma, enc: encFatouma}=encadres.ETU2200031;
@@ -157,9 +169,11 @@ export async function seedUAM(db){
   ]});
   // Réunions : une en attente pour Fatouma (maquette), une confirmée pour Ibrahim (visible dans l'emploi du temps).
   await db.reunionEncadrement.createMany({data:[
-    {encadrementId:encFatouma.id,teacherId:teacher1.id,date:j(3),debut:"10:00",fin:"11:00",lieuType:"salle",lieuLibelle:"Salle de réunion du laboratoire",ordreDuJour:"Relecture du chapitre 2 et plan du chapitre 3.",statut:"proposee"},
-    {encadrementId:encIbrahim.id,teacherId:teacher1.id,date:j(-3),debut:"10:30",fin:"12:30",lieuType:"salle",lieuLibelle:"Salle de réunion du laboratoire",ordreDuJour:"Plan du chapitre 1 et bibliographie.",statut:"confirmee"},
-    {encadrementId:encRabiou.id,teacherId:teacher1.id,date:j(4),debut:"14:00",fin:"15:00",lieuType:"visio",lieuLibelle:"Visioconférence",ordreDuJour:"Préparation de la soutenance.",statut:"proposee"},
+    {encadrementId:encFatouma.id,teacherId:teacher1.id,date:j(3),debut:"10:00",fin:"11:00",lieuType:"salle",lieuLibelle:"Salle de réunion du laboratoire",ordreDuJour:"Relecture du chapitre 2 et plan du chapitre 3.",statut:"proposee",participants:JSON.stringify([teacher4.id,teacher5.id])},
+    {encadrementId:encIbrahim.id,teacherId:teacher1.id,date:j(-3),debut:"10:30",fin:"12:30",lieuType:"salle",lieuLibelle:"Salle de réunion du laboratoire",ordreDuJour:"Plan du chapitre 1 et bibliographie.",statut:"confirmee",participants:JSON.stringify([teacher2.id]),reponses:JSON.stringify({[teacher2.id]:"confirmee"})},
+    {encadrementId:encRabiou.id,teacherId:teacher4.id,date:j(4),debut:"14:00",fin:"15:00",lieuType:"visio",lieuLibelle:"Visioconférence",ordreDuJour:"Préparation de la soutenance.",statut:"proposee",participants:JSON.stringify([teacher5.id])},
+    {encadrementId:encHassane.id,teacherId:teacher1.id,date:j(2),debut:"11:00",fin:"12:00",lieuType:"salle",lieuLibelle:"Salle de réunion du laboratoire",ordreDuJour:"Comité de suivi : méthodologie de prévision climatique.",statut:"proposee",participants:JSON.stringify([teacher4.id,teacher5.id])},
+    {encadrementId:encAicha.id,teacherId:teacher1.id,date:j(5),debut:"09:00",fin:"10:00",lieuType:"salle",lieuLibelle:"Salle de réunion du laboratoire",ordreDuJour:"Validation du sujet et plan de travail.",statut:"proposee",participants:JSON.stringify([teacher3.id])},
   ]});
   // Pièce jointe de démonstration (Chapitre2_v3.pdf · v3).
   const fichierDemo=await db.fichierMessage.create({data:{nom:"Chapitre2_v3.pdf",type:"PDF",taille:1843200,version:"v3",content:Buffer.from("%PDF-1.4\n% D\u00e9monstration U-Connect\n"),uploadedPar:`etudiant:${etuFatouma.id}`}});
@@ -171,9 +185,9 @@ export async function seedUAM(db){
     {conversationId:convFatouma.id,auteurRole:"enseignant",auteurId:teacher1.id,texte:"Merci. Je le relis avant notre réunion de mardi.",piecesJointes:"[]",statut:"lu",creeLe:ilYa(0,9,40)},
     {conversationId:convFatouma.id,auteurRole:"encadre",auteurId:etuFatouma.id,texte:"Parfait. J'ai ajouté les résultats numériques en annexe.",piecesJointes:"[]",statut:"envoye",creeLe:ilYa(0,9,44)},
   ]});
-  const convRabiou=await db.conversation.create({data:{type:"encadre",teacherId:teacher1.id,studentId:etuRabiou.id,encadrementId:encRabiou.id,teacherLastReadAt:ilYa(2,8,0),studentLastReadAt:ilYa(1,17,31),lastMessageAt:ilYa(1,17,30)}});
+  const convRabiou=await db.conversation.create({data:{type:"encadre",teacherId:teacher4.id,studentId:etuRabiou.id,encadrementId:encRabiou.id,teacherLastReadAt:ilYa(2,8,0),studentLastReadAt:ilYa(1,17,31),lastMessageAt:ilYa(1,17,30)}});
   await db.message.createMany({data:[
-    {conversationId:convRabiou.id,auteurRole:"enseignant",auteurId:teacher1.id,texte:"Merci d'avoir envoyé le manuscrit. Je vous fais un retour avant la soutenance.",piecesJointes:"[]",statut:"lu",creeLe:ilYa(2,8,10)},
+    {conversationId:convRabiou.id,auteurRole:"enseignant",auteurId:teacher4.id,texte:"Merci d'avoir envoyé le manuscrit. Je vous fais un retour avant la soutenance.",piecesJointes:"[]",statut:"lu",creeLe:ilYa(2,8,10)},
     {conversationId:convRabiou.id,auteurRole:"encadre",auteurId:etuRabiou.id,texte:"Version finale envoyée.",piecesJointes:"[]",statut:"envoye",creeLe:ilYa(1,17,30)},
   ]});
   const convAdmin=await db.conversation.create({data:{type:"administration",teacherId:teacher1.id,adminLabel:"Administration · Département",teacherLastReadAt:ilYa(1,12,0),lastMessageAt:ilYa(1,11,10)}});
@@ -217,13 +231,21 @@ export async function seedUAM(db){
   await ajouterDoc("Données","Résultats numériques — annexe","XLSX","commente",[{note:"Jeu de données v1"}],[{auteur:"Moussa Garba",role:"enseignant",texte:"Vérifiez les unités du tableau 2."}]);
   await ajouterDoc("Articles","Article — Méthodes spectrales","PDF","a_relire",[{par:"encadre",note:"Soumission prévue en janvier"}]);
   await ajouterDoc("Comptes rendus","CR réunion du 12 novembre","PDF","valide",[{par:"encadre",note:"Compte rendu validé"}]);
+  // Documents de démonstration pour les autres encadrements (un dossier, un document, une version).
+  for(const [num, entree] of Object.entries(encadres)){
+    if(entree.enc.studentId===encFatouma.studentId) continue;
+    const nomDossier=entree.enc.id===encRabiou.id?"Annexes":"Chapitres";
+    const dossier=await db.encadrementDossier.create({data:{encadrementId:entree.enc.id,nom:nomDossier,createdById:entree.enc.teacherId}});
+    const doc=await db.encadrementDocument.create({data:{dossierId:dossier.id,nom:"Manuscrit — version de travail",type:"PDF",statut:"a_relire",noteVersion:"Première version",currentVersion:1,createdById:entree.enc.teacherId}});
+    await db.encadrementDocumentVersion.create({data:{documentId:doc.id,numero:1,nomFichier:"Manuscrit_v1.pdf",type:"PDF",taille:150000,noteVersion:"Première version",content:Buffer.from(`Démo U-Connect — ${num} v1\n`),deposePar:"enseignant",deposeParId:entree.enc.teacherId,createdAt:ilYa(10,10,0)}});
+  }
   // Notifications de l'enseignant : 3 non lues sur 5.
   await db.teacherNotification.createMany({data:[
     {teacherId:teacher1.id,type:"MESSAGE",title:"Nouveau message de Fatouma Boubacar",body:"Parfait. J'ai ajouté les résultats numériques en annexe.",link:`/enseignant/messages/${convFatouma.id}`,dedupeKey:"uam-demo:teacher:msg:fatouma",createdAt:ilYa(0,9,44)},
     {teacherId:teacher1.id,type:"DOCUMENT",title:"Document déposé — Chapitre 2 — Modélisation",body:"Fatouma Boubacar a déposé la version v3 de « Chapitre 2 — Modélisation » : ajout des résultats numériques en annexe.",link:`/enseignant/encadres/${encFatouma.id}/documents`,dedupeKey:"uam-demo:teacher:doc:chapitre2-v3",createdAt:ilYa(0,9,12)},
     {teacherId:teacher1.id,type:"JALON",title:"Jalon proche : Rapport annuel",body:"Le jalon « Rapport annuel » de Fatouma Boubacar arrive à échéance le 15 janvier.",link:`/enseignant/encadres/${encFatouma.id}`,dedupeKey:"uam-demo:teacher:jalon:rapport-annuel",createdAt:ilYa(1,8,0)},
     {teacherId:teacher1.id,type:"REUNION",title:"Réunion confirmée — Ibrahim Moussa",body:"Réunion du mercredi 16 décembre de 10:30 à 12:30 · Salle de réunion du laboratoire.",link:`/enseignant/encadres/${encIbrahim.id}`,readAt:ilYa(3,9,0),dedupeKey:"uam-demo:teacher:reunion:ibrahim",createdAt:ilYa(3,8,45)},
-    {teacherId:teacher1.id,type:"MESSAGE",title:"Nouveau message de Rabiou Mamane",body:"Version finale envoyée.",link:`/enseignant/messages/${convRabiou.id}`,readAt:ilYa(2,8,0),dedupeKey:"uam-demo:teacher:msg:rabiou",createdAt:ilYa(1,17,30)},
+    {teacherId:teacher4.id,type:"MESSAGE",title:"Nouveau message de Rabiou Mamane",body:"Version finale envoyée.",link:`/enseignant/messages/${convRabiou.id}`,readAt:ilYa(2,8,0),dedupeKey:"uam-demo:teacher:msg:rabiou",createdAt:ilYa(1,17,30)},
   ]});
   await db.teacher.update({where:{id:teacher1.id},data:{unreadNotifs:3}});
   const C=(code,title,credits,desc)=>db.course.create({data:{code,title,teacher:"Équipe pédagogique",credits,semester:"S3",year:YEAR,description:desc||title}});
@@ -398,6 +420,7 @@ export async function seedUAM(db){
   await db.surveillanceCentrale.createMany({data:[
     {id:"surv_31",studentId:etuHassane.id,intitule:"Examen semestriel — Programmation",ue:"INF-303-1",ueTitre:"Programmation et structures de données",date:"2027-01-12",debut:"08:00",fin:"10:00",salle:"Salle A201",effectif:120,surveillants:JSON.stringify(["Pr Issoufou Amadou","Hassane Idrissa"]),consignes:"Vérifiez l'identité de chaque candidat avant la distribution des sujets. Signalez tout incident depuis la feuille de présence."},
     {id:"surv_32",studentId:etuRabiou.id,intitule:"Contrôle continu — Analyse réelle",ue:"MAT-301-1",ueTitre:"Analyse réelle",date:"2027-01-08",debut:"14:00",fin:"16:00",salle:"Amphi B1",effectif:210,surveillants:JSON.stringify(["Pr Hamidou Souley","Rabiou Mamane"]),consignes:"Surveillance en binôme. Relevez les retards et les sorties sur la feuille de présence."},
+    {id:"surv_33",studentId:"",teacherId:teacher1.id,intitule:"Examen final — Algèbre linéaire",ue:"MAT-301-1",ueTitre:"Algèbre linéaire",date:"2027-01-15",debut:"08:00",fin:"10:00",salle:"Amphi A",effectif:150,surveillants:JSON.stringify(["Moussa Garba","Halima Ousmane"]),consignes:"Surveillance enseignant. Relevez les présences et signalez tout incident avec une pièce jointe si besoin."},
   ]});
   const etudiantsTp1=[{id:"e1",matricule:"ETU2600101",nom:"Awa Diallo"},{id:"e2",matricule:"ETU2600102",nom:"Moussa Ali"},{id:"e3",matricule:"ETU2600103",nom:"Fati Oumarou"}];
   await db.evaluationCentrale.createMany({data:[
