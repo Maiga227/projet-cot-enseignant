@@ -18,7 +18,7 @@ Dernière mise à jour : 2026-12-21
 |---|---|---|
 | Pilotage | `docs/refonte-ui/*` créés et tenus à jour | en cours |
 | Lot 1 | Base de données, connexion, emploi du temps, messages d'erreur | en attente de validation |
-| Lot 2 | Zoom à deux doigts et stabilité à la saisie | à faire (une partie déjà faite par l'autre agent : `ff3f2fe`) |
+| Lot 2 | Zoom à deux doigts et stabilité à la saisie | fait — branche `refonte-ui/lot-2-zoom-saisie` (viewport et `touch-action` déjà posés par l'autre agent ; règle champs 16 px + tests) |
 | Lot 3 | Système de design, épuration, écran pilote Feuille de notes | à faire |
 | Lot 4 | Espace doctorants (tests API, messagerie, incident, réunions, E2E, axe, captures) | à faire |
 | Intégration | Push de chaque branche de lot + pull request, fusion par le décideur uniquement | à faire |
@@ -51,3 +51,11 @@ Dernière mise à jour : 2026-12-21
 
 Commits du lot (dans l'ordre) :
 `ed338c8`, `ee0f0ff`, `3ccfd3e`, `8377935`, `476e33f`, `6030cc5`, `3a91764`, `9ae6adb`, `f47f8e2`. Chacun s'annule seul, sauf dépendance technique des tests (`6030cc5`, `9ae6adb`, `f47f8e2`).
+
+## État du lot 2
+
+- [x] Viewport `maximum-scale=1, user-scalable=no, viewport-fit=cover` : déjà posé par l'autre agent dans `src/app/layout.tsx` (`ff3f2fe`).
+- [x] `touch-action: manipulation` sur `html`/`body` et `overscroll-behavior` : déjà posés par l'autre agent dans `globals.css`.
+- [x] Champs < 16 px : règle mobile ciblée dans `globals.css` (sans `!important`), aucun changement des composants.
+- [x] Tests Playwright `tests/e2e/lot2.spec.ts` : **8/8** sur iPhone 375/430 (viewport, champs 16 px connexion/étudiant/enseignant, aucun débordement).
+- [ ] Captures avant/après du lot 2 non réalisées (changement visuel limité aux champs).
