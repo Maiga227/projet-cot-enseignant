@@ -19,7 +19,7 @@ Dernière mise à jour : 2026-12-21
 
 **Écrans concernés** : `/connexion`, `/enseignant/connexion`.
 
-**Commit** : voir `git log` de la branche lot 1 (commit « connexion »).
+**Commit** : `6aa2bb7` (et `6da1f1b` pour la documentation de la base).
 
 ## Problème 2 — Emploi du temps et messages d'erreur génériques
 
@@ -40,7 +40,7 @@ Dernière mise à jour : 2026-12-21
 
 **Écrans concernés** : `/emploi-du-temps`, `/enseignant/emploi-du-temps`, `/choix-filiere`, support de cours (dialogue d'envoi).
 
-**Commit** : voir `git log` de la branche lot 1 (commits « emploi du temps » et « messages d'erreur »).
+**Commit** : `c2d448b` (emploi du temps), `ee2a6ef` (messages génériques), `9041b01` (tests Playwright).
 
 ## Problème 3 — Zoom à deux doigts
 
