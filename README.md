@@ -107,3 +107,11 @@ PROFIL_ETABLISSEMENT=UNIVERSITE_LMD npm run db:seed
   `PROFIL_ETABLISSEMENT=UNIVERSITE_LMD npm run db:seed`
   Fichier : `prisma/seed-uam.mjs`. Ne jamais insérer ce jeu dans la base école.
 - Mots de passe de démonstration : `SchoolApp2026` (les deux jeux).
+
+## Base de données locale
+
+- Prisma résout `DATABASE_URL` depuis le dossier `prisma/` (fichier `schema.prisma`).
+- `DATABASE_URL=file:./prisma/dev-lmd.db` pointe donc vers `prisma/prisma/dev-lmd.db`.
+- Base unique de référence : `prisma/prisma/dev-lmd.db`. Elle contient les données récentes et la grille horaire.
+- `prisma/dev-lmd.db` est une ancienne copie : ne pas l'utiliser comme base applicative.
+- Comptes de démonstration : voir `prisma/seed-uam.mjs` (aucun identifiant n'est recopié dans la documentation).

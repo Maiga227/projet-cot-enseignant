@@ -31,3 +31,7 @@ test-results/
 
 # Base locale Prisma (artefact)
 prisma/prisma/
+
+# Playwright
+test-results/
+playwright-report/
