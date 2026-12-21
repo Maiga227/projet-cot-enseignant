@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   allowedDevOrigins: ["*.freebuff.site", "*.agent37.app", ...previewHost],
   experimental: {
+    authInterrupts: true,
     serverActions: {
       allowedOrigins: [
         "*.freebuff.site",

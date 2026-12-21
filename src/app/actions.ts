@@ -124,7 +124,7 @@ export async function loginAction(
     path: "/",
     maxAge: remember ? 60 * 60 * 24 * 30 : 60 * 60 * 8,
   });
-  redirect("/tableau-de-bord");
+  redirect(/^doctorat/i.test(student.level.trim()) ? "/doctorant" : "/tableau-de-bord");
 }
 
 export async function logoutAction() {

@@ -1,0 +1,118 @@
+"use server";
+
+import { randomUUID } from "node:crypto";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { requireStudent } from "@/lib/session";
+import { ErreurApi } from "@/features/encadrement/server/http";
+import { repondreFil } from "@/features/encadrement/server/mail-service";
+import { echapperHtml } from "@/features/encadrement/domain/sanitize";
+import {
+  enregistrerNotesTp,
+  enregistrerPresencesSurveillance,
+  repondreReunion,
+  signalerIncident,
+} from "@/features/doctorant/server/moi";
+
+function messageErreur(e: unknown, defaut: string): string {
+  return e instanceof ErreurApi ? e.message : defaut;
+}
+
+export async function enregistrerNotesAction(evaluationId: string, formData: FormData) {
+  const student = await requireStudent();
+  const notes: Record<string, number | null> = {};
+  for (const [k, v] of formData.entries()) {
+    if (!k.startsWith("note_")) continue;
+    const brut = String(v).trim();
+    notes[k.slice(5)] = brut === "" ? null : Number(brut.replace(",", "."));
+  }
+  let erreur = "";
+  try {
+    await enregistrerNotesTp(student, evaluationId, notes);
+  } catch (e) {
+    erreur = messageErreur(e, "Enregistrement impossible.");
+  }
+  revalidatePath(`/doctorant/notes/${evaluationId}`);
+  redirect(
+    `/doctorant/notes/${encodeURIComponent(evaluationId)}${erreur ? `?erreur=${encodeURIComponent(erreur)}` : "?ok=1"}`,
+  );
+}
+
+export async function repondreReunionAction(reunionId: string, decision: string, formData: FormData) {
+  const student = await requireStudent();
+  const motif = String(formData.get("motif") ?? "");
+  let erreur = "";
+  try {
+    await repondreReunion(student, reunionId, decision === "refuser" ? "refuser" : "confirmer", motif);
+  } catch (e) {
+    erreur = messageErreur(e, "Réponse impossible.");
+  }
+  revalidatePath("/doctorant/ma-these/reunions");
+  revalidatePath("/doctorant/ma-these");
+  redirect(
+    `/doctorant/ma-these/reunions${erreur ? `?erreur=${encodeURIComponent(erreur)}` : "?ok=1"}`,
+  );
+}
+
+export async function enregistrerPresenceAction(surveillanceId: string, formData: FormData) {
+  const student = await requireStudent();
+  const presences: Record<string, "PRESENT" | "ABSENT"> = {};
+  for (const [k, v] of formData.entries()) {
+    if (!k.startsWith("presence_")) continue;
+    presences[k.slice(9)] = String(v) === "ABSENT" ? "ABSENT" : "PRESENT";
+  }
+  let erreur = "";
+  try {
+    await enregistrerPresencesSurveillance(student, surveillanceId, presences);
+  } catch (e) {
+    erreur = messageErreur(e, "Enregistrement impossible.");
+  }
+  revalidatePath(`/doctorant/surveillances/${surveillanceId}`);
+  redirect(
+    `/doctorant/surveillances/${encodeURIComponent(surveillanceId)}${erreur ? `?erreur=${encodeURIComponent(erreur)}` : "?ok=1"}`,
+  );
+}
+
+export async function signalerIncidentAction(surveillanceId: string, formData: FormData) {
+  const student = await requireStudent();
+  const texte = String(formData.get("texte") ?? "");
+  const pieceJointeId = String(formData.get("piece_jointe_id") ?? "").trim() || null;
+  let erreur = "";
+  try {
+    await signalerIncident(student, surveillanceId, texte, pieceJointeId);
+  } catch (e) {
+    erreur = messageErreur(e, "Signalement impossible.");
+  }
+  revalidatePath(`/doctorant/surveillances/${surveillanceId}`);
+  redirect(
+    `/doctorant/surveillances/${encodeURIComponent(surveillanceId)}${erreur ? `?erreur=${encodeURIComponent(erreur)}` : "?incident=1"}`,
+  );
+}
+
+export async function repondreMessageDoctorantAction(filId: string, formData: FormData) {
+  const student = await requireStudent();
+  const texte = String(formData.get("message") ?? "").trim();
+  let erreur = "";
+  if (!texte) {
+    erreur = "Écrivez un message.";
+  } else {
+    try {
+      const corpsHtml = texte
+        .split(/\n{2,}/)
+        .map((p) => `<p>${echapperHtml(p).replace(/\n/g, "<br>")}</p>`)
+        .join("");
+      await repondreFil(
+        { role: "etudiant", id: student.id, prenom: student.firstName, nom: student.lastName },
+        filId,
+        { mode: "repondre", corps_html: corpsHtml },
+        randomUUID(),
+      );
+    } catch (e) {
+      erreur = messageErreur(e, "Envoi impossible.");
+    }
+  }
+  revalidatePath(`/doctorant/messages/fil/${filId}`);
+  redirect(
+    `/doctorant/messages/fil/${encodeURIComponent(filId)}${erreur ? `?erreur=${encodeURIComponent(erreur)}` : ""}`,
+  );
+}
