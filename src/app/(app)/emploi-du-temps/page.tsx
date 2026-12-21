@@ -11,6 +11,7 @@ export default async function SchedulePage() {
       variant="etudiant"
       apiBase="/api/v1/etudiant/emploi-du-temps"
       baseHref="/emploi-du-temps"
+      loginHref="/connexion"
       footerText="U-Connect · Espace étudiant"
     />
   );

@@ -12,6 +12,7 @@ export default async function TeacherSchedulePage() {
         variant="enseignant"
         apiBase="/api/v1/enseignant/emploi-du-temps"
         baseHref="/enseignant/emploi-du-temps"
+        loginHref="/enseignant/connexion"
         footerText="U-Connect · Espace professionnel enseignant"
       />
     </TeacherAppShell>
