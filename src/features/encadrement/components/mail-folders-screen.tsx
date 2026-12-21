@@ -32,14 +32,24 @@ const LIBELLES: { id: MailLibelleId; label: string }[] = [
   { id: "administration", label: "Administration" },
 ];
 
-export function MailFoldersScreen({ counters }: { counters: MailCounters }) {
+export function MailFoldersScreen({ counters, basePath = "/enseignant/messages" }: { counters: MailCounters; basePath?: string }) {
   const router = useRouter();
   const [q, setQ] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  function toggleSearch() {
+    if (searchOpen) {
+      setSearchOpen(false);
+      setQ("");
+    } else {
+      setSearchOpen(true);
+    }
+  }
 
   function recherche(e: React.FormEvent) {
     e.preventDefault();
     const v = q.trim();
-    router.push(v ? `/enseignant/messages/reception?q=${encodeURIComponent(v)}` : "/enseignant/messages/reception");
+    router.push(v ? `${basePath}/reception?q=${encodeURIComponent(v)}` : `${basePath}/reception`);
   }
 
   function badge(id: MailDossierId): number | null {
@@ -54,42 +64,66 @@ export function MailFoldersScreen({ counters }: { counters: MailCounters }) {
 
   return (
     <div className="mailMobileFolders">
-      <div className="mailFoldersScroll">
-        <h1 className="mailFolderPageTitle">Messagerie</h1>
-        <form className="mailFolderSearchRow" role="search" onSubmit={recherche}>
-          <div className="mailSearchPill">
+      <header className="mailFoldersHead">
+        <div className="mailFoldersHeadRow">
+          <h1 className="mailFolderPageTitle">Messagerie</h1>
+          <button
+            type="button"
+            onClick={toggleSearch}
+            aria-label={searchOpen ? "Fermer la recherche" : "Rechercher dans les messages"}
+            aria-expanded={searchOpen}
+            className={`mailFolderSearchToggle ${searchOpen ? "is-open" : ""}`}
+          >
             <IconSearch size={20} />
-            <input
-              type="search"
-              className="mailSearchInput"
-              placeholder="Rechercher dans les messages"
-              aria-label="Rechercher dans les messages"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-          </div>
-        </form>
+          </button>
+        </div>
+        {searchOpen ? (
+          <form className="mailFolderSearchRow" role="search" onSubmit={recherche}>
+            <div className="mailSearchPill">
+              <IconSearch size={20} />
+              <input
+                type="search"
+                className="mailSearchInput"
+                placeholder="Rechercher dans les messages"
+                aria-label="Rechercher dans les messages"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                autoFocus
+              />
+              <button
+                type="button"
+                onClick={() => { setSearchOpen(false); setQ(""); }}
+                aria-label="Fermer la recherche"
+                className="mailFolderSearchClose"
+              >
+                ×
+              </button>
+            </div>
+          </form>
+        ) : null}
+      </header>
 
+      <div className="mailFoldersScroll">
         <nav aria-label="Dossiers de messagerie" className="mailFolderList">
           {DOSSIERS.map((d) => {
             const badgeValue = badge(d.id);
             return (
-              <Link key={d.id} href={`/enseignant/messages/${d.id}`} className="mailFolderRow">
+              <Link key={d.id} href={`${basePath}/${d.id}`} className="mailFolderRow">
                 <span className="mailFolderIcon">
-                  <d.Icon size={22} />
+                  <d.Icon size={20} />
                 </span>
                 <span className="mailFolderName">{d.label}</span>
                 {badgeValue !== null ? <span className="mailBadge">{badgeValue > 99 ? "99+" : badgeValue}</span> : null}
-                <IconChevronRight size={20} className="mailFolderChevron" />
+                <IconChevronRight size={18} className="mailFolderChevron" />
               </Link>
             );
           })}
 
           <p className="mailFolderSection">Libellés</p>
           {LIBELLES.map((l) => (
-            <Link key={l.id} href={`/enseignant/messages/reception?libelle=${l.id}`} className="mailFolderRow">
+            <Link key={l.id} href={`${basePath}/reception?libelle=${l.id}`} className="mailFolderRow">
               <span className="mailFolderIcon">
-                <IconLabel size={22} />
+                <IconLabel size={20} />
               </span>
               <span className="mailFolderName">{l.label}</span>
               <IconChevronRight size={20} className="mailFolderChevron" />
@@ -98,7 +132,7 @@ export function MailFoldersScreen({ counters }: { counters: MailCounters }) {
         </nav>
       </div>
 
-      <Link href="/enseignant/messages/nouveau" className="mailFab mailFabFolders" aria-label="Nouveau message">
+      <Link href={`${basePath}/nouveau`} className="mailFab mailFabFolders" aria-label="Nouveau message">
         <IconCompose size={22} />
         <span>Nouveau message</span>
       </Link>

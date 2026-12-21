@@ -19,14 +19,14 @@ import { useTeacherMsgUnread } from "./teacher-unread";
 
 const LIENS: { href: string; label: string; Icone: ComponentType<{ size?: number }> }[] = [
   { href: "/enseignant", label: "Tableau de bord", Icone: IconeTableauDeBord },
-  { href: "/enseignant/profil", label: "Mon profil", Icone: IconeProfil },
   { href: "/enseignant/enseignements", label: "Mes enseignements", Icone: IconeEnseignements },
   { href: "/enseignant/emploi-du-temps", label: "Emploi du temps", Icone: IconeEmploiDuTemps },
-  { href: "/enseignant/notes", label: "Notes et évaluations", Icone: IconeNotes },
   { href: "/enseignant/support-de-cours", label: "Support de cours", Icone: IconeSupportDeCours },
-  { href: "/enseignant/surveillances", label: "Surveillances", Icone: IconeSurveillance },
+  { href: "/enseignant/notes", label: "Notes et évaluations", Icone: IconeNotes },
   { href: "/enseignant/encadres", label: "Mes encadrés", Icone: IconeEncadres },
   { href: "/enseignant/messages", label: "Messagerie", Icone: IconeMessagerie },
+  { href: "/enseignant/surveillances", label: "Surveillances", Icone: IconeSurveillance },
+  { href: "/enseignant/profil", label: "Mon profil", Icone: IconeProfil },
 ];
 
 export function TeacherSidebarNav({ msgUnread = 0, aSurveillances = false }: { msgUnread?: number; aSurveillances?: boolean }) {
