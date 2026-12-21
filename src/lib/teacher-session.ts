@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { isSecureRequest } from "@/lib/session";
 
 export const TEACHER_SESSION_COOKIE = "uconnect_teacher_session";
 const DEFAULT_SESSION_SECONDS = 60 * 60 * 8;
@@ -29,7 +30,7 @@ export async function createTeacherSession(teacherId: string, remember: boolean)
   store.set(TEACHER_SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: await isSecureRequest(),
     path: "/",
     maxAge,
   });
@@ -77,7 +78,7 @@ export async function getCurrentTeacher() {
 
 export async function requireTeacher() {
   const teacher = await getCurrentTeacher();
-  if (!teacher) redirect("/enseignant/connexion");
+  if (!teacher) redirect("/connexion");
   return teacher;
 }
 

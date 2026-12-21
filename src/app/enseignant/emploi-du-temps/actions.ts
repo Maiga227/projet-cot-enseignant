@@ -91,7 +91,7 @@ export async function enregistrerAppelAction(
 /** Valide que le cours du jour a été effectué. */
 export async function validerCoursAction(formData: FormData): Promise<void> {
   const teacher = await teacherForAction();
-  if (!teacher) redirect("/enseignant/connexion");
+  if (!teacher) redirect("/connexion");
 
   const slotId = String(formData.get("slotId") ?? "").trim();
   if (!slotId) return;

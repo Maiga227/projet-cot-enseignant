@@ -16,6 +16,7 @@ export function ShellScrollGuard() {
         document.scrollingElement,
         document.querySelector(".phone"),
         document.querySelector(".app-main"),
+        ...Array.from(document.querySelectorAll(".tiroir-entree")),
       ];
       for (const el of elements) {
         if (el && (el.scrollTop !== 0 || el.scrollLeft !== 0)) {

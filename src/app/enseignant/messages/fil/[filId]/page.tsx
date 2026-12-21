@@ -1,8 +1,9 @@
+import { notFound } from "next/navigation";
 import { requireTeacher } from "@/lib/teacher-session";
-import { listThreads, getDossiers, getThread } from "@/features/encadrement/server/mail-service";
+import { getDossiers, getThread } from "@/features/encadrement/server/mail-service";
 import { normaliserDossier, normaliserLibelle, normaliserFiltre } from "@/features/encadrement/domain/mail";
-import { MailWorkspace } from "@/features/encadrement/components/mail-workspace";
-import { TeacherAppShell } from "../../teacher-app-shell";
+import { MailThreadScreen } from "@/features/encadrement/components/mail-thread-screen";
+import { TeacherAppShell } from "../../../teacher-app-shell";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,7 @@ function premier(v: string | string[] | undefined): string {
   return Array.isArray(v) ? v[0] ?? "" : v ?? "";
 }
 
-export default async function TeacherMessageThreadPage({
+export default async function TeacherMailThreadPage({
   params,
   searchParams,
 }: {
@@ -34,29 +35,29 @@ export default async function TeacherMessageThreadPage({
     q: q || undefined,
     encadrement: encadrement ?? undefined,
   };
-  const [list, counters, thread] = await Promise.all([
-    listThreads(acteur, opts),
-    getDossiers(acteur),
-    getThread(acteur, filId, opts),
-  ]);
 
-  const selection = {
-    dossier: dossier ?? (libelle ? null : "reception"),
-    libelle,
-    filtre,
-    q,
-    encadrement,
-  };
+  let thread;
+  try {
+    thread = await getThread(acteur, filId, opts);
+  } catch {
+    notFound();
+  }
+
+  const counters = await getDossiers(acteur);
 
   return (
-    <TeacherAppShell teacher={teacher} shellClassName="conversation-shell">
-      <MailWorkspace
-        initialList={list}
+    <TeacherAppShell teacher={teacher} shellClassName="conversation-shell mail-shell">
+      <MailThreadScreen
+        thread={thread}
         initialCounters={counters}
-        selection={selection}
-        activeId={filId}
-        initialThread={thread}
-        pageMode="fil"
+        selection={{
+          dossier: dossier ?? thread.dossier,
+          libelle,
+          filtre,
+          q,
+          encadrement,
+        }}
+        userId={teacher.id}
         teacherName={`${teacher.firstName} ${teacher.lastName}`}
       />
     </TeacherAppShell>

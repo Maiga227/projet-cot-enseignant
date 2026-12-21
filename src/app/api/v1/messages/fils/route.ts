@@ -16,6 +16,7 @@ export async function GET(request: Request) {
       filtre: p.get("filtre"),
       q: p.get("q"),
       encadrement: p.get("encadrement"),
+      correspondant: p.get("correspondant"),
       curseur: p.get("curseur"),
       limite: Number.isFinite(limite) ? limite : 30,
     });

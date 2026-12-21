@@ -1,7 +1,9 @@
+import { redirect } from "next/navigation";
 import { requireTeacher } from "@/lib/teacher-session";
-import { listThreads, getDossiers } from "@/features/encadrement/server/mail-service";
+import { listCorrespondants, getDossiers } from "@/features/encadrement/server/mail-service";
 import { normaliserDossier, normaliserLibelle, normaliserFiltre } from "@/features/encadrement/domain/mail";
-import { MailWorkspace } from "@/features/encadrement/components/mail-workspace";
+import { MailFoldersScreen } from "@/features/encadrement/components/mail-folders-screen";
+import { MailCorrespondentsScreen } from "@/features/encadrement/components/mail-correspondents-screen";
 import { TeacherAppShell } from "../teacher-app-shell";
 
 export const dynamic = "force-dynamic";
@@ -17,43 +19,34 @@ export default async function TeacherMessagesPage({
 }) {
   const teacher = await requireTeacher();
   const sp = await searchParams;
-  const dossier = normaliserDossier(premier(sp.dossier));
   const libelle = normaliserLibelle(premier(sp.libelle));
-  const filtre = normaliserFiltre(premier(sp.filtre));
+  const dossier = normaliserDossier(premier(sp.dossier));
+  if (libelle) redirect(`/enseignant/messages/reception?libelle=${libelle}`);
+  if (dossier) redirect(`/enseignant/messages/${dossier}`);
+
   const q = premier(sp.q).trim().slice(0, 80);
-  const encadrement = premier(sp.encadrement).trim() || null;
-
   const acteur = { role: "enseignant" as const, id: teacher.id };
-  const list = await listThreads(acteur, {
-    dossier: dossier ?? undefined,
-    libelle: libelle ?? undefined,
-    filtre: filtre ?? undefined,
-    q: q || undefined,
-    encadrement: encadrement ?? undefined,
-  });
-  const counters = await getDossiers(acteur);
-
-  const selection = {
-    dossier: dossier ?? (libelle ? null : "reception"),
-    libelle,
-    filtre,
-    q,
-    encadrement,
-  };
-
-  const titre = `${teacher.firstName} ${teacher.lastName}`;
+  const [correspondants, counters] = await Promise.all([
+    listCorrespondants(acteur, { dossier: "reception" }),
+    getDossiers(acteur),
+  ]);
 
   return (
-    <TeacherAppShell teacher={teacher}>
-      <MailWorkspace
-        initialList={list}
-        initialCounters={counters}
-        selection={selection}
-        activeId={null}
-        initialThread={null}
-        pageMode="liste"
-        teacherName={titre}
-      />
+    <TeacherAppShell teacher={teacher} shellClassName="mail-shell">
+      <div className="mailHome">
+        <MailFoldersScreen counters={counters} />
+        <div className="mailHomeDesktopOnly">
+          <MailCorrespondentsScreen
+            dossier="reception"
+            libelle={null}
+            correspondants={correspondants.donnees}
+            brouillons={null}
+            counters={counters}
+            userId={teacher.id}
+            initialSearch={q}
+          />
+        </div>
+      </div>
     </TeacherAppShell>
   );
 }

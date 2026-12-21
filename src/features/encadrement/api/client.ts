@@ -16,6 +16,7 @@ import type {
 } from "../domain/types";
 import type {
   MailComposeView,
+  MailCorrespondantsResponse,
   MailCounters,
   MailDirectoryResponse,
   MailDossierId,
@@ -168,10 +169,23 @@ export const api = {
     if (params.filtre) p.set("filtre", params.filtre);
     if (params.q) p.set("q", params.q);
     if (params.encadrement) p.set("encadrement", params.encadrement);
+    if (params.correspondant) p.set("correspondant", params.correspondant);
     if (params.curseur) p.set("curseur", params.curseur);
     if (params.limite) p.set("limite", String(params.limite));
     const qs = p.toString();
     return appelApi<MailListResponse>(`/messages/fils${qs ? `?${qs}` : ""}`);
+  },
+  correspondants(params: MailListParams = {}) {
+    const p = new URLSearchParams();
+    if (params.libelle) p.set("libelle", params.libelle);
+    else if (params.dossier && params.dossier !== "reception") p.set("dossier", params.dossier);
+    if (params.filtre) p.set("filtre", params.filtre);
+    if (params.q) p.set("q", params.q);
+    if (params.encadrement) p.set("encadrement", params.encadrement);
+    if (params.curseur) p.set("curseur", params.curseur);
+    if (params.limite) p.set("limite", String(params.limite));
+    const qs = p.toString();
+    return appelApi<MailCorrespondantsResponse>(`/messages/correspondants${qs ? `?${qs}` : ""}`);
   },
   fil(id: string, params: MailListParams = {}) {
     const p = new URLSearchParams();
@@ -348,6 +362,7 @@ export type MailListParams = {
   filtre?: MailFiltre | null;
   q?: string;
   encadrement?: string | null;
+  correspondant?: string | null;
   curseur?: string | null;
   limite?: number;
 };

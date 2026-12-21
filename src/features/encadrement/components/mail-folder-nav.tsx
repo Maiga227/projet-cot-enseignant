@@ -1,17 +1,21 @@
 "use client";
 
-import { useEffect } from "react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import {
-  IconInbox,
-  IconStar,
-  IconSend,
-  IconDraft,
   IconArchive,
-  IconTrash,
-  IconLabel,
+  IconBack,
+  IconChevronRight,
   IconCompose,
+  IconDraft,
+  IconInbox,
+  IconLabel,
+  IconSend,
+  IconStar,
+  IconTrash,
 } from "./icons";
-import type { MailCounters, MailDossierId, MailLibelleId, MailFiltre } from "../domain/mail";
+import type { MailCounters, MailDossierId, MailLibelleId } from "../domain/mail";
+import { urlListeMail } from "../domain/mail";
 
 const DOSSIER_LABEL: Record<MailDossierId, string> = {
   reception: "Réception",
@@ -46,163 +50,161 @@ const DOSSIERS: MailDossierId[] = [
   "corbeille",
 ];
 
-export function urlListeMail(params: {
-  dossier?: MailDossierId | null | undefined;
-  libelle?: MailLibelleId | null | undefined;
-  filtre?: MailFiltre | null | undefined;
-  q?: string | null | undefined;
-  encadrement?: string | null | undefined;
-}): string {
-  const sp = new URLSearchParams();
-  if (params.libelle) {
-    sp.set("libelle", params.libelle);
-  } else if (params.dossier && params.dossier !== "reception") {
-    sp.set("dossier", params.dossier);
-  }
-  if (params.filtre) sp.set("filtre", params.filtre);
-  if (params.q && params.q.trim()) sp.set("q", params.q.trim());
-  if (params.encadrement) sp.set("encadrement", params.encadrement);
-  const qs = sp.toString();
-  return qs ? `/enseignant/messages?${qs}` : "/enseignant/messages";
-}
-
-export function urlFilMail(
-  filId: string,
-  params: {
-    dossier?: MailDossierId | null | undefined;
-    libelle?: MailLibelleId | null | undefined;
-    filtre?: MailFiltre | null | undefined;
-    q?: string | null | undefined;
-    encadrement?: string | null | undefined;
-  },
-): string {
-  const sp = new URLSearchParams();
-  if (params.libelle) {
-    sp.set("libelle", params.libelle);
-  } else if (params.dossier && params.dossier !== "reception") {
-    sp.set("dossier", params.dossier);
-  }
-  if (params.filtre) sp.set("filtre", params.filtre);
-  if (params.q && params.q.trim()) sp.set("q", params.q.trim());
-  if (params.encadrement) sp.set("encadrement", params.encadrement);
-  const qs = sp.toString();
-  return qs ? `/enseignant/messages/${encodeURIComponent(filId)}?${qs}` : `/enseignant/messages/${encodeURIComponent(filId)}`;
-}
-
-export function MailFolderNav({
+export function MailRail({
   counters,
   dossierActif,
   libelleActif,
-  onSelect,
-  onNewMessage,
-  mobileOpen,
-  onCloseMobile,
+  mode,
+  userId,
 }: {
   counters: MailCounters;
   dossierActif: MailDossierId;
-  libelleActif?: string;
-  onSelect: (sel: { dossier?: MailDossierId; libelle?: MailLibelleId }) => void;
-  onNewMessage: () => void;
-  mobileOpen: boolean;
-  onCloseMobile: () => void;
+  libelleActif?: MailLibelleId | null;
+  mode: "list" | "thread";
+  userId: string;
 }) {
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCloseMobile();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [mobileOpen, onCloseMobile]);
+  const storageKey = `uconnect:mail-rail:${userId}`;
+  const [expanded, setExpanded] = useState(true);
+  const [prepared, setPrepared] = useState(false);
 
-  const compter = (id: MailDossierId) => counters.dossiers.find((d) => d.id === id);
-  const nonLus = counters.non_lus;
-  const brouillons = counters.brouillons;
+  useEffect(() => {
+    let stored: string | null = null;
+    try {
+      stored = window.localStorage.getItem(storageKey);
+    } catch {
+      stored = null;
+    }
+    if (stored === "open") setExpanded(true);
+    else if (stored === "closed") setExpanded(false);
+    else {
+      const large = window.matchMedia("(min-width: 1200px)").matches;
+      setExpanded(mode === "list" && large);
+    }
+    setPrepared(true);
+  }, [storageKey, mode]);
+
+  function toggle() {
+    const next = !expanded;
+    setExpanded(next);
+    try {
+      window.localStorage.setItem(storageKey, next ? "open" : "closed");
+    } catch {
+      /* préférence non persistée */
+    }
+  }
+
+  function badgeDossier(id: MailDossierId): number | null {
+    if (id === "reception") return counters.non_lus > 0 ? counters.non_lus : null;
+    if (id === "brouillons") return counters.brouillons > 0 ? counters.brouillons : null;
+    if (id === "suivis") {
+      const c = counters.dossiers.find((d) => d.id === id);
+      return c && c.non_lus > 0 ? c.non_lus : null;
+    }
+    return null;
+  }
 
   return (
-    <>
-      {mobileOpen ? (
-        <button
-          type="button"
-          className="mailRailBackdrop"
-          aria-label="Fermer le menu des dossiers"
-          tabIndex={-1}
-          onClick={onCloseMobile}
-        />
-      ) : null}
-      <aside
-        className={`mailRail ${mobileOpen ? "mailRailOpen" : ""}`}
-        aria-label="Dossiers et libellés"
-      >
-        <div className="mailRailInner">
-          <p className="mailRailTitle">Messagerie</p>
-          <button type="button" className="mailNewBtn" onClick={onNewMessage}>
-            <IconCompose size={20} />
-            <span>Nouveau message</span>
+    <aside
+      className={`mailRail ${expanded ? "mailRailOpen" : "mailRailCollapsed"}${
+        prepared ? "" : " mailRailPreparing"
+      }`}
+      aria-label="Dossiers et libellés"
+    >
+      {expanded ? (
+        <div className="mailRailHead">
+          <span className="mailRailTitle">Messagerie</span>
+          <button
+            type="button"
+            className="mailIconBtn"
+            aria-label="Réduire le panneau des dossiers"
+            title="Réduire"
+            onClick={toggle}
+          >
+            <IconBack size={20} />
           </button>
-          <nav aria-label="Dossiers de messagerie">
-            <ul className="mailNavList">
-              {DOSSIERS.map((d) => {
-                const Icon = DOSSIER_ICON[d];
-                const actif = d === dossierActif && !libelleActif;
-                const badge =
-                  d === "reception"
-                    ? nonLus > 0
-                      ? nonLus
-                      : null
-                    : d === "brouillons" && brouillons > 0
-                      ? brouillons
-                      : compter(d)?.total
-                        ? null
-                        : null;
-                return (
-                  <li key={d}>
-                    <button
-                      type="button"
-                      className={`mailNavItem ${actif ? "mailNavItemActive" : ""}`}
-                      aria-current={actif ? "page" : undefined}
-                      onClick={() => {
-                        onSelect({ dossier: d });
-                        onCloseMobile();
-                      }}
-                    >
-                      <span className="mailNavIcon">
-                        <Icon size={21} />
-                      </span>
-                      <span className="mailNavLabel">{DOSSIER_LABEL[d]}</span>
-                      {badge !== null ? <span className="mailNavBadge">{badge > 99 ? "99+" : badge}</span> : null}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="mailNavSection">Libellés</p>
-            <ul className="mailNavList">
-              {LIBELLES.map((l) => {
-                const actif = libelleActif === l;
-                return (
-                  <li key={l}>
-                    <button
-                      type="button"
-                      className={`mailNavItem ${actif ? "mailNavItemActive" : ""}`}
-                      aria-current={actif ? "page" : undefined}
-                      onClick={() => {
-                        onSelect({ libelle: l });
-                        onCloseMobile();
-                      }}
-                    >
-                      <span className="mailNavIcon">
-                        <IconLabel size={21} />
-                      </span>
-                      <span className="mailNavLabel">{LIBELLE_LABEL[l]}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
         </div>
-      </aside>
-    </>
+      ) : (
+        <div className="mailRailHead mailRailHeadCollapsed">
+          <button
+            type="button"
+            className="mailIconBtn"
+            aria-label="Déplier le panneau des dossiers"
+            title="Déplier"
+            onClick={toggle}
+          >
+            <IconChevronRight size={20} />
+          </button>
+        </div>
+      )}
+
+      <Link
+        href="/enseignant/messages/nouveau"
+        className={`mailRailCompose ${expanded ? "" : "mailRailComposeRound"}`}
+        aria-label="Nouveau message"
+        title="Nouveau message"
+      >
+        <IconCompose size={expanded ? 20 : 22} />
+        {expanded ? <span>Nouveau message</span> : null}
+      </Link>
+
+      <nav aria-label="Dossiers de messagerie" className="mailRailNav">
+        <ul className="mailRailList">
+          {DOSSIERS.map((d) => {
+            const Icon = DOSSIER_ICON[d];
+            const actif = d === dossierActif && !libelleActif;
+            const badge = badgeDossier(d);
+            return (
+              <li key={d}>
+                <Link
+                  href={urlListeMail({ dossier: d })}
+                  className={`mailRailItem ${actif ? "mailRailItemActive" : ""}`}
+                  aria-current={actif ? "page" : undefined}
+                  aria-label={badge ? `${DOSSIER_LABEL[d]}, ${badge} non lu${badge > 1 ? "s" : ""}` : DOSSIER_LABEL[d]}
+                  title={DOSSIER_LABEL[d]}
+                >
+                  <span className="mailRailIcon">
+                    <Icon size={21} />
+                    {badge !== null && !expanded ? (
+                      <span className="mailRailBadgeDot" aria-hidden="true">
+                        {badge > 99 ? "99+" : badge}
+                      </span>
+                    ) : null}
+                  </span>
+                  {expanded ? (
+                    <>
+                      <span className="mailRailLabel">{DOSSIER_LABEL[d]}</span>
+                      {badge !== null ? <span className="mailRailBadge">{badge > 99 ? "99+" : badge}</span> : null}
+                    </>
+                  ) : null}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+
+        <p className="mailRailSection">Libellés</p>
+        <ul className="mailRailList">
+          {LIBELLES.map((l) => {
+            const actif = libelleActif === l;
+            return (
+              <li key={l}>
+                <Link
+                  href={urlListeMail({ libelle: l })}
+                  className={`mailRailItem ${actif ? "mailRailItemActive" : ""}`}
+                  aria-current={actif ? "page" : undefined}
+                  aria-label={LIBELLE_LABEL[l]}
+                  title={LIBELLE_LABEL[l]}
+                >
+                  <span className="mailRailIcon">
+                    <IconLabel size={21} />
+                  </span>
+                  {expanded ? <span className="mailRailLabel">{LIBELLE_LABEL[l]}</span> : null}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </aside>
   );
 }

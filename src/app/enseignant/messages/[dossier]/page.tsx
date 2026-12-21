@@ -1,0 +1,72 @@
+import { notFound, redirect } from "next/navigation";
+import { requireTeacher } from "@/lib/teacher-session";
+import {
+  correspondantPourEncadrement,
+  getDossiers,
+  listCorrespondants,
+  listThreads,
+} from "@/features/encadrement/server/mail-service";
+import { normaliserDossier, normaliserLibelle, normaliserFiltre } from "@/features/encadrement/domain/mail";
+import type { MailCorrespondantView, MailRowView } from "@/features/encadrement/domain/mail";
+import { MailCorrespondentsScreen } from "@/features/encadrement/components/mail-correspondents-screen";
+import { TeacherAppShell } from "../../teacher-app-shell";
+
+export const dynamic = "force-dynamic";
+
+function premier(v: string | string[] | undefined): string {
+  return Array.isArray(v) ? v[0] ?? "" : v ?? "";
+}
+
+export default async function TeacherMailDossierPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ dossier: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const teacher = await requireTeacher();
+  const { dossier: dossierParam } = await params;
+  const dossier = normaliserDossier(dossierParam);
+  if (!dossier) notFound();
+
+  const sp = await searchParams;
+  const libelle = normaliserLibelle(premier(sp.libelle));
+  const filtre = normaliserFiltre(premier(sp.filtre));
+  const q = premier(sp.q).trim().slice(0, 80);
+  const encadrement = premier(sp.encadrement).trim() || null;
+
+  if (encadrement && !libelle) {
+    const correspondantId = await correspondantPourEncadrement(teacher.id, encadrement);
+    if (correspondantId) {
+      redirect(`/enseignant/messages/reception/${encodeURIComponent(correspondantId)}?encadrement=${encodeURIComponent(encadrement)}`);
+    }
+  }
+
+  const acteur = { role: "enseignant" as const, id: teacher.id };
+  const [counters, correspondants] = await Promise.all([
+    getDossiers(acteur),
+    dossier === "brouillons" && !libelle
+      ? Promise.resolve(null)
+      : listCorrespondants(acteur, { dossier, libelle: libelle ?? undefined }),
+  ]);
+
+  let brouillons: MailRowView[] | null = null;
+  if (dossier === "brouillons" && !libelle) {
+    const list = await listThreads(acteur, { dossier: "brouillons", libelle: libelle ?? undefined });
+    brouillons = list.donnees;
+  }
+
+  return (
+    <TeacherAppShell teacher={teacher} shellClassName="mail-shell">
+      <MailCorrespondentsScreen
+        dossier={dossier}
+        libelle={libelle}
+        correspondants={(correspondants?.donnees ?? []) as MailCorrespondantView[]}
+        brouillons={brouillons}
+        counters={counters}
+        userId={teacher.id}
+        initialSearch={q}
+      />
+    </TeacherAppShell>
+  );
+}
