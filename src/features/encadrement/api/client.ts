@@ -155,6 +155,12 @@ export const api = {
       body: JSON.stringify(body),
     });
   },
+  repondreInvitation(reunionId: string, reponse: "confirmee" | "refusee") {
+    return appelApi<ReunionView>(`/reunions/${encodeURIComponent(reunionId)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ reponse }),
+    });
+  },
   salles(date: string, debut: string, fin: string) {
     return appelApi<{ donnees: { libelle: string; type: "salle" | "visio"; disponible: boolean }[] }>(
       `/salles/disponibilites?date=${encodeURIComponent(date)}&debut=${encodeURIComponent(debut)}&fin=${encodeURIComponent(fin)}`,

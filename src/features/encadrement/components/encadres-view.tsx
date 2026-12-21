@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { TableScroller } from "@/components/table-scroller";
 import styles from "@/app/enseignant/encadrement/encadrement.module.css";
 import { api } from "../api/client";
+import { formatReunionCourte } from "../domain/format";
 import {
   NIVEAUX,
   libelleNonLus,
@@ -314,7 +315,12 @@ export function EncadresView({
                       </td>
                       <td className={styles.s1CellPrenom}>{item.encadre.prenom}</td>
                       <td className={styles.s1CellNiveau}>
-                        {niveauAnneeCourt(item.niveau, item.annee)}
+                        <span className="inline-flex flex-wrap items-center gap-1.5">
+                          {niveauAnneeCourt(item.niveau, item.annee)}
+                          <span className="inline-flex items-center rounded-full bg-[#e8eef7] px-2 py-0.5 text-[11px] font-semibold text-[#1c3552]">
+                            {item.mon_role === "co_encadrant" ? "Co-encadrant" : "Directeur"}
+                          </span>
+                        </span>
                       </td>
                     </tr>
                   ))}
@@ -368,9 +374,22 @@ function EspaceEncadrement({
 }) {
   const router = useRouter();
   const nomComplet = `${detail.encadre.prenom} ${detail.encadre.nom}`;
+  const [reponseEnCours, setReponseEnCours] = useState<string | null>(null);
 
   const ouvrirConversation = () => {
     router.push(`/enseignant/messages/reception?encadrement=${encodeURIComponent(detail.id)}`);
+  };
+
+  const repondreInvitation = async (reunionId: string, reponse: "confirmee" | "refusee") => {
+    setReponseEnCours(reunionId);
+    const res = await api.repondreInvitation(reunionId, reponse);
+    setReponseEnCours(null);
+    if (res.ok) {
+      onToast(reponse === "confirmee" ? "Réunion acceptée : elle apparaît dans votre emploi du temps." : "Invitation refusée.");
+      router.refresh();
+    } else {
+      onToast(res.message);
+    }
   };
 
   return (
@@ -401,6 +420,12 @@ function EspaceEncadrement({
                 <dt className={styles.keyValueLabel}>Niveau</dt>
                 <dd className={styles.keyValueValue}>
                   {niveauAnneeCourt(detail.niveau, detail.annee)}
+                </dd>
+              </div>
+              <div className={styles.keyValueRow}>
+                <dt className={styles.keyValueLabel}>Mon rôle</dt>
+                <dd className={styles.keyValueValue}>
+                  {detail.mon_role === "co_encadrant" ? "Co-encadrant" : "Directeur"}
                 </dd>
               </div>
               {detail.faculte && (
@@ -466,6 +491,41 @@ function EspaceEncadrement({
               </div>
             </dl>
           </div>
+
+          {detail.invitations.length > 0 && (
+            <section aria-labelledby={`invitations-${detail.id}`}>
+              <h2 id={`invitations-${detail.id}`} className={styles.sectionTitle}>
+                Invitations reçues
+              </h2>
+              <ul className={styles.jalonsList}>
+                {detail.invitations.map((inv) => (
+                  <li key={inv.id} className={styles.jalonRow}>
+                    <span className={styles.jalonIntitule}>
+                      {formatReunionCourte(inv.date)} · {inv.debut}–{inv.fin} · {inv.libelle}
+                    </span>
+                    <span className="inline-flex items-center gap-2">
+                      <button
+                        type="button"
+                        className={styles.btnPrimary}
+                        disabled={reponseEnCours === inv.id}
+                        onClick={() => void repondreInvitation(inv.id, "confirmee")}
+                      >
+                        Accepter
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.btnSecondary}
+                        disabled={reponseEnCours === inv.id}
+                        onClick={() => void repondreInvitation(inv.id, "refusee")}
+                      >
+                        Refuser
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <section aria-labelledby={`jalons-${detail.id}`}>
             <h2 id={`jalons-${detail.id}`} className={styles.sectionTitle}>

@@ -35,9 +35,15 @@ function nouvelIdentifiant(): string {
 
 export function ReunionForm({
   encadrement,
+  coEncadrants = [],
 }: {
   encadrement: { id: string; nomComplet: string; niveauLabel: string };
+  coEncadrants?: { id: string; nom: string }[];
 }) {
+  const [participants, setParticipants] = useState<string[]>(() => coEncadrants.map((c) => c.id));
+  const basculerParticipant = (id: string) => {
+    setParticipants((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
   const router = useRouter();
   const [date, setDate] = useState("");
   const [debut, setDebut] = useState("");
@@ -146,6 +152,7 @@ export function ReunionForm({
         fin: validation.value.fin,
         lieu: validation.value.lieuLibelle,
         ordre_du_jour: validation.value.ordreDuJour,
+        participants,
       },
       idemRef.current.key,
     );
@@ -320,6 +327,38 @@ export function ReunionForm({
                   {errors.lieu}
                 </p>
               )}
+            </div>
+
+            <div className={styles.s3Field}>
+              <span className={styles.s3Label} id="reunion-participants-label">
+                Participants
+              </span>
+              <div
+                role="group"
+                aria-labelledby="reunion-participants-label"
+                className="flex flex-wrap gap-2"
+              >
+                <span className={`${styles.chip} ${styles.chipActive}`} aria-disabled="true">
+                  {encadrement.nomComplet} (encadré)
+                </span>
+                {coEncadrants.map((c) => {
+                  const actif = participants.includes(c.id);
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      aria-pressed={actif}
+                      className={`${styles.chip} ${actif ? styles.chipActive : ""}`}
+                      onClick={() => basculerParticipant(c.id)}
+                    >
+                      {c.nom}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className={styles.subtitle} style={{ margin: 0 }}>
+                Chaque participant reçoit l&apos;invitation. Une réunion confirmée apparaît dans l&apos;emploi du temps de chaque participant qui l&apos;accepte.
+              </p>
             </div>
 
             <div className={styles.s3Field}>

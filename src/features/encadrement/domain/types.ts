@@ -166,6 +166,8 @@ export type EncadreCardView = {
   prochaine_reunion_label: string | null;
   prochaine_reunion_statut: string | null;
   activite_le: string;
+  /// Rôle de l'enseignant connecté sur cet encadrement.
+  mon_role: "directeur" | "co_encadrant";
 };
 
 export type EncadrementListResponse = {
@@ -193,6 +195,7 @@ export type EncadrementDetailView = {
   statut: string;
   statut_label: string;
   co_encadrants: { id: string; nom: string }[];
+  mon_role: "directeur" | "co_encadrant";
   prochaine_reunion: string | null;
   prochaine_reunion_label: string | null;
   prochaine_reunion_statut: string | null;
@@ -200,6 +203,7 @@ export type EncadrementDetailView = {
   conversation_id: string | null;
   jalons: JalonView[];
   jalons_total: number;
+  invitations: { id: string; date: string; debut: string; fin: string; libelle: string }[];
 };
 
 export type ReunionView = {
@@ -213,6 +217,7 @@ export type ReunionView = {
   statut: string;
   statut_label: string;
   motif_annulation: string | null;
+  participants: string[];
   cree_le: string;
 };
 

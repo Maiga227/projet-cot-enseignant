@@ -10,7 +10,7 @@ export default async function DoctorantSchedulePage() {
   const moi = await getMoi(student);
   const seances = await getSeancesMoi(student);
   const these = await getMaThese(student);
-  const reunions = (these?.reunions ?? []).filter((r) => r.statut !== "annulee" && r.statut !== "refusee");
+  const reunions = (these?.reunions ?? []).filter((r) => r.statut === "confirmee");
   return (
     <DoctorantAppShell student={student}>
       <section className="page">

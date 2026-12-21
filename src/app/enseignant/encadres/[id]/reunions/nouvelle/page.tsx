@@ -40,6 +40,7 @@ export default async function TeacherNouvelleReunionPage({
           nomComplet: `${detail.encadre.prenom} ${detail.encadre.nom}`,
           niveauLabel: niveauAnneeCourt(detail.niveau, detail.annee),
         }}
+        coEncadrants={detail.co_encadrants.map((c) => ({ id: c.id, nom: c.nom }))}
       />
     </TeacherAppShell>
   );

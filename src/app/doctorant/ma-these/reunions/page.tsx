@@ -27,7 +27,7 @@ export default async function DoctorantReunionsPage({
       <section className="page">
         <PageHead
           titre="Réunions de thèse"
-          sousTitre="Réunions proposées par votre directeur"
+          sousTitre="Réunions proposées par votre directeur ou vos co-encadrants"
           action={
             <Link href="/doctorant/ma-these" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#1b4a8a] underline">
               Retour
