@@ -20,7 +20,10 @@ export default defineConfig({
   },
   projects: [
     { name: "chromium-375", use: { ...devices["Desktop Chrome"], viewport: { width: 375, height: 812 } } },
+    { name: "chromium-390", use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 } } },
     { name: "chromium-430", use: { ...devices["Desktop Chrome"], viewport: { width: 430, height: 932 } } },
+    { name: "chromium-1008", use: { ...devices["Desktop Chrome"], viewport: { width: 1008, height: 900 } } },
+    { name: "chromium-1456", use: { ...devices["Desktop Chrome"], viewport: { width: 1456, height: 900 } } },
     { name: "webkit-375", use: { ...devices["Desktop Safari"], viewport: { width: 375, height: 812 } } },
     { name: "webkit-430", use: { ...devices["Desktop Safari"], viewport: { width: 430, height: 932 } } },
   ],

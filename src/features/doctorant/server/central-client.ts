@@ -42,6 +42,7 @@ export type CentralClient = {
   readonly mode: "local" | "http";
   getAffectations(studentId: string, statut?: string | null): Promise<AffectationView[]>;
   getSurveillances(studentId: string, filtres?: { du?: string | null; au?: string | null }): Promise<SurveillanceView[]>;
+  getSurveillancesEnseignant(teacherId: string): Promise<SurveillanceView[]>;
   getEvaluationsTp(studentId: string, filtres?: { ue?: string; type?: string; groupe?: string }): Promise<EvaluationTpView[]>;
   getEvaluation(id: string): Promise<EvaluationTpView | null>;
   enregistrerNotes(evaluationId: string, notes: Record<string, number | null>, meta: MetaNote): Promise<EvaluationTpView>;
@@ -181,6 +182,14 @@ class LocalCentralClient implements CentralClient {
           ? { date: { ...(filtres.du ? { gte: filtres.du } : {}), ...(filtres.au ? { lte: filtres.au } : {}) } }
           : {}),
       },
+      orderBy: [{ date: "asc" }, { debut: "asc" }],
+    });
+    return rows.map(surveillanceView);
+  }
+
+  async getSurveillancesEnseignant(teacherId: string): Promise<SurveillanceView[]> {
+    const rows = await db.surveillanceCentrale.findMany({
+      where: { teacherId },
       orderBy: [{ date: "asc" }, { debut: "asc" }],
     });
     return rows.map(surveillanceView);
@@ -344,25 +353,107 @@ class LocalCentralClient implements CentralClient {
 }
 
 /** Client HTTP central — désactivé par défaut, sans configuration réseau dans ce dépôt. */
-class HttpCentralClient implements CentralClient {
+/** Client HTTP central — désactivé par défaut, commutable par CENTRAL_CLIENT=http. */
+export class HttpCentralClient implements CentralClient {
   readonly mode = "http" as const;
-  private base = process.env.CENTRAL_API_URL?.replace(/\/$/, "") ?? "";
-  private async appel(): Promise<never> {
-    if (!this.base) {
-      throw new ErreurApi(503, "CENTRAL_INDISPONIBLE", "Le système central n'est pas configuré.");
-    }
-    throw new ErreurApi(503, "CENTRAL_INDISPONIBLE", "Le connecteur HTTP central n'est pas disponible dans cet environnement.");
+  private base: string;
+  private timeoutMs: number;
+
+  constructor(base = process.env.CENTRAL_API_URL ?? "", timeoutMs = Number(process.env.CENTRAL_TIMEOUT_MS ?? "8000")) {
+    this.base = base.replace(/\/$/, "");
+    this.timeoutMs = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 8000;
   }
-  getAffectations = async () => this.appel();
-  getSurveillances = async () => this.appel();
-  getEvaluationsTp = async () => this.appel();
-  getEvaluation = async () => this.appel();
-  enregistrerNotes = async () => this.appel();
-  soumettreEvaluation = async () => this.appel();
-  getPresences = async () => this.appel();
-  enregistrerPresences = async () => this.appel();
-  getIncidents = async () => this.appel();
-  signalerIncident = async () => this.appel();
+
+  private async requete<T>(methode: string, chemin: string, corps?: unknown): Promise<T> {
+    if (!this.base) {
+      throw new ErreurApi(503, "CENTRAL_INDISPONIBLE", "Le système central n'est pas configuré (CENTRAL_API_URL absent).");
+    }
+    const controleur = new AbortController();
+    const minuteur = setTimeout(() => controleur.abort(), this.timeoutMs);
+    let reponse: Response;
+    try {
+      reponse = await fetch(`${this.base}${chemin}`, {
+        method: methode,
+        headers: corps !== undefined ? { "Content-Type": "application/json", Accept: "application/json" } : { Accept: "application/json" },
+        body: corps !== undefined ? JSON.stringify(corps) : undefined,
+        signal: controleur.signal,
+        cache: "no-store",
+      });
+    } catch (e) {
+      if ((e as { name?: string }).name === "AbortError") {
+        throw new ErreurApi(504, "CENTRAL_DELAI_DEPASSE", "Le système central n'a pas répondu à temps.");
+      }
+      throw new ErreurApi(502, "CENTRAL_INJOIGNABLE", "Le système central est injoignable.");
+    } finally {
+      clearTimeout(minuteur);
+    }
+    let data: unknown = null;
+    const texteReponse = await reponse.text();
+    if (texteReponse) {
+      try {
+        data = JSON.parse(texteReponse);
+      } catch {
+        data = null;
+      }
+    }
+    if (!reponse.ok) {
+      const err = (data as { erreur?: { code?: string; message?: string } } | null)?.erreur;
+      const status = reponse.status >= 400 && reponse.status < 600 ? reponse.status : 502;
+      throw new ErreurApi(status, err?.code ?? "CENTRAL_ERREUR", err?.message ?? `Le système central a répondu ${reponse.status}.`);
+    }
+    return data as T;
+  }
+
+  async getAffectations(studentId: string, statut?: string | null) {
+    const p = new URLSearchParams();
+    if (statut) p.set("statut", statut);
+    const qs = p.toString() ? `?${p.toString()}` : "";
+    return this.requete<AffectationView[]>("GET", `/etudiants/${encodeURIComponent(studentId)}/affectations${qs}`);
+  }
+  async getSurveillances(studentId: string, filtres: { du?: string | null; au?: string | null } = {}) {
+    const p = new URLSearchParams();
+    if (filtres.du) p.set("du", filtres.du);
+    if (filtres.au) p.set("au", filtres.au);
+    const qs = p.toString() ? `?${p.toString()}` : "";
+    return this.requete<SurveillanceView[]>("GET", `/etudiants/${encodeURIComponent(studentId)}/surveillances${qs}`);
+  }
+  async getSurveillancesEnseignant(teacherId: string) {
+    return this.requete<SurveillanceView[]>("GET", `/enseignants/${encodeURIComponent(teacherId)}/surveillances`);
+  }
+  async getEvaluationsTp(studentId: string, filtres: { ue?: string; type?: string; groupe?: string } = {}) {
+    const p = new URLSearchParams();
+    if (filtres.ue) p.set("ue", filtres.ue);
+    if (filtres.type) p.set("type", filtres.type);
+    if (filtres.groupe) p.set("groupe", filtres.groupe);
+    const qs = p.toString() ? `?${p.toString()}` : "";
+    return this.requete<EvaluationTpView[]>("GET", `/etudiants/${encodeURIComponent(studentId)}/evaluations-tp${qs}`);
+  }
+  async getEvaluation(id: string) {
+    try {
+      return await this.requete<EvaluationTpView>("GET", `/evaluations/${encodeURIComponent(id)}`);
+    } catch (e) {
+      if (e instanceof ErreurApi && e.status === 404) return null;
+      throw e;
+    }
+  }
+  async enregistrerNotes(evaluationId: string, notes: Record<string, number | null>, meta: MetaNote) {
+    return this.requete<EvaluationTpView>("PUT", `/evaluations/${encodeURIComponent(evaluationId)}/notes`, { notes, meta });
+  }
+  async soumettreEvaluation(evaluationId: string, meta: MetaNote) {
+    return this.requete<EvaluationTpView>("POST", `/evaluations/${encodeURIComponent(evaluationId)}/soumission`, { meta });
+  }
+  async getPresences(surveillanceId: string) {
+    return this.requete<Record<string, "PRESENT" | "ABSENT">>("GET", `/surveillances/${encodeURIComponent(surveillanceId)}/presences`);
+  }
+  async enregistrerPresences(surveillanceId: string, presences: Record<string, "PRESENT" | "ABSENT">, acteurId: string) {
+    return this.requete<Record<string, "PRESENT" | "ABSENT">>("PUT", `/surveillances/${encodeURIComponent(surveillanceId)}/presences`, { presences, acteurId });
+  }
+  async getIncidents(surveillanceId: string) {
+    return this.requete<IncidentView[]>("GET", `/surveillances/${encodeURIComponent(surveillanceId)}/incidents`);
+  }
+  async signalerIncident(surveillanceId: string, texte: string, pieceJointeId: string | null, acteurId: string) {
+    return this.requete<IncidentView>("POST", `/surveillances/${encodeURIComponent(surveillanceId)}/incidents`, { texte, piece_jointe_id: pieceJointeId, acteurId });
+  }
 }
 
 const g = globalThis as unknown as { __uconnectCentralClient?: CentralClient };
