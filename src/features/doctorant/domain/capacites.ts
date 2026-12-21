@@ -59,6 +59,11 @@ export type CapaciteId =
   | "ue.voir_liste_etudiants"
   | "encadrement.lire"
   | "encadrement.ecrire"
+  | "encadrement.valider_document"
+  | "encadrement.planifier_reunion"
+  | "encadrement.commenter_document"
+  | "these.lire"
+  | "these.deposer_version"
   | "ma_these.acceder"
   | "messagerie.utiliser";
 
@@ -66,6 +71,7 @@ export type PerimetreCapacite = {
   ue?: string[];
   type?: TypeAffectation;
   groupes?: string[];
+  role?: "directeur" | "co_encadrant";
 };
 
 export type Capacite = {
@@ -81,6 +87,9 @@ export function capacitesDoctorant(
   const actives = affectations.filter((a) => a.statut === "active" || a.statut === "a_venir");
   const caps: Capacite[] = [{ id: "ma_these.acceder", perimetre: {} }];
   caps.push({ id: "messagerie.utiliser", perimetre: {} });
+  caps.push({ id: "these.lire", perimetre: {} });
+  // L'encadré dépose des versions de documents, sans commenter ni valider.
+  caps.push({ id: "these.deposer_version", perimetre: {} });
   if (actives.length > 0) {
     caps.push({
       id: "seances.voir",
@@ -118,8 +127,45 @@ export function capacitesDoctorant(
   return caps;
 }
 
+export type RoleEncadrement = "directeur" | "co_encadrant";
+
+/** Valeurs par défaut des capacités d'encadrement, par rôle (configurables). */
+export const CAPACITES_ENCADREMENT_DEFAUT: Record<
+  RoleEncadrement,
+  { validerDocument: boolean; planifierReunion: boolean; commenterDocument: boolean; deposerVersion: boolean }
+> = {
+  directeur: { validerDocument: true, planifierReunion: true, commenterDocument: true, deposerVersion: true },
+  co_encadrant: { validerDocument: false, planifierReunion: true, commenterDocument: true, deposerVersion: true },
+};
+
+export type SurchargeCapacitesEncadrement = Partial<{
+  validerDocument: boolean;
+  planifierReunion: boolean;
+  commenterDocument: boolean;
+  deposerVersion: boolean;
+}>;
+
+/** Capacités d'un enseignant sur un encadrement, dérivées de son rôle.
+ *  Le co-encadrant ne valide pas un document par défaut (surcharge possible). */
+export function capacitesEncadrement(
+  role: RoleEncadrement,
+  surcharge: SurchargeCapacitesEncadrement = {},
+): Capacite[] {
+  const c = { ...CAPACITES_ENCADREMENT_DEFAUT[role], ...surcharge };
+  const caps: Capacite[] = [
+    { id: "encadrement.lire", perimetre: { role } },
+    { id: "these.lire", perimetre: { role } },
+    { id: "messagerie.utiliser", perimetre: {} },
+  ];
+  if (c.planifierReunion) caps.push({ id: "encadrement.planifier_reunion", perimetre: { role } });
+  if (c.deposerVersion) caps.push({ id: "these.deposer_version", perimetre: { role } });
+  if (c.commenterDocument) caps.push({ id: "encadrement.commenter_document", perimetre: { role } });
+  if (c.validerDocument) caps.push({ id: "encadrement.valider_document", perimetre: { role } });
+  return caps;
+}
+
 /** Capacités d'un enseignant titulaire (rappel de la matrice). */
-export function capacitesEnseignant(): Capacite[] {
+export function capacitesEnseignant(role: RoleEncadrement | null = null): Capacite[] {
   return [
     { id: "seances.voir", perimetre: {} },
     { id: "appel.faire", perimetre: {} },
@@ -132,10 +178,16 @@ export function capacitesEnseignant(): Capacite[] {
     { id: "encadrement.lire", perimetre: {} },
     { id: "encadrement.ecrire", perimetre: {} },
     { id: "messagerie.utiliser", perimetre: {} },
+    ...(role ? capacitesEncadrement(role) : []),
   ];
 }
 
-export type ContextePeut = { ue?: string | null; type?: string | null; groupe?: string | null };
+export type ContextePeut = {
+  ue?: string | null;
+  type?: string | null;
+  groupe?: string | null;
+  role?: "directeur" | "co_encadrant" | null;
+};
 
 /** Vrai si la capacité est accordée, et si le périmètre fourni est couvert. */
 export function peut(
@@ -153,6 +205,10 @@ export function peut(
   if (!cap) return false;
   const p = cap.perimetre;
   if (p.ue?.length && contexte.ue && !p.ue.includes(contexte.ue)) return false;
+  // Le périmètre de rôle d'un encadrement ne s'évalue que si le contexte porte un rôle.
+  const pRole = p.role;
+  const cRole = contexte.role;
+  if (pRole && cRole && pRole !== cRole) return false;
   if (p.type && contexte.type && p.type !== contexte.type) return false;
   if (p.groupes?.length && contexte.groupe && !p.groupes.includes(contexte.groupe)) return false;
   return true;

@@ -354,6 +354,7 @@ export async function getMaThese(student: Pick<EtudiantSession, "id" | "level">)
     where: { studentId: student.id },
     include: {
       teacher: { select: { firstName: true, lastName: true, gradeCode: true } },
+      membres: { include: { teacher: { select: { firstName: true, lastName: true } } } },
       jalons: { orderBy: [{ ordre: "asc" }] },
       reunions: { orderBy: [{ date: "asc" }, { debut: "asc" }] },
       dossiers: {
@@ -363,16 +364,18 @@ export async function getMaThese(student: Pick<EtudiantSession, "id" | "level">)
     },
   });
   if (!enc) return null;
-  let co: string[] = [];
-  try {
-    const parsed: unknown = JSON.parse(enc.coEncadrants || "[]");
-    if (Array.isArray(parsed)) {
-      co = parsed
-        .map((x) => (x && typeof x === "object" && "nom" in x ? String((x as { nom: unknown }).nom) : ""))
-        .filter(Boolean);
+  let co: string[] = enc.membres.map((m) => `${m.teacher.firstName} ${m.teacher.lastName}`.trim()).filter(Boolean);
+  if (co.length === 0) {
+    try {
+      const parsed: unknown = JSON.parse(enc.coEncadrants || "[]");
+      if (Array.isArray(parsed)) {
+        co = parsed
+          .map((x) => (x && typeof x === "object" && "nom" in x ? String((x as { nom: unknown }).nom) : ""))
+          .filter(Boolean);
+      }
+    } catch {
+      co = [];
     }
-  } catch {
-    co = [];
   }
   const reunions = enc.reunions.map(reunionVersView);
   const aujourdhui = new Date().toISOString().slice(0, 10);

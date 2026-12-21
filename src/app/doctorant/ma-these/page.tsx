@@ -52,7 +52,7 @@ export default async function DoctorantThesePage() {
                 </dl>
 
                 <InfoBanner>
-                  Messages et documents : accessibles uniquement à vous, à votre directeur et aux co-encadrants.
+                  Documents, jalons et réunions : accessibles au directeur, aux co-encadrants et à l&apos;encadré. Messages : visibles uniquement par leurs destinataires.
                 </InfoBanner>
 
                 <section className="rounded-[6px] border border-[#dde1e8] bg-white p-4">

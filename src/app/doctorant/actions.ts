@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { requireStudent } from "@/lib/session";
 import { ErreurApi } from "@/features/encadrement/server/http";
 import { repondreFil } from "@/features/encadrement/server/mail-service";
+import { deposerVersionEtudiant } from "@/features/encadrement/server/documents-service";
 import { echapperHtml } from "@/features/encadrement/domain/sanitize";
 import {
   enregistrerNotesTp,
@@ -76,9 +77,14 @@ export async function enregistrerPresenceAction(surveillanceId: string, formData
 export async function signalerIncidentAction(surveillanceId: string, formData: FormData) {
   const student = await requireStudent();
   const texte = String(formData.get("texte") ?? "");
-  const pieceJointeId = String(formData.get("piece_jointe_id") ?? "").trim() || null;
+  let pieceJointeId: string | null = String(formData.get("piece_jointe_id") ?? "").trim() || null;
   let erreur = "";
   try {
+    const piece = formData.get("piece");
+    if (piece instanceof File && piece.size > 0) {
+      const { enregistrerPieceIncident } = await import("@/features/surveillances/server/surveillances");
+      pieceJointeId = await enregistrerPieceIncident(student.id, piece);
+    }
     await signalerIncident(student, surveillanceId, texte, pieceJointeId);
   } catch (e) {
     erreur = messageErreur(e, "Signalement impossible.");
@@ -87,6 +93,21 @@ export async function signalerIncidentAction(surveillanceId: string, formData: F
   redirect(
     `/doctorant/surveillances/${encodeURIComponent(surveillanceId)}${erreur ? `?erreur=${encodeURIComponent(erreur)}` : "?incident=1"}`,
   );
+}
+
+export async function deposerVersionAction(documentId: string, formData: FormData) {
+  const student = await requireStudent();
+  const fichier = formData.get("fichier");
+  const note = String(formData.get("note") ?? "");
+  let erreur = "";
+  try {
+    if (!(fichier instanceof File)) throw new ErreurApi(422, "FICHIER_VIDE", "Choisissez un fichier à déposer.");
+    await deposerVersionEtudiant(student, documentId, { file: fichier, noteVersion: note });
+  } catch (e) {
+    erreur = messageErreur(e, "Dépôt impossible.");
+  }
+  revalidatePath("/doctorant/ma-these/documents");
+  redirect(`/doctorant/ma-these/documents${erreur ? `?erreur=${encodeURIComponent(erreur)}` : "?ok=1"}`);
 }
 
 export async function repondreMessageDoctorantAction(filId: string, formData: FormData) {

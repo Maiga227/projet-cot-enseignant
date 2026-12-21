@@ -477,6 +477,7 @@ model Teacher {
   /// Compteur dénormalisé des notifications de l'espace enseignant.
   unreadNotifs   Int              @default(0)
   encadrements   Encadrement[]
+  encadrementMembres EncadrementMembre[]
   reunions       ReunionEncadrement[]
   conversations  Conversation[]
   notifications  TeacherNotification[]
@@ -525,9 +526,41 @@ model Encadrement {
   conversation Conversation?
   dossiers     EncadrementDossier[]
 
+  membres      EncadrementMembre[]
+
   @@unique([teacherId, studentId])
   @@index([teacherId, niveau])
   @@index([studentId])
+}
+
+/// Rôle d'un enseignant sur un encadrement : le directeur est porté par
+/// Encadrement.teacherId ; les co-encadrants par cette relation.
+model EncadrementMembre {
+  id            String   @id @default(cuid())
+  encadrementId String
+  teacherId     String
+  /// co_encadrant (directeur réservé à Encadrement.teacherId)
+  role          String   @default("co_encadrant")
+  createdAt     DateTime @default(now())
+  encadrement   Encadrement @relation(fields: [encadrementId], references: [id], onDelete: Cascade)
+  teacher       Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@unique([encadrementId, teacherId])
+  @@index([teacherId])
+}
+
+/// Journal d'audit des changements de relations et validations de documents.
+model AuditEncadrement {
+  id         String   @id @default(cuid())
+  cible      String
+  cibleId    String
+  action     String
+  acteurId   String
+  acteurRole String
+  details    String   @default("")
+  creeLe     DateTime @default(now())
+
+  @@index([cibleId, creeLe])
 }
 
 model EncadrementJalon {
@@ -560,6 +593,10 @@ model ReunionEncadrement {
   /// proposee | confirmee | refusee | annulee
   statut        String   @default("proposee")
   motifAnnulation String?
+  /// JSON : identifiants des enseignants invités (co-encadrants). L'encadré est toujours participant.
+  participants  String   @default("[]")
+  /// JSON : réponses des enseignants invités { teacherId: "confirmee" | "refusee" }.
+  reponses      String   @default("{}")
   idempotencyKey String?  @unique
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -848,7 +885,9 @@ model AffectationCentrale {
 
 model SurveillanceCentrale {
   id           String   @id
-  studentId    String
+  studentId    String   @default("")
+  /// Enseignant affecté à la surveillance (Espace enseignant).
+  teacherId    String?
   intitule     String
   ue           String
   ueTitre      String
