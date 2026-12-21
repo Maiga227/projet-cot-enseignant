@@ -105,7 +105,8 @@ export async function loginAction(
   }
 
   if (!studentValid && !teacherValid) {
-    const count = (record && record.until <= now ? 0 : record?.count ?? 0) + 1;
+    const expired = Boolean(record && record.until > 0 && record.until <= now);
+    const count = (expired || !record ? 0 : record.count) + 1;
     attempts.set(key, {
       count,
       until: count >= MAX_ATTEMPTS ? now + LOCK_MS : 0,
@@ -117,7 +118,7 @@ export async function loginAction(
   const isTeacher =
     teacherValid && teacher && (!studentValid || teacher.teacherNumber.toUpperCase() === keyUpper);
 
-  if (isTeacher) {
+  if (isTeacher && teacher) {
     attempts.delete(key);
     try {
       const store = await cookies();

@@ -60,7 +60,6 @@ vi.mock("@/lib/documents", () => ({
   toDocumentRow: vi.fn(),
 }));
 
-import { loginTeacherAction } from "@/app/enseignant/actions";
 import { loginAction } from "@/app/actions";
 
 function form(values: Record<string, string>): FormData {
@@ -69,25 +68,34 @@ function form(values: Record<string, string>): FormData {
   return fd;
 }
 
-describe("loginTeacherAction", () => {
+describe("loginAction — portail unique, compte enseignant", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    studentFindFirst.mockResolvedValue(null);
   });
 
   it("succès : crée la session et redirige vers l'espace enseignant", async () => {
-    teacherFindFirst.mockResolvedValueOnce({ id: "t1", passwordHash: "hash" });
+    teacherFindFirst.mockResolvedValueOnce({
+      id: "t1",
+      teacherNumber: "ENS001",
+      passwordHash: "hash",
+    });
     verifyPassword.mockReturnValueOnce(true);
     createTeacherSession.mockResolvedValueOnce(undefined);
     await expect(
-      loginTeacherAction({}, form({ identifiant: "ens001", motDePasse: "secret" })),
+      loginAction({}, form({ identifiant: "ens001", motDePasse: "secret" })),
     ).rejects.toThrow("NEXT_REDIRECT:/enseignant");
     expect(createTeacherSession).toHaveBeenCalledWith("t1", false);
   });
 
   it("échec : identifiants incorrects, sans bouton Réessayer", async () => {
-    teacherFindFirst.mockResolvedValueOnce({ id: "t2", passwordHash: "hash" });
+    teacherFindFirst.mockResolvedValueOnce({
+      id: "t2",
+      teacherNumber: "ENS002",
+      passwordHash: "hash",
+    });
     verifyPassword.mockReturnValueOnce(false);
-    const state = await loginTeacherAction(
+    const state = await loginAction(
       {},
       form({ identifiant: "ens002", motDePasse: "mauvais" }),
     );
@@ -98,7 +106,7 @@ describe("loginTeacherAction", () => {
 
   it("erreur serveur simulée : message service indisponible et Réessayer", async () => {
     teacherFindFirst.mockRejectedValueOnce(new Error("base indisponible"));
-    const state = await loginTeacherAction(
+    const state = await loginAction(
       {},
       form({ identifiant: "ens003", motDePasse: "secret" }),
     );
@@ -107,11 +115,11 @@ describe("loginTeacherAction", () => {
   });
 
   it("trop de tentatives : message dédié", async () => {
-    teacherFindFirst.mockResolvedValue({ id: "t3", passwordHash: "hash" });
+    teacherFindFirst.mockResolvedValue({ id: "t3", teacherNumber: "ENS003", passwordHash: "hash" });
     verifyPassword.mockReturnValue(false);
-    let state = await loginTeacherAction({}, form({ identifiant: "ens-lock", motDePasse: "x" }));
+    let state = await loginAction({}, form({ identifiant: "ens-lock", motDePasse: "x" }));
     for (let i = 0; i < 5; i++) {
-      state = await loginTeacherAction({}, form({ identifiant: "ens-lock", motDePasse: "x" }));
+      state = await loginAction({}, form({ identifiant: "ens-lock", motDePasse: "x" }));
     }
     expect(state.error).toContain("Trop de tentatives");
   });
@@ -120,6 +128,7 @@ describe("loginTeacherAction", () => {
 describe("loginAction (étudiant)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    teacherFindFirst.mockResolvedValue(null);
   });
 
   it("succès : pose le cookie et redirige vers le tableau de bord", async () => {
@@ -127,6 +136,7 @@ describe("loginAction (étudiant)", () => {
       id: "s1",
       passwordHash: "hash",
       enrollmentStatus: "INSCRIT",
+      level: "Licence 2",
     });
     verifyPassword.mockReturnValueOnce(true);
     await expect(
@@ -140,6 +150,7 @@ describe("loginAction (étudiant)", () => {
       id: "s2",
       passwordHash: "hash",
       enrollmentStatus: "INSCRIT",
+      level: "Licence 2",
     });
     verifyPassword.mockReturnValueOnce(false);
     const state = await loginAction({}, form({ identifiant: "etudiant2", motDePasse: "mauvais" }));
