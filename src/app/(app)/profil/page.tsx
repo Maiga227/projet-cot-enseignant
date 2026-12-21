@@ -55,12 +55,6 @@ export default async function ProfilePage() {
       >
         <div className="min-w-0">
           <h1 className="page-title" style={{ fontSize: 21, lineHeight: "25px" }}>Mon profil</h1>
-          <p
-            className="text-[12px] leading-snug text-[#4B5563]"
-            style={{ marginTop: 2, overflowWrap: "anywhere" }}
-          >
-            Données de scolarité en lecture seule
-          </p>
         </div>
         <Avatar
           photoUrl={student.photoUrl}

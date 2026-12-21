@@ -19,7 +19,7 @@ Dernière mise à jour : 2026-12-21
 | Pilotage | `docs/refonte-ui/*` créés et tenus à jour | en cours |
 | Lot 1 | Base de données, connexion, emploi du temps, messages d'erreur | en attente de validation |
 | Lot 2 | Zoom à deux doigts et stabilité à la saisie | fait — branche `refonte-ui/lot-2-zoom-saisie` (viewport et `touch-action` déjà posés par l'autre agent ; règle champs 16 px + tests) |
-| Lot 3 | Système de design, épuration, écran pilote Feuille de notes | à faire |
+| Lot 3 | Système de design, épuration, écran pilote Feuille de notes | partiel — branche `refonte-ui/lot-3-design-feuille-notes` (textes techniques retirés, feuille de notes épurée, tests) |
 | Lot 4 | Espace doctorants (tests API, messagerie, incident, réunions, E2E, axe, captures) | à faire |
 | Intégration | Push de chaque branche de lot + pull request, fusion par le décideur uniquement | à faire |
 
@@ -59,3 +59,10 @@ Commits du lot (dans l'ordre) :
 - [x] Champs < 16 px : règle mobile ciblée dans `globals.css` (sans `!important`), aucun changement des composants.
 - [x] Tests Playwright `tests/e2e/lot2.spec.ts` : **8/8** sur iPhone 375/430 (viewport, champs 16 px connexion/étudiant/enseignant, aucun débordement).
 - [ ] Captures avant/après du lot 2 non réalisées (changement visuel limité aux champs).
+
+## État du lot 3
+
+- [x] Écran pilote Feuille de notes : titre « Feuille de notes », mention technique « ENS-06.1 · Aperçu fictif… » retirée.
+- [x] Mentions « lecture seule » retirées des profils étudiant et enseignant et de l'aide du support de cours.
+- [x] Tests Playwright `tests/e2e/lot3.spec.ts` : **6/6** sur iPhone 375/430 (capture feuille de notes dans `docs/refonte-ui/captures/lot3/`).
+- [ ] Unification des jetons `--bleu-*` / `--brand` et refonte des icônes : non faite (risque de régression sur toute l'application ; à planifier séparément).
