@@ -1,0 +1,78 @@
+import { db } from "@/lib/db";
+import { ErreurApi } from "@/features/encadrement/server/http";
+import { getCentralClient, type IncidentView } from "@/features/doctorant/server/central-client";
+import { typeFichierDocument } from "@/features/encadrement/server/documents-service";
+import type { SurveillanceView } from "@/features/doctorant/domain/capacites";
+
+const TAILLE_MAX_PIECE = 10 * 1024 * 1024;
+
+export function getSurveillancesEnseignant(teacherId: string): Promise<SurveillanceView[]> {
+  return getCentralClient().getSurveillancesEnseignant(teacherId);
+}
+
+async function survAutorisee(teacherId: string, surveillanceId: string): Promise<SurveillanceView> {
+  const liste = await getSurveillancesEnseignant(teacherId);
+  const surv = liste.find((s) => s.id === surveillanceId);
+  if (!surv) throw new ErreurApi(404, "SURVEILLANCE_INTROUVABLE", "Cette surveillance n'existe pas.");
+  return surv;
+}
+
+export async function getPresencesEnseignant(teacherId: string, surveillanceId: string) {
+  await survAutorisee(teacherId, surveillanceId);
+  const client = getCentralClient();
+  const [enregistre, ev] = await Promise.all([client.getPresences(surveillanceId), client.getEvaluation("eval_tp_1")]);
+  const etudiants = ev?.etudiants ?? [];
+  const res: Record<string, "PRESENT" | "ABSENT"> = {};
+  for (const e of etudiants) res[e.id] = enregistre[e.id] ?? "PRESENT";
+  return { enregistre: res, etudiants };
+}
+
+export async function enregistrerPresencesEnseignant(
+  teacherId: string,
+  surveillanceId: string,
+  presences: Record<string, "PRESENT" | "ABSENT">,
+) {
+  await survAutorisee(teacherId, surveillanceId);
+  return getCentralClient().enregistrerPresences(surveillanceId, presences, teacherId);
+}
+
+export async function getIncidentsEnseignant(teacherId: string, surveillanceId: string): Promise<IncidentView[]> {
+  await survAutorisee(teacherId, surveillanceId);
+  return getCentralClient().getIncidents(surveillanceId);
+}
+
+/** Contrôle et enregistre une pièce jointe d'incident (PDF ou image, 10 Mo max). */
+export async function enregistrerPieceIncident(acteurId: string, fichier: File, role = "etudiant"): Promise<string> {
+  if (fichier.size > TAILLE_MAX_PIECE) {
+    throw new ErreurApi(413, "FICHIER_TROP_VOLUMINEUX", "Pièce jointe trop volumineuse (10 Mo max).");
+  }
+  const content = Buffer.from(await fichier.arrayBuffer());
+  const type = typeFichierDocument(fichier.name, content);
+  if (!type || !["PDF", "PNG", "JPEG"].includes(type)) {
+    throw new ErreurApi(422, "TYPE_REFUSE", "Format de pièce jointe non autorisé (PDF ou image).");
+  }
+  const fiche = await db.fichierMessage.create({
+    data: {
+      nom: fichier.name.slice(0, 180),
+      type,
+      taille: fichier.size,
+      content,
+      uploadedPar: `${role}:${acteurId}`,
+    },
+  });
+  return fiche.id;
+}
+
+/** Signalement d'incident avec pièce jointe contrôlée (PDF ou image, 10 Mo max). */
+export async function signalerIncidentEnseignant(
+  teacherId: string,
+  surveillanceId: string,
+  texte: string,
+  fichier: File | null,
+): Promise<IncidentView> {
+  await survAutorisee(teacherId, surveillanceId);
+  const t = texte.trim();
+  if (!t) throw new ErreurApi(422, "VALIDATION", "Décrivez l'incident.");
+  const pieceJointeId = fichier && fichier.size > 0 ? await enregistrerPieceIncident(teacherId, fichier, "enseignant") : null;
+  return getCentralClient().signalerIncident(surveillanceId, t.slice(0, 2000), pieceJointeId, teacherId);
+}

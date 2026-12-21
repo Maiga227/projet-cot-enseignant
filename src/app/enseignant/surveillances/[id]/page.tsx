@@ -1,0 +1,50 @@
+import { notFound } from "next/navigation";
+import { requireTeacher } from "@/lib/teacher-session";
+import {
+  getIncidentsEnseignant,
+  getPresencesEnseignant,
+  getSurveillancesEnseignant,
+} from "@/features/surveillances/server/surveillances";
+import { SurveillanceDetailView } from "@/features/surveillances/components/surveillances-ui";
+import { TeacherAppShell } from "../../teacher-app-shell";
+import { enregistrerPresenceEnseignantAction, signalerIncidentEnseignantAction } from "../actions";
+
+export const dynamic = "force-dynamic";
+
+function premier(v: string | string[] | undefined): string {
+  return Array.isArray(v) ? v[0] ?? "" : v ?? "";
+}
+
+export default async function TeacherSurveillanceDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const teacher = await requireTeacher();
+  const { id } = await params;
+  const sp = await searchParams;
+  const surv = (await getSurveillancesEnseignant(teacher.id)).find((s) => s.id === id) ?? null;
+  if (!surv) notFound();
+  const { enregistre, etudiants } = await getPresencesEnseignant(teacher.id, surv.id);
+  const incidents = await getIncidentsEnseignant(teacher.id, surv.id);
+  return (
+    <TeacherAppShell teacher={teacher}>
+      <section className="page">
+        <SurveillanceDetailView
+          basePath="/enseignant/surveillances"
+          surv={surv}
+          enregistre={enregistre}
+          etudiants={etudiants}
+          incidents={incidents}
+          ok={premier(sp.ok) === "1"}
+          incidentOk={premier(sp.incident) === "1"}
+          erreur={premier(sp.erreur)}
+          presenceAction={enregistrerPresenceEnseignantAction.bind(null, surv.id)}
+          incidentAction={signalerIncidentEnseignantAction.bind(null, surv.id)}
+        />
+      </section>
+    </TeacherAppShell>
+  );
+}

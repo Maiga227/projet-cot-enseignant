@@ -14,6 +14,7 @@ import {
   IconeEmploiDuTemps,
   IconeNotes,
   IconeSupportDeCours,
+  IconeSurveillance,
   IconeEncadres,
   IconeMessagerie,
 } from "@/features/tiroir/icones";
@@ -28,6 +29,7 @@ const liens: { href: string; label: string; Icone: ComponentType<{ size?: number
   { href: "/enseignant/emploi-du-temps", label: "Emploi du temps", Icone: IconeEmploiDuTemps },
   { href: "/enseignant/notes", label: "Notes et évaluations", Icone: IconeNotes },
   { href: "/enseignant/support-de-cours", label: "Support de cours", Icone: IconeSupportDeCours },
+  { href: "/enseignant/surveillances", label: "Surveillances", Icone: IconeSurveillance },
   { href: "/enseignant/encadres", label: "Mes encadrés", Icone: IconeEncadres },
   { href: "/enseignant/messages", label: "Messagerie", Icone: IconeMessagerie },
 ];
@@ -35,10 +37,12 @@ const liens: { href: string; label: string; Icone: ComponentType<{ size?: number
 type Props = {
   affiliationLabel?: string | null;
   msgUnread?: number;
+  aSurveillances?: boolean;
 };
 
-export function TeacherMobileMenu({ affiliationLabel = null, msgUnread = 0 }: Props) {
+export function TeacherMobileMenu({ affiliationLabel = null, msgUnread = 0, aSurveillances = false }: Props) {
   const nonLus = useTeacherMsgUnread(msgUnread);
+  const liensAffiches = liens.filter((l) => l.href !== "/enseignant/surveillances" || aSurveillances);
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const brand = useBrand();
@@ -170,7 +174,7 @@ export function TeacherMobileMenu({ affiliationLabel = null, msgUnread = 0 }: Pr
                 paddingBottom: "env(safe-area-inset-bottom)",
                 overflow: "hidden",
                 touchAction: "manipulation",
-                "--n": liens.length,
+                "--n": liensAffiches.length,
               } as React.CSSProperties}
               onTouchStart={(e) => {
                 debutGlissement.current = e.touches[0].clientX;
@@ -213,7 +217,7 @@ export function TeacherMobileMenu({ affiliationLabel = null, msgUnread = 0 }: Pr
                 style={{ overflowY: "auto", overscrollBehavior: "none", touchAction: "pan-y" }}
               >
                 <ul>
-                  {liens.map((lien) => {
+                  {liensAffiches.map((lien) => {
                     const actif = lien.href === "/enseignant" ? pathname === "/enseignant" : pathname === lien.href || pathname.startsWith(`${lien.href}/`);
                     const estMessagerie = lien.href === "/enseignant/messages";
                     const Icone = lien.Icone;

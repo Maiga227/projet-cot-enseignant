@@ -14,6 +14,7 @@ import { TeacherBell } from "./teacher-bell";
 import { TeacherLiveBridge } from "./teacher-live-bridge";
 import { getTeacherUnreadCount } from "@/features/encadrement/server/notifications";
 import { getUnreadCounter } from "@/features/encadrement/server/messaging-service";
+import { getSurveillancesEnseignant } from "@/features/surveillances/server/surveillances";
 
 type TeacherIdentity = { id: string; firstName: string; lastName: string; teacherNumber: string; email: string; gradeCode?: string | null };
 
@@ -35,10 +36,12 @@ export async function TeacherAppShell({
   const initials = `${teacher.firstName.charAt(0)}${teacher.lastName.charAt(0)}`.toUpperCase();
   const fullName = `${teacher.firstName} ${teacher.lastName}`;
   const titre = titreEnseignant(teacher.gradeCode);
-  const [notifUnread, msgUnread] = await Promise.all([
+  const [notifUnread, msgUnread, surveillances] = await Promise.all([
     getTeacherUnreadCount(teacher.id),
     getUnreadCounter({ role: "enseignant", id: teacher.id }),
+    getSurveillancesEnseignant(teacher.id),
   ]);
+  const aSurveillances = surveillances.length > 0;
 
   return (
     <BrandProvider brand={brand}>
@@ -58,7 +61,7 @@ export async function TeacherAppShell({
             <p className="relative z-10 shrink-0 px-2 pt-1 text-center text-[13px] text-white/85">{affiliationLabel}</p>
           )}
           <div className="relative z-10 mx-5 mt-4 h-px shrink-0 bg-white/20" />
-          <TeacherSidebarNav msgUnread={msgUnread} />
+          <TeacherSidebarNav msgUnread={msgUnread} aSurveillances={aSurveillances} />
           <div className="relative z-10 mx-5 h-px shrink-0 bg-white/20" />
           <form action={logoutTeacherAction} className="nav-list-logout relative z-10 shrink-0 px-3 py-3">
             <button type="submit" className="flex min-h-11 w-full items-center justify-center gap-3.5 rounded-lg px-3 text-sm font-medium text-white hover:bg-white/10"><IconeDeconnexion size={22} /><span>Déconnexion</span></button>
@@ -66,7 +69,7 @@ export async function TeacherAppShell({
         </aside>
 
         <header className="topbar brand-head">
-          <div className="topbar-trigger relative z-10 flex items-center justify-self-start"><TeacherMobileMenu affiliationLabel={affiliationLabel} msgUnread={msgUnread} /><SidebarToggle /></div>
+          <div className="topbar-trigger relative z-10 flex items-center justify-self-start"><TeacherMobileMenu affiliationLabel={affiliationLabel} msgUnread={msgUnread} aSurveillances={aSurveillances} /><SidebarToggle /></div>
           <div className="topbar-brand relative z-10 flex min-w-0 max-w-[min(44vw,240px)] items-center gap-2 justify-self-center text-center">
             <div className="min-w-0 text-center leading-tight">
               <p className="truncate text-[0.9375rem] font-bold">{brand.appName}</p>
