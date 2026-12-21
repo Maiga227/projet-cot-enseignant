@@ -43,6 +43,7 @@ export function MailCorrespondentsScreen({
   counters,
   userId,
   initialSearch = "",
+  basePath = "/enseignant/messages",
 }: {
   dossier: MailDossierId;
   libelle: MailLibelleId | null;
@@ -51,6 +52,7 @@ export function MailCorrespondentsScreen({
   counters: MailCounters;
   userId: string;
   initialSearch?: string;
+  basePath?: string;
 }) {
   const [search, setSearch] = useState(initialSearch);
   const [type, setType] = useState<TypeFiltre>("tous");
@@ -86,7 +88,7 @@ export function MailCorrespondentsScreen({
       ? `${pluriel(correspondants.length, "correspondant", "correspondants")} · ${totalNonLus} non lu${totalNonLus > 1 ? "s" : ""}`
       : pluriel(correspondants.length, "correspondant", "correspondants");
 
-  const retourMessagerie = `/enseignant/messages/${dossier}${libelle ? `?libelle=${libelle}` : ""}`;
+  const retourMessagerie = `${basePath}/${dossier}${libelle ? `?libelle=${libelle}` : ""}`;
 
   return (
     <div className="mailPage">
@@ -97,18 +99,19 @@ export function MailCorrespondentsScreen({
           libelleActif={libelle}
           mode="list"
           userId={userId}
+          basePath={basePath}
         />
 
         <main className="mailContent">
           <header className="mailContentHead">
             <div className="mailHeaderTop">
               <div className="mailHeaderTitleWrap">
-                <Link href={libelle ? `/enseignant/messages/reception?libelle=${libelle}` : "/enseignant/messages"} className="mailBackLink mailMobileOnly">
+                <Link href={libelle ? `${basePath}/reception?libelle=${libelle}` : basePath} className="mailBackLink mailMobileOnly">
                   <IconBack size={18} />
                   <span>{libelle ? LIBELLE_LABEL[libelle] : "Messagerie"}</span>
                 </Link>
                 <nav className="mailBreadcrumb mailDesktopOnly" aria-label="Fil d'Ariane">
-                  <Link href="/enseignant/messages/reception">Messagerie</Link>
+                  <Link href={`${basePath}/reception`}>Messagerie</Link>
                   <span aria-hidden="true">›</span>
                   <b>{titre}</b>
                 </nav>
@@ -166,7 +169,7 @@ export function MailCorrespondentsScreen({
                   {brouillonsFiltres.map((b) => (
                     <li key={b.id} className="mailRowV2 mailRowRead">
                       <Link
-                        href={`/enseignant/messages/nouveau?brouillon=${encodeURIComponent(b.id)}`}
+                        href={`${basePath}/nouveau?brouillon=${encodeURIComponent(b.id)}`}
                         className="mailRowLinkArea"
                       >
                         <span className="mailAvatar" aria-hidden="true">
@@ -200,7 +203,7 @@ export function MailCorrespondentsScreen({
                   return (
                     <li key={c.id} className={`mailRowV2 ${nonLu ? "mailRowUnread" : "mailRowRead"}`}>
                       <Link
-                        href={urlCorrespondantMail(dossier, c.id, { libelle })}
+                        href={urlCorrespondantMail(dossier, c.id, { libelle }, basePath)}
                         className="mailRowLinkArea"
                       >
                         <span className="mailAvatar mailAvatarLg" aria-hidden="true">
@@ -232,7 +235,7 @@ export function MailCorrespondentsScreen({
             )}
           </div>
 
-          <Link href="/enseignant/messages/nouveau" className="mailFab mailFabInContent" aria-label="Nouveau message">
+          <Link href={`${basePath}/nouveau`} className="mailFab mailFabInContent" aria-label="Nouveau message">
             <IconCompose size={20} />
             <span>Nouveau message</span>
           </Link>

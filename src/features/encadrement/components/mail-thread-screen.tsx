@@ -74,6 +74,8 @@ export function MailThreadScreen({
   selection,
   userId,
   teacherName,
+  basePath = "/enseignant/messages",
+  side = "encadrant",
 }: {
   thread: MailThreadView;
   initialCounters: MailCounters;
@@ -86,6 +88,8 @@ export function MailThreadScreen({
   };
   userId: string;
   teacherName: string;
+  basePath?: string;
+  side?: "encadrant" | "encadre";
 }) {
   const router = useRouter();
   const [thread, setThread] = useState(initialThread);
@@ -125,8 +129,8 @@ export function MailThreadScreen({
   };
 
   const retourCorrespondant = selection.libelle
-    ? `/enseignant/messages/reception/${encodeURIComponent(thread.correspondant_id)}?libelle=${selection.libelle}`
-    : `/enseignant/messages/${dossierActif}/${encodeURIComponent(thread.correspondant_id)}`;
+    ? `${basePath}/reception/${encodeURIComponent(thread.correspondant_id)}?libelle=${selection.libelle}`
+    : `${basePath}/${dossierActif}/${encodeURIComponent(thread.correspondant_id)}`;
 
   async function rafraichirCompteurs() {
     try {
@@ -198,7 +202,7 @@ export function MailThreadScreen({
     if (selection.filtre) p.set("filtre", selection.filtre);
     if (selection.q) p.set("q", selection.q);
     if (selection.encadrement) p.set("encadrement", selection.encadrement);
-    return `/enseignant/messages/fil/${encodeURIComponent(thread.id)}/repondre?${p.toString()}`;
+    return `${basePath}/fil/${encodeURIComponent(thread.id)}/repondre?${p.toString()}`;
   }
 
   async function toggleSuivi() {
@@ -306,7 +310,7 @@ export function MailThreadScreen({
   }
 
   function allerFil(id: string) {
-    router.push(urlFilMail(id, { ...paramsActuels, dossier: dossierActif }));
+    router.push(urlFilMail(id, { ...paramsActuels, dossier: dossierActif }, basePath));
   }
 
   function MenuPlusContenu({ mobile = false }: { mobile?: boolean }) {
@@ -374,10 +378,10 @@ export function MailThreadScreen({
           </button>
         )}
         <span className="mailMenuSep" aria-hidden="true" />
-        <Link href={urlListeMail({ libelle: "encadres" })} className="mailMenuItem" role="menuitem" onClick={() => setMenuPlus(false)}>
+        <Link href={urlListeMail({ libelle: "encadres" }, "", basePath)} className="mailMenuItem" role="menuitem" onClick={() => setMenuPlus(false)}>
           Voir les messages « Encadrés »
         </Link>
-        <Link href={urlListeMail({ libelle: "administration" })} className="mailMenuItem" role="menuitem" onClick={() => setMenuPlus(false)}>
+        <Link href={urlListeMail({ libelle: "administration" }, "", basePath)} className="mailMenuItem" role="menuitem" onClick={() => setMenuPlus(false)}>
           Voir les messages « Administration »
         </Link>
       </div>
@@ -393,6 +397,7 @@ export function MailThreadScreen({
           libelleActif={selection.libelle ?? null}
           mode="thread"
           userId={userId}
+          basePath={basePath}
         />
 
         <main className="mailContent mailThreadContent" aria-label={`Message : ${thread.objet}`}>
@@ -427,9 +432,9 @@ export function MailThreadScreen({
 
           <div className="mailDesktopTop mailDesktopOnly">
             <nav className="mailBreadcrumb" aria-label="Fil d'Ariane">
-              <Link href="/enseignant/messages/reception">Messagerie</Link>
+              <Link href={`${basePath}/reception`}>Messagerie</Link>
               <span aria-hidden="true">›</span>
-              <Link href={selection.libelle ? urlListeMail({ libelle: selection.libelle }) : urlListeMail({ dossier: dossierActif })}>
+              <Link href={selection.libelle ? urlListeMail({ libelle: selection.libelle }, "", basePath) : urlListeMail({ dossier: dossierActif }, "", basePath)}>
                 {dossierLabel}
               </Link>
               <span aria-hidden="true">›</span>
@@ -468,10 +473,10 @@ export function MailThreadScreen({
                         <IconLabel size={14} /> {FOLDER_LABEL[l]}
                       </span>
                     ))}
-                    <Link href={urlListeMail({ libelle: "encadres" })} className="mailMenuItem" role="menuitem" onClick={() => setMenuLibelles(false)}>
+                    <Link href={urlListeMail({ libelle: "encadres" }, "", basePath)} className="mailMenuItem" role="menuitem" onClick={() => setMenuLibelles(false)}>
                       Voir les messages « Encadrés »
                     </Link>
-                    <Link href={urlListeMail({ libelle: "administration" })} className="mailMenuItem" role="menuitem" onClick={() => setMenuLibelles(false)}>
+                    <Link href={urlListeMail({ libelle: "administration" }, "", basePath)} className="mailMenuItem" role="menuitem" onClick={() => setMenuLibelles(false)}>
                       Voir les messages « Administration »
                     </Link>
                   </div>
@@ -549,7 +554,7 @@ export function MailThreadScreen({
               </div>
 
               <div className="mailMeta">
-                <Link href={urlListeMail({ dossier: thread.dossier })} className="mailFolderChip">
+                <Link href={urlListeMail({ dossier: thread.dossier }, "", basePath)} className="mailFolderChip">
                   {dossierChip}
                   <IconClose size={13} />
                 </Link>
@@ -557,7 +562,7 @@ export function MailThreadScreen({
                 <span className="mailMsgCount">
                   {thread.nombre_messages} message{thread.nombre_messages > 1 ? "s" : ""}
                 </span>
-                {thread.encadrement_id ? (
+                {thread.encadrement_id && side === "encadrant" ? (
                   <Link href={`/enseignant/encadres/${encodeURIComponent(thread.encadrement_id)}`} className="mailContextLink">
                     Espace d&apos;encadrement
                   </Link>

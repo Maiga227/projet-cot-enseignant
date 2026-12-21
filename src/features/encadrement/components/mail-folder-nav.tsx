@@ -56,12 +56,14 @@ export function MailRail({
   libelleActif,
   mode,
   userId,
+  basePath = "/enseignant/messages",
 }: {
   counters: MailCounters;
   dossierActif: MailDossierId;
   libelleActif?: MailLibelleId | null;
   mode: "list" | "thread";
   userId: string;
+  basePath?: string;
 }) {
   const storageKey = `uconnect:mail-rail:${userId}`;
   const [expanded, setExpanded] = useState(true);
@@ -138,7 +140,7 @@ export function MailRail({
       )}
 
       <Link
-        href="/enseignant/messages/nouveau"
+        href={`${basePath}/nouveau`}
         className={`mailRailCompose ${expanded ? "" : "mailRailComposeRound"}`}
         aria-label="Nouveau message"
         title="Nouveau message"
@@ -156,7 +158,7 @@ export function MailRail({
             return (
               <li key={d}>
                 <Link
-                  href={urlListeMail({ dossier: d })}
+                  href={urlListeMail({ dossier: d }, "", basePath)}
                   className={`mailRailItem ${actif ? "mailRailItemActive" : ""}`}
                   aria-current={actif ? "page" : undefined}
                   aria-label={badge ? `${DOSSIER_LABEL[d]}, ${badge} non lu${badge > 1 ? "s" : ""}` : DOSSIER_LABEL[d]}
@@ -189,7 +191,7 @@ export function MailRail({
             return (
               <li key={l}>
                 <Link
-                  href={urlListeMail({ libelle: l })}
+                  href={urlListeMail({ libelle: l }, "", basePath)}
                   className={`mailRailItem ${actif ? "mailRailItemActive" : ""}`}
                   aria-current={actif ? "page" : undefined}
                   aria-label={LIBELLE_LABEL[l]}

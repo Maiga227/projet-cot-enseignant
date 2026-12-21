@@ -50,6 +50,7 @@ export function MailThreadsScreen({
   counters,
   userId,
   initialSearch = "",
+  basePath = "/enseignant/messages",
 }: {
   dossier: MailDossierId;
   libelle: MailLibelleId | null;
@@ -64,6 +65,7 @@ export function MailThreadsScreen({
   counters: MailCounters;
   userId: string;
   initialSearch?: string;
+  basePath?: string;
 }) {
   const [list, setList] = useState(initialList);
   const [search, setSearch] = useState(initialSearch);
@@ -88,8 +90,8 @@ export function MailThreadsScreen({
       : pluriel(list.donnees.length, "conversation", "conversations");
 
   const titreDossier = libelle ? LIBELLE_LABEL[libelle] : DOSSIER_LABEL[dossier];
-  const retourDossier = `/enseignant/messages/${libelle ? "reception" : dossier}${libelle ? `?libelle=${libelle}` : ""}`;
-  const nouveauLien = `/enseignant/messages/nouveau?correspondant=${encodeURIComponent(correspondant.id)}`;
+  const retourDossier = `${basePath}/${libelle ? "reception" : dossier}${libelle ? `?libelle=${libelle}` : ""}`;
+  const nouveauLien = `${basePath}/nouveau?correspondant=${encodeURIComponent(correspondant.id)}`;
 
   async function toggleSuivi(filId: string, suivi: boolean) {
     try {
@@ -129,6 +131,7 @@ export function MailThreadsScreen({
           libelleActif={libelle}
           mode="list"
           userId={userId}
+          basePath={basePath}
         />
 
         <main className="mailContent">
@@ -140,7 +143,7 @@ export function MailThreadsScreen({
                   <span>{titreDossier}</span>
                 </Link>
                 <nav className="mailBreadcrumb mailDesktopOnly" aria-label="Fil d'Ariane">
-                  <Link href="/enseignant/messages/reception">Messagerie</Link>
+                  <Link href={`${basePath}/reception`}>Messagerie</Link>
                   <span aria-hidden="true">›</span>
                   <Link href={retourDossier}>{titreDossier}</Link>
                   <span aria-hidden="true">›</span>
@@ -194,7 +197,7 @@ export function MailThreadsScreen({
                   return (
                     <li key={t.id} className={`mailRowV2 mailThreadRow ${nonLu ? "mailRowUnread" : "mailRowRead"}`}>
                       <Link
-                        href={urlFilMail(t.id, { dossier, libelle })}
+                        href={urlFilMail(t.id, { dossier, libelle }, basePath)}
                         className="mailRowLinkArea"
                       >
                         {avatar(t)}

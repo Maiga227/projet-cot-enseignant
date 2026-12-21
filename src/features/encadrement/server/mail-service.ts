@@ -41,6 +41,7 @@ import {
   prefixerSujet,
   type MailComposeDe,
   type MailComposeView,
+  type MailDirectoryItem,
   type MailCorrespondantView,
   type MailCorrespondantsResponse,
   type MailCounters,
@@ -876,6 +877,69 @@ async function resoudreDestinataires(
   };
 }
 
+async function chargerEncadrementEtudiant(studentId: string) {
+  return db.encadrement.findFirst({
+    where: { studentId },
+    include: {
+      teacher: { select: { id: true, firstName: true, lastName: true } },
+      membres: { include: { teacher: { select: { id: true, firstName: true, lastName: true } } } },
+    },
+  });
+}
+
+/** Destinataires autorisés pour un doctorant : directeur, co-encadrants, administration. */
+async function resoudreDestinatairesEtudiant(
+  studentId: string,
+  raw: Record<string, unknown>,
+  exigerA: boolean,
+): Promise<DestinatairesValides> {
+  const idsA = idsDe(raw.a);
+  const idsCc = idsDe(raw.cc);
+  const idsCci = idsDe(raw.cci);
+  if (exigerA && idsA.length === 0) {
+    throw new ErreurApi(422, "VALIDATION", "Ajoutez au moins un destinataire.", {
+      champs: { a: "Ajoutez au moins un destinataire." },
+    });
+  }
+  const tous = [...new Set([...idsA, ...idsCc, ...idsCci])];
+  if (tous.length > DESTINATAIRES_MAX) {
+    throw new ErreurApi(422, "VALIDATION", `Vous pouvez désigner au maximum ${DESTINATAIRES_MAX} destinataires.`);
+  }
+  const enc = await chargerEncadrementEtudiant(studentId);
+  const autorises = new Map<string, MailParticipant>();
+  if (enc) {
+    const idEnseignant = (t: { id: string; firstName: string; lastName: string }): MailParticipant => ({
+      id: t.id,
+      nom: `${t.firstName} ${t.lastName}`,
+      initiales: initialesDe(t.firstName, t.lastName),
+      role: "enseignant",
+    });
+    autorises.set(enc.teacher.id, idEnseignant(enc.teacher));
+    for (const m of enc.membres) autorises.set(m.teacher.id, idEnseignant(m.teacher));
+  }
+  const vers = (id: string): MailParticipant | null => {
+    if (id === ADMIN_ID) return { id: ADMIN_ID, nom: ADMIN_LABEL, initiales: "AD", role: "administration" };
+    return autorises.get(id) ?? null;
+  };
+  if (tous.some((id) => !vers(id))) {
+    throw new ErreurApi(422, "VALIDATION", "Ce destinataire n'est pas autorisé (directeur, co-encadrants ou administration).", {
+      champs: { a: "Ce destinataire n'est pas autorisé (directeur, co-encadrants ou administration)." },
+    });
+  }
+  return {
+    a: idsA.map((id) => vers(id)!),
+    cc: idsCc.map((id) => vers(id)!),
+    cci: idsCci.map((id) => vers(id)!),
+    etudiant: null,
+    admin: tous.includes(ADMIN_ID),
+  };
+}
+
+/** Portée de stockage des brouillons : l'enseignant garde son id, l'étudiant est préfixé. */
+export function scopeBrouillon(acteur: Pick<Acteur, "role" | "id">): string {
+  return acteur.role === "enseignant" ? acteur.id : `etudiant:${acteur.id}`;
+}
+
 // ---------------------------------------------------------------------------
 // Débit (409/429) et diffusion
 // ---------------------------------------------------------------------------
@@ -968,12 +1032,13 @@ export async function listThreads(
   const { tous, ctx } = await chargerFilsActeur(acteur, sel);
 
   let lignes: MailRowView[];
-  if (sel.dossier === "brouillons" && acteur.role === "enseignant" && !sel.libelle) {
+  if (sel.dossier === "brouillons" && !sel.libelle) {
+    const scope = scopeBrouillon(acteur);
     const brouillons = await db.brouillonMessage.findMany({
-      where: { teacherId: acteur.id },
+      where: { teacherId: scope },
       orderBy: { updatedAt: "desc" },
     });
-    lignes = await lignesBrouillons(acteur.id, sel, acteur, ctx, maintenant, brouillons);
+    lignes = await lignesBrouillons(scope, sel, acteur, ctx, maintenant, brouillons);
   } else {
     lignes = tous.map((r) => ligneDepuisResume(r, acteur, ctx, maintenant));
   }
@@ -1217,7 +1282,7 @@ export async function getDossiers(acteur: Pick<Acteur, "role" | "id">): Promise<
     for (const l of r.libelles) inc(libelleCompte, l);
   }
 
-  const brouillons = acteur.role === "enseignant" ? await db.brouillonMessage.count({ where: { teacherId: acteur.id } }) : 0;
+  const brouillons = await db.brouillonMessage.count({ where: { teacherId: scopeBrouillon(acteur) } });
   const comptesB = dossierCompte.get("brouillons");
   if (comptesB) {
     comptesB.total = brouillons;
@@ -1412,7 +1477,7 @@ export async function envoyerNouveau(
   interne = false,
 ): Promise<MailThreadView> {
   if (acteur.role !== "enseignant") {
-    throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'avez pas accès à cet espace.");
+    return envoyerNouveauEtudiant(acteur, raw, idempotencyKey, interne);
   }
   const dejaVu = await messageExistant(acteur, idempotencyKey);
   if (dejaVu) return getThread(acteur, dejaVu, { dossier: "envoyes" });
@@ -1461,6 +1526,78 @@ export async function envoyerNouveau(
   }
   await diffuser(conv, message.id);
   return getThread(acteur, conv.id, { dossier: "envoyes" });
+}
+
+async function envoyerNouveauEtudiant(
+  acteur: Acteur,
+  raw: Record<string, unknown>,
+  idempotencyKey: string | null,
+  interne = false,
+): Promise<MailThreadView> {
+  const dejaVu = await messageExistant(acteur, idempotencyKey);
+  if (dejaVu) return getThread(acteur, dejaVu, {});
+  const contenu = await validerContenu(raw);
+  const dest = await resoudreDestinatairesEtudiant(acteur.id, raw, true);
+  if (!interne) verifierDebit(acteur);
+  const enc = await chargerEncadrementEtudiant(acteur.id);
+  if (!enc) throw new ErreurApi(403, "ACCES_REFUSE", "Aucun encadrement associé à ce compte.");
+  const maintenant = new Date();
+  let conv = await db.conversation.findFirst({ where: { studentId: acteur.id, encadrementId: enc.id } });
+  if (!conv) {
+    conv = await db.conversation.create({
+      data: {
+        type: "encadre",
+        teacherId: enc.teacherId,
+        studentId: acteur.id,
+        encadrementId: enc.id,
+        objet: contenu.objet,
+        lastMessageAt: maintenant,
+        studentLastReadAt: maintenant,
+      },
+    });
+  }
+  const message = await db.message.create({
+    data: {
+      conversationId: conv.id,
+      auteurRole: "encadre",
+      auteurId: acteur.id,
+      texte: contenu.texte,
+      objet: contenu.objet,
+      corpsHtml: contenu.corpsHtml,
+      destinataires: JSON.stringify(dest.a),
+      copie: JSON.stringify(dest.cc),
+      copieCachee: JSON.stringify(dest.cci),
+      piecesJointes: JSON.stringify(contenu.pieces),
+      statut: "envoye",
+      idempotencyKey,
+      creeLe: maintenant,
+    },
+  });
+  await db.conversation.update({
+    where: { id: conv.id },
+    data: {
+      lastMessageAt: maintenant,
+      studentLastReadAt: maintenant,
+      ...(conv.studentFolder === "corbeille" ? { studentFolder: "reception" } : {}),
+      ...(!conv.objet && contenu.objet ? { objet: contenu.objet } : {}),
+    },
+  });
+  const destinatairesEnseignants = [...dest.a, ...dest.cc]
+    .filter((p) => p.role === "enseignant")
+    .map((p) => p.id);
+  const aNotifier = [...new Set([conv.teacherId, ...destinatairesEnseignants])];
+  for (const teacherId of aNotifier) {
+    await createTeacherNotification({
+      teacherId,
+      type: "MESSAGE",
+      title: `Nouveau message de ${acteur.prenom} ${acteur.nom}`,
+      body: contenu.apercu.slice(0, 140),
+      link: `/enseignant/messages/fil/${conv.id}`,
+      dedupeKey: `message:${message.id}:${teacherId}`,
+    });
+  }
+  await diffuser(conv, message.id);
+  return getThread(acteur, conv.id, {});
 }
 
 async function participantsReponse(
@@ -1539,11 +1676,15 @@ export async function repondreFil(
     }
   } else {
     if (mode === "transferer") {
-      throw new ErreurApi(403, "ACCES_REFUSE", "Le transfert est réservé à l'enseignant.");
+      const dest = await resoudreDestinatairesEtudiant(acteur.id, raw, true);
+      a = dest.a;
+      cc = dest.cc;
+      cci = dest.cci;
+    } else {
+      const rep = await participantsReponse(acteur, conv, ctx, mode);
+      a = rep.a.filter((p) => p.id !== acteur.id);
+      cc = rep.cc;
     }
-    const rep = await participantsReponse(acteur, conv, ctx, mode);
-    a = rep.a.filter((p) => p.id !== acteur.id);
-    cc = rep.cc;
   }
   if (a.length === 0 && cc.length === 0 && cci.length === 0) {
     throw new ErreurApi(422, "VALIDATION", "Ajoutez au moins un destinataire.", {
@@ -1729,11 +1870,11 @@ export async function prefillComposition(
   filId: string,
   mode: MailMode,
 ): Promise<MailComposeView> {
-  if (acteur.role !== "enseignant") {
-    throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'avez pas accès à cet espace.");
-  }
   const { conv, ctx } = await chargerConv(acteur, filId);
-  const de = await identiteDe(acteur.id);
+  const de: MailComposeDe =
+    acteur.role === "enseignant"
+      ? await identiteDe(acteur.id)
+      : { nom: `${acteur.prenom} ${acteur.nom}`.trim(), sous_titre: "Espace doctorant" };
   if (mode === "nouveau") {
     return {
       id: null,
@@ -1751,7 +1892,7 @@ export async function prefillComposition(
   }
   const rep = await participantsReponse(acteur, conv, ctx, mode === "repondre_a_tous" ? "repondre_a_tous" : "repondre");
   const dernier = conv.messages[conv.messages.length - 1];
-  const auteur = dernier ? auteurDe(dernier, conv, ctx) : correspondantDe(conv, ctx);
+  const auteur = dernier ? auteurDe(dernier, conv, ctx) : correspondantDe(conv, ctx, acteur);
   const dernierHtml = dernier ? sanitizeHtml(dernier.corpsHtml ?? texteVersHtml(dernier.texte)) : "";
   const dernierObjet = dernier?.objet || conv.objet || objetFilDe(conv);
   const sujet = prefixerSujet(dernierObjet, mode);
@@ -1776,6 +1917,38 @@ export async function prefillComposition(
     pieces_jointes: mode === "transferer" ? (dernier ? parsePieces(dernier.piecesJointes) : []) : [],
     enregistre_le: null,
   };
+}
+
+/** Annuaire filtré selon les interlocuteurs autorisés de l'acteur (§1.3). */
+export async function annuaireInterlocuteurs(
+  acteur: Pick<Acteur, "role" | "id">,
+  q?: string | null,
+): Promise<MailDirectoryResponse> {
+  if (acteur.role === "enseignant") return annuaireMail(acteur.id, q);
+  const recherche = q ? normaliser(q) : "";
+  const enc = await chargerEncadrementEtudiant(acteur.id);
+  const enseignants: MailDirectoryItem[] = [];
+  if (enc) {
+    const ajouter = (t: { id: string; firstName: string; lastName: string }) => {
+      if (enseignants.some((e) => e.id === t.id)) return;
+      enseignants.push({
+        id: t.id,
+        nom: `${t.firstName} ${t.lastName}`,
+        initiales: initialesDe(t.firstName, t.lastName),
+        sous_titre: "Enseignant · encadrement",
+        type: "enseignant",
+      });
+    };
+    ajouter(enc.teacher);
+    for (const m of enc.membres) ajouter(m.teacher);
+  }
+  const administration: MailDirectoryItem[] = [
+    { id: ADMIN_ID, nom: ADMIN_LABEL, initiales: "AD", sous_titre: "Administration", type: "administration" },
+  ];
+  const interlocuteurs = [...enseignants, ...administration].filter(
+    (p) => !recherche || normaliser(`${p.nom} ${p.sous_titre}`).includes(recherche),
+  );
+  return { interlocuteurs, encadres: [], administration };
 }
 
 /** Fichiers téléchargeables : propriétaire du téléversement ou partie du fil. */

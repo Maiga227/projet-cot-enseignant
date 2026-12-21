@@ -444,7 +444,7 @@ export function MailComposer({
       id: p.id,
       nom: p.nom,
       initiales: p.initiales,
-      role: p.type === "administration" ? "administration" : "encadre",
+      role: p.type === "administration" ? "administration" : p.type === "enseignant" ? "enseignant" : "encadre",
     };
   }
 

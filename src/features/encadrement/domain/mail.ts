@@ -147,21 +147,25 @@ export function construireQsMail(sel: MailSelection, opts: { dossier?: boolean }
   return s ? `?${s}` : "";
 }
 
-export function urlListeMail(sel: MailSelection, hash = ""): string {
+export const MAIL_BASE_ENSEIGNANT = "/enseignant/messages";
+export const MAIL_BASE_DOCTORANT = "/doctorant/messages";
+
+export function urlListeMail(sel: MailSelection, hash = "", basePath = MAIL_BASE_ENSEIGNANT): string {
   const dossier = sel.libelle ? "reception" : sel.dossier ?? "reception";
-  return `/enseignant/messages/${dossier}${construireQsMail({ ...sel, dossier: null }, { dossier: false })}${hash}`;
+  return `${basePath}/${dossier}${construireQsMail({ ...sel, dossier: null }, { dossier: false })}${hash}`;
 }
 
 export function urlCorrespondantMail(
   dossier: MailDossierId,
   correspondantId: string,
   sel: MailSelection = {},
+  basePath = MAIL_BASE_ENSEIGNANT,
 ): string {
-  return `/enseignant/messages/${dossier}/${encodeURIComponent(correspondantId)}${construireQsMail({ ...sel, dossier: null }, { dossier: false })}`;
+  return `${basePath}/${dossier}/${encodeURIComponent(correspondantId)}${construireQsMail({ ...sel, dossier: null }, { dossier: false })}`;
 }
 
-export function urlFilMail(filId: string, sel: MailSelection): string {
-  return `/enseignant/messages/fil/${encodeURIComponent(filId)}${construireQsMail(sel, { dossier: true })}`;
+export function urlFilMail(filId: string, sel: MailSelection, basePath = MAIL_BASE_ENSEIGNANT): string {
+  return `${basePath}/fil/${encodeURIComponent(filId)}${construireQsMail(sel, { dossier: true })}`;
 }
 
 /** Titre de la liste courante : dossier ou libellé sélectionné. */
@@ -319,7 +323,7 @@ export type MailDirectoryItem = {
   nom: string;
   initiales: string;
   sous_titre: string;
-  type: "encadre" | "administration";
+  type: "encadre" | "administration" | "enseignant";
 };
 
 export type MailDirectoryResponse = {
