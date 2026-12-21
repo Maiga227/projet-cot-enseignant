@@ -819,3 +819,122 @@ model TeachingAssignment {
   @@index([teacherId, status, academicYear, semester])
   @@index([courseId, groupCode, academicYear, semester])
 }
+
+// ---------------------------------------------------------------------------
+// Système central (mock local) — Espace doctorant : affectations,
+// surveillances, évaluations TP, notes et audit. Lu/écrit uniquement par
+// CentralClient (src/features/doctorant/server/central-client.ts).
+// ---------------------------------------------------------------------------
+
+model AffectationCentrale {
+  id             String   @id
+  studentId      String
+  ue             String
+  ueTitre        String
+  /// TD | TP
+  type           String
+  /// JSON ["1"]
+  groupes        String   @default("[]")
+  responsableId  String
+  responsableNom String
+  du             String
+  au             String
+  /// active | a_venir | terminee | revoquee
+  statut         String   @default("active")
+  createdAt      DateTime @default(now())
+
+  @@index([studentId, statut])
+}
+
+model SurveillanceCentrale {
+  id           String   @id
+  studentId    String
+  intitule     String
+  ue           String
+  ueTitre      String
+  date         String
+  debut        String
+  fin          String
+  salle        String
+  effectif     Int
+  /// JSON ["Pr …", "…"]
+  surveillants String   @default("[]")
+  consignes    String   @default("")
+  createdAt    DateTime @default(now())
+
+  @@index([studentId, date])
+}
+
+model EvaluationCentrale {
+  id             String    @id
+  /// Responsable de l'UE / du TP (périmètre de notes.soumettre).
+  responsableId  String
+  ue             String
+  ueTitre        String
+  /// TP uniquement (les TD n'ont pas de notes).
+  type           String    @default("TP")
+  groupe         String
+  intitule       String
+  /// JSON [{ id, matricule, nom }]
+  etudiants      String    @default("[]")
+  /// a_saisir | enregistre | soumis
+  statut         String    @default("a_saisir")
+  enregistreLe   DateTime?
+  enregistrePar  String?
+  soumisLe       DateTime?
+  soumisPar      String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([ue, groupe])
+}
+
+model NoteEvaluation {
+  id           String   @id @default(cuid())
+  evaluationId String
+  etudiantId   String
+  valeur       Float?
+  updatedBy    String
+  updatedAt    DateTime @updatedAt
+
+  @@unique([evaluationId, etudiantId])
+}
+
+/// Journal d'audit : qui a enregistré ou soumis des notes, quand, sous quelle affectation.
+model AuditNote {
+  id           String   @id @default(cuid())
+  evaluationId String
+  /// enregistrer | soumettre
+  action       String
+  acteurId     String
+  /// enseignant | etudiant
+  acteurRole   String
+  affectationId String?
+  details      String   @default("")
+  creeLe       DateTime @default(now())
+
+  @@index([evaluationId, creeLe])
+}
+
+model PresenceSurveillance {
+  id             String   @id @default(cuid())
+  surveillanceId String
+  etudiantId     String
+  /// PRESENT | ABSENT
+  statut         String
+  enregistrePar  String
+  enregistreLe   DateTime @default(now())
+
+  @@unique([surveillanceId, etudiantId])
+}
+
+model IncidentSurveillance {
+  id             String   @id @default(cuid())
+  surveillanceId String
+  texte          String
+  pieceJointeId  String?
+  creePar        String
+  creeLe         DateTime @default(now())
+
+  @@index([surveillanceId])
+}

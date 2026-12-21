@@ -9,6 +9,7 @@
 import { randomBytes, scryptSync } from "node:crypto";
 function hashPassword(p){const salt=randomBytes(16).toString("hex");return `${salt}:${scryptSync(p,salt,64).toString("hex")}`;}
 export async function seedUAM(db){
+  if(process.env.NODE_ENV==="production") throw new Error("Seed de démonstration interdit en production (NODE_ENV=production).");
   const YEAR="2026/2027";
   const pub=new Date("2026-12-05T10:00:00Z");
   // Purge ciblée précédente UAM uniquement.
@@ -27,6 +28,14 @@ export async function seedUAM(db){
   await db.grade.deleteMany({where:{course:{code:{startsWith:"MAT3"}}}}).catch(()=>{});
   // Cours de démo déjà présents : on les purge avant recréation (idempotent).
   const codesDemo=["MAT3011","MAT3012","MAT3013","MAT3014","CHM3011","PHY3011","INF302","ANG301","STA3011","MAT1011","MAT1012","MAT2011","MAT2012","MAT-301-1","INF-303-1","PHY-302-1"];
+  // Espace doctorant / système central local : purge des tables dédiées.
+  await db.auditNote.deleteMany();
+  await db.noteEvaluation.deleteMany();
+  await db.evaluationCentrale.deleteMany();
+  await db.presenceSurveillance.deleteMany();
+  await db.incidentSurveillance.deleteMany();
+  await db.affectationCentrale.deleteMany();
+  await db.surveillanceCentrale.deleteMany();
   // Espace encadrement & messagerie : purge explicite avant étudiants/enseignants.
   await db.message.deleteMany();
   await db.conversation.deleteMany();
@@ -112,6 +121,7 @@ export async function seedUAM(db){
     {studentNumber:"ETU2200032",firstName:"Ibrahim",lastName:"Moussa",niveau:"master",annee:"M2",niveauLong:"Master 2",sujet:"Méthodes spectrales pour les EDP",statut:"en_cours",co:[]},
     {studentNumber:"ETU2200033",firstName:"Aïcha",lastName:"Saley",niveau:"licence",annee:"L3",niveauLong:"Licence 3",sujet:"EDO numériques",statut:"sujet_a_valider",co:[]},
     {studentNumber:"ETU2200034",firstName:"Rabiou",lastName:"Mamane",niveau:"doctorat",annee:"D3",niveauLong:"Doctorat 3",sujet:"Optimisation stochastique des réseaux",statut:"soutenance_prevue",co:[{id:"ens_18",nom:"Pr Hamidou Souley"}]},
+    {studentNumber:"ETU2200035",firstName:"Hassane",lastName:"Idrissa",niveau:"doctorat",annee:"D1",niveauLong:"Doctorat 1",sujet:"Apprentissage automatique pour la prévision climatique au Sahel",statut:"en_cours",co:[]},
   ];
   const encadres={};
   for(const e of encadresDemo){
@@ -128,6 +138,7 @@ export async function seedUAM(db){
   const {etu: etuIbrahim, enc: encIbrahim}=encadres.ETU2200032;
   const {etu: etuAicha, enc: encAicha}=encadres.ETU2200033;
   const {etu: etuRabiou, enc: encRabiou}=encadres.ETU2200034;
+  const {etu: etuHassane, enc: encHassane}=encadres.ETU2200035;
   const dateRef=NOW;
   const j=(jours)=>isoJour(jourSuivant(dateRef,jours));
   await db.encadrementJalon.createMany({data:[
@@ -141,6 +152,8 @@ export async function seedUAM(db){
     {encadrementId:encAicha.id,intitule:"Dépôt et soutenance",echeance:new Date("2027-05-30T10:00:00Z"),libelleDate:"30 mai",ordre:2},
     {encadrementId:encRabiou.id,intitule:"Dépôt du manuscrit",echeance:new Date(`${j(9)}T10:00:00Z`),libelleDate:"28 déc.",ordre:1},
     {encadrementId:encRabiou.id,intitule:"Soutenance",echeance:new Date(`${j(32)}T10:00:00Z`),libelleDate:"20 janv.",ordre:2},
+    {encadrementId:encHassane.id,intitule:"Comité de suivi",echeance:null,libelleDate:"Mars",ordre:1},
+    {encadrementId:encHassane.id,intitule:"Rapport annuel",echeance:new Date(`${j(27)}T10:00:00Z`),libelleDate:"15 janv.",ordre:2},
   ]});
   // Réunions : une en attente pour Fatouma (maquette), une confirmée pour Ibrahim (visible dans l'emploi du temps).
   await db.reunionEncadrement.createMany({data:[
@@ -176,6 +189,12 @@ export async function seedUAM(db){
   await db.message.createMany({data:[
     {conversationId:convAicha.id,auteurRole:"enseignant",auteurId:teacher1.id,texte:"Votre proposition de sujet est à valider avant les vacances.",piecesJointes:"[]",statut:"lu",creeLe:ilYa(4,9,50)},
     {conversationId:convAicha.id,auteurRole:"encadre",auteurId:etuAicha.id,texte:"Merci Professeur.",piecesJointes:"[]",statut:"lu",creeLe:ilYa(4,10,15)},
+  ]});
+  // Doctorant de vérification (ETU2200035 · Hassane Idrissa) : fil dédié dans la Réception du titulaire.
+  const convHassane=await db.conversation.create({data:{type:"encadre",teacherId:teacher1.id,studentId:etuHassane.id,encadrementId:encHassane.id,objet:"Préparation du comité de suivi",teacherFolder:"reception",studentFolder:"reception",teacherLastReadAt:ilYa(1,10,0),studentLastReadAt:ilYa(0,8,0),lastMessageAt:ilYa(0,8,15)}});
+  await db.message.createMany({data:[
+    {conversationId:convHassane.id,auteurRole:"enseignant",auteurId:teacher1.id,objet:"Préparation du comité de suivi",texte:"Bonjour Hassane, merci de préparer le résumé de vos travaux pour le comité de suivi.",corpsHtml:"<p>Bonjour Hassane,</p><p>Merci de préparer le résumé de vos travaux pour le comité de suivi.</p>",destinataires:JSON.stringify([{id:etuHassane.id,nom:"Hassane Idrissa",initiales:"HI",role:"encadre"}]),piecesJointes:"[]",statut:"lu",creeLe:ilYa(1,10,5)},
+    {conversationId:convHassane.id,auteurRole:"encadre",auteurId:etuHassane.id,objet:"Re : Préparation du comité de suivi",texte:"Bonjour Professeur, le résumé est prêt. Je vous le transmets avant la réunion.",corpsHtml:"<p>Bonjour Professeur,</p><p>Le résumé est prêt. Je vous le transmets avant la réunion.</p>",destinataires:JSON.stringify([{id:teacher1.id,nom:"Moussa Garba",initiales:"MG",role:"enseignant"}]),piecesJointes:"[]",statut:"envoye",creeLe:ilYa(0,8,15)},
   ]});
   // Documents de l'encadré Fatouma (dossiers, versions, statuts de relecture).
   const dossiersDemo=await Promise.all(["Bibliographie","Chapitres","Données","Articles","Comptes rendus"].map((nom)=>db.encadrementDossier.create({data:{encadrementId:encFatouma.id,nom,createdById:teacher1.id}})));
@@ -371,6 +390,20 @@ export async function seedUAM(db){
     {ecueCode:"CHM3011",codeModule:"CHM301",modalite:"CC",tolerance:0,nonJustifiees:0,comptees:0,enAttente:1,justifiees:0,refusees:0,consequence:null,defaillant:false,bloqueValidationMatiere:false,bloqueModule:false,bloqueCompensation:false,echeanceJustif:new Date("2026-12-03T08:00:00Z"),delaiDepasse:true,niveau:"ROUGE"},
   ];
   for(const c of compteursDemo) await db.compteurAbsence.create({data:{studentId:stu.id,...c}});
+  // Système central local (Espace doctorant) : affectations, surveillances, évaluations TP.
+  await db.affectationCentrale.createMany({data:[
+    {id:"aff_204",studentId:etuHassane.id,ue:"INF-303-1",ueTitre:"Programmation et structures de données",type:"TP",groupes:JSON.stringify(["1"]),responsableId:"ens_17",responsableNom:"Pr Issoufou Amadou",du:"2026-09-14",au:"2027-01-30",statut:"active"},
+    {id:"aff_205",studentId:etuRabiou.id,ue:"MAT-301-1",ueTitre:"Analyse réelle",type:"TD",groupes:JSON.stringify(["A"]),responsableId:"ens_18",responsableNom:"Pr Hamidou Souley",du:"2026-09-14",au:"2027-01-30",statut:"active"},
+  ]});
+  await db.surveillanceCentrale.createMany({data:[
+    {id:"surv_31",studentId:etuHassane.id,intitule:"Examen semestriel — Programmation",ue:"INF-303-1",ueTitre:"Programmation et structures de données",date:"2027-01-12",debut:"08:00",fin:"10:00",salle:"Salle A201",effectif:120,surveillants:JSON.stringify(["Pr Issoufou Amadou","Hassane Idrissa"]),consignes:"Vérifiez l'identité de chaque candidat avant la distribution des sujets. Signalez tout incident depuis la feuille de présence."},
+    {id:"surv_32",studentId:etuRabiou.id,intitule:"Contrôle continu — Analyse réelle",ue:"MAT-301-1",ueTitre:"Analyse réelle",date:"2027-01-08",debut:"14:00",fin:"16:00",salle:"Amphi B1",effectif:210,surveillants:JSON.stringify(["Pr Hamidou Souley","Rabiou Mamane"]),consignes:"Surveillance en binôme. Relevez les retards et les sorties sur la feuille de présence."},
+  ]});
+  const etudiantsTp1=[{id:"e1",matricule:"ETU2600101",nom:"Awa Diallo"},{id:"e2",matricule:"ETU2600102",nom:"Moussa Ali"},{id:"e3",matricule:"ETU2600103",nom:"Fati Oumarou"}];
+  await db.evaluationCentrale.createMany({data:[
+    {id:"eval_tp_1",responsableId:teacher1.id,ue:"INF-303-1",ueTitre:"Programmation et structures de données",type:"TP",groupe:"1",intitule:"TP 1 — Structures de données",etudiants:JSON.stringify(etudiantsTp1),statut:"a_saisir"},
+    {id:"eval_tp_2",responsableId:teacher1.id,ue:"INF-303-1",ueTitre:"Programmation et structures de données",type:"TP",groupe:"1",intitule:"TP 2 — Algorithmes de tri",etudiants:JSON.stringify(etudiantsTp1),statut:"a_saisir"},
+  ]});
   console.log("Seed UAM OK:", stu.studentNumber);
   return stu;
 }
