@@ -61,25 +61,48 @@ export async function loginAction(
   }
 
   // Portail unique : on cherche le compte étudiant et le compte enseignant.
-  const [student, teacher] = await Promise.all([
-    db.student.findFirst({
-      where: {
-        OR: [{ email: key }, { studentNumber: identifiant }, { studentNumber: keyUpper }],
-      },
-    }),
-    db.teacher.findFirst({
-      where: {
-        OR: [{ email: key }, { teacherNumber: keyUpper }],
-        profileDonnees: "UNIVERSITE_LMD",
-        roleCode: "ENSEIGNANT",
-        accountStatus: "ACTIF",
-      },
-      select: { id: true, teacherNumber: true, passwordHash: true },
-    }),
-  ]);
+  let student: { id: string; passwordHash: string; enrollmentStatus: string; level: string } | null = null;
+  let teacher: { id: string; teacherNumber: string; passwordHash: string } | null = null;
+  try {
+    [student, teacher] = await Promise.all([
+      db.student.findFirst({
+        where: {
+          OR: [{ email: key }, { studentNumber: identifiant }, { studentNumber: keyUpper }],
+        },
+        select: { id: true, passwordHash: true, enrollmentStatus: true, level: true },
+      }),
+      db.teacher.findFirst({
+        where: {
+          OR: [{ email: key }, { teacherNumber: keyUpper }],
+          profileDonnees: "UNIVERSITE_LMD",
+          roleCode: "ENSEIGNANT",
+          accountStatus: "ACTIF",
+        },
+        select: { id: true, teacherNumber: true, passwordHash: true },
+      }),
+    ]);
+  } catch (error) {
+    console.error("loginAction: erreur base de données", error);
+    return {
+      error: "Le service de connexion est momentanément indisponible. Réessayez dans un instant.",
+      field: null,
+      retry: true,
+    };
+  }
 
-  const studentValid = student ? verifyPassword(motDePasse, student.passwordHash) : false;
-  const teacherValid = teacher ? verifyPassword(motDePasse, teacher.passwordHash) : false;
+  let studentValid = false;
+  let teacherValid = false;
+  try {
+    studentValid = student ? verifyPassword(motDePasse, student.passwordHash) : false;
+    teacherValid = teacher ? verifyPassword(motDePasse, teacher.passwordHash) : false;
+  } catch (error) {
+    console.error("loginAction: erreur de vérification", error);
+    return {
+      error: "Le service de connexion est momentanément indisponible. Réessayez dans un instant.",
+      field: null,
+      retry: true,
+    };
+  }
 
   if (!studentValid && !teacherValid) {
     const count = (record && record.until <= now ? 0 : record?.count ?? 0) + 1;
@@ -96,9 +119,18 @@ export async function loginAction(
 
   if (isTeacher) {
     attempts.delete(key);
-    const store = await cookies();
-    store.delete(SESSION_COOKIE);
-    await createTeacherSession(teacher.id, remember);
+    try {
+      const store = await cookies();
+      store.delete(SESSION_COOKIE);
+      await createTeacherSession(teacher.id, remember);
+    } catch (error) {
+      console.error("loginAction: erreur de création de session enseignant", error);
+      return {
+        error: "Le service de connexion est momentanément indisponible. Réessayez dans un instant.",
+        field: null,
+        retry: true,
+      };
+    }
     redirect("/enseignant");
   }
 
@@ -114,16 +146,24 @@ export async function loginAction(
   }
 
   attempts.delete(key);
-  await revokeCurrentTeacherSession();
-
-  const store = await cookies();
-  store.set(SESSION_COOKIE, student.id, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: await isSecureRequest(),
-    path: "/",
-    maxAge: remember ? 60 * 60 * 24 * 30 : 60 * 60 * 8,
-  });
+  try {
+    await revokeCurrentTeacherSession();
+    const store = await cookies();
+    store.set(SESSION_COOKIE, student.id, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: await isSecureRequest(),
+      path: "/",
+      maxAge: remember ? 60 * 60 * 24 * 30 : 60 * 60 * 8,
+    });
+  } catch (error) {
+    console.error("loginAction: erreur de création de session", error);
+    return {
+      error: "Le service de connexion est momentanément indisponible. Réessayez dans un instant.",
+      field: null,
+      retry: true,
+    };
+  }
   redirect(/^doctorat/i.test(student.level.trim()) ? "/doctorant" : "/tableau-de-bord");
 }
 
