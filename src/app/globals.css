@@ -64,6 +64,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   overscroll-behavior: none;
+  touch-action: manipulation;
   height: 100%;
   overflow: hidden;
 }
@@ -72,6 +73,7 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
+  touch-action: manipulation;
   font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   background: var(--bg-page);
   color: #16202b;

@@ -171,7 +171,7 @@ export function TeacherGroupStudentsTable({ assignment, students }: { assignment
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder="Nom ou matricule"
                   aria-label="Rechercher un étudiant par matricule, nom ou prénom"
-                  className="lg-input !h-9 !w-[220px] !text-[13px]"
+                  className="lg-input !h-9 !w-[220px] !text-[16px]"
                 />
               </div>
               <button
@@ -196,7 +196,7 @@ export function TeacherGroupStudentsTable({ assignment, students }: { assignment
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Nom ou matricule"
                 aria-label="Rechercher un étudiant par matricule, nom ou prénom"
-                className="lg-input !h-9 !text-[13px]"
+                className="lg-input !h-9 !text-[16px]"
                 autoFocus
               />
               <button
