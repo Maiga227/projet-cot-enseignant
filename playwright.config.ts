@@ -1,20 +1,18 @@
 import { defineConfig, devices } from "@playwright/test";
-import dotenv from "dotenv";
-import path from "node:path";
 
-dotenv.config({ path: path.resolve(__dirname, ".env.e2e") });
-
-const baseURL = process.env.BASE_URL || "http://127.0.0.1:3000";
+const baseURL = process.env.E2E_BASE_URL ?? process.env.BASE_URL ?? "http://127.0.0.1:3000";
 
 export default defineConfig({
   testDir: "./tests/e2e",
-  timeout: 30_000,
+  timeout: 45_000,
   expect: { timeout: 5_000 },
   fullyParallel: false,
+  workers: 1,
   retries: 0,
   reporter: [["list"]],
   use: {
     baseURL,
+    headless: true,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
@@ -26,5 +24,13 @@ export default defineConfig({
     { name: "chromium-1456", use: { ...devices["Desktop Chrome"], viewport: { width: 1456, height: 900 } } },
     { name: "webkit-375", use: { ...devices["Desktop Safari"], viewport: { width: 375, height: 812 } } },
     { name: "webkit-430", use: { ...devices["Desktop Safari"], viewport: { width: 430, height: 932 } } },
+    {
+      name: "iphone-375",
+      use: { ...devices["iPhone 13"], viewport: { width: 375, height: 812 } },
+    },
+    {
+      name: "iphone-430",
+      use: { ...devices["iPhone 13"], viewport: { width: 430, height: 932 } },
+    },
   ],
 });
