@@ -3,7 +3,9 @@
 export default function Error({ reset }: { error: Error; reset: () => void }) {
   return (
     <div className="px-4 pt-6">
-      <p className="text-[#a11d1d]">Une erreur est survenue.</p>
+      <p className="text-[#a11d1d]">
+        Impossible d'afficher le choix de filière. Le service est momentanément indisponible.
+      </p>
       <button
         type="button"
         onClick={reset}

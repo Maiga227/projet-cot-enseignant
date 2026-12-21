@@ -64,7 +64,12 @@ export function AddFileDialog({
         onUploaded();
         return;
       }
-      let detail = "L'envoi a échoué. Réessayez.";
+      let detail =
+        xhr.status === 401
+          ? "Votre session a expiré. Reconnectez-vous."
+          : xhr.status >= 500
+            ? "Le service est momentanément indisponible. Réessayez."
+            : "L'envoi a échoué. Réessayez.";
       try {
         const data: unknown = JSON.parse(xhr.responseText);
         if (data && typeof data === "object" && typeof (data as { detail?: unknown }).detail === "string") {
@@ -79,7 +84,7 @@ export function AddFileDialog({
     xhr.onerror = () => {
       if (!monteRef.current) return;
       xhrRef.current = null;
-      setError(`« ${fichier.name} » n'a pas été ajouté. Vérifiez votre connexion.`);
+      setError(`« ${fichier.name} » n'a pas été ajouté. Problème de connexion. Vérifiez votre réseau puis réessayez.`);
       setPhase("interrupted");
     };
     xhr.onabort = () => {
