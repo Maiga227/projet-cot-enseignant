@@ -32,14 +32,20 @@ const LIBELLES: { id: MailLibelleId; label: string }[] = [
   { id: "administration", label: "Administration" },
 ];
 
-export function MailFoldersScreen({ counters }: { counters: MailCounters }) {
+export function MailFoldersScreen({
+  counters,
+  basePath = "/enseignant/messages",
+}: {
+  counters: MailCounters;
+  basePath?: string;
+}) {
   const router = useRouter();
   const [q, setQ] = useState("");
 
   function recherche(e: React.FormEvent) {
     e.preventDefault();
     const v = q.trim();
-    router.push(v ? `/enseignant/messages/reception?q=${encodeURIComponent(v)}` : "/enseignant/messages/reception");
+    router.push(v ? `${basePath}/reception?q=${encodeURIComponent(v)}` : `${basePath}/reception`);
   }
 
   function badge(id: MailDossierId): number | null {
@@ -74,7 +80,7 @@ export function MailFoldersScreen({ counters }: { counters: MailCounters }) {
           {DOSSIERS.map((d) => {
             const badgeValue = badge(d.id);
             return (
-              <Link key={d.id} href={`/enseignant/messages/${d.id}`} className="mailFolderRow">
+              <Link key={d.id} href={`${basePath}/${d.id}`} className="mailFolderRow">
                 <span className="mailFolderIcon">
                   <d.Icon size={22} />
                 </span>
@@ -87,7 +93,7 @@ export function MailFoldersScreen({ counters }: { counters: MailCounters }) {
 
           <p className="mailFolderSection">Libellés</p>
           {LIBELLES.map((l) => (
-            <Link key={l.id} href={`/enseignant/messages/reception?libelle=${l.id}`} className="mailFolderRow">
+            <Link key={l.id} href={`${basePath}/reception?libelle=${l.id}`} className="mailFolderRow">
               <span className="mailFolderIcon">
                 <IconLabel size={22} />
               </span>
@@ -98,7 +104,7 @@ export function MailFoldersScreen({ counters }: { counters: MailCounters }) {
         </nav>
       </div>
 
-      <Link href="/enseignant/messages/nouveau" className="mailFab mailFabFolders" aria-label="Nouveau message">
+      <Link href={`${basePath}/nouveau`} className="mailFab mailFabFolders" aria-label="Nouveau message">
         <IconCompose size={22} />
         <span>Nouveau message</span>
       </Link>
