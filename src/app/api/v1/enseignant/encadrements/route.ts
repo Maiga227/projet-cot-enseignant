@@ -15,6 +15,7 @@ export async function GET(request: Request) {
       niveau: p.get("niveau"),
       q: p.get("q"),
       statut: p.get("statut"),
+      role: p.get("role"),
       page: Number.isFinite(page) ? page : 1,
       taille: Number.isFinite(taille) ? taille : 20,
     });
