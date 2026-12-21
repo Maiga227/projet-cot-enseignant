@@ -7,7 +7,7 @@ Dernière mise à jour : 2026-12-21
 | Copie | Rôle | Branche active |
 |---|---|---|
 | `C:/Users/abdou/Desktop/github-schoolapp` | Agent étudiant + enseignant (moi) | `refonte-ui/lot-1-donnees-connexion-edt` |
-| `C:/Users/abdou/github-schoolapp` | Copie de l'agent doctorants / messagerie | `fix/messagerie-audit` |
+| `C:/Users/abdou/github-schoolapp` | Copie de l'agent doctorants / messagerie | `fix/messagerie-audit` (copie non à jour depuis le push) |
 
 Remote `destination` = `https://github.com/Maiga227/projet-cot-enseignant.git` (dépôt cible).
 Remote `origin` = `https://github.com/abdomaigaa-ops/schoolapp.git`.
@@ -17,6 +17,8 @@ Remote `origin` = `https://github.com/abdomaigaa-ops/schoolapp.git`.
 | Branche | Dernier commit | Contenu | Propriétaire probable |
 |---|---|---|---|
 | `destination/main` | `1f4cc00` merge: aligner main sur la refonte messagerie v2 | Messagerie v2, encadrement, documents, `globals.css` | Agent doctorants |
+| `destination/feature/espace-doctorant` | `f6be079` test: client HTTP central testable et paliers Playwright 390/1008/1456 | Espace doctorant, portail de connexion unique, cookie non Secure, zoom/mobile enseignant, messagerie commune (contient `fix/messagerie-audit`) | Agent doctorants (poussé le 2026-12-21) |
+| `destination/fix/messagerie-audit` | `563c647` wip: refactor messagerie (non commité) - état de référence | Base de `feature/espace-doctorant` | Agent doctorants (poussé le 2026-12-21) |
 | `origin/main` | `cac8857` feat(enseignant): refonte messagerie + menu lateral repliable | Messagerie, menu latéral, `globals.css` | Agent doctorants |
 | `origin/feat/etudiant-prompt1` | `4645347` Espace étudiant — corrections visuelles | Écrans étudiants (ancien) | Travaux antérieurs |
 | `origin/feat/import-notes-csv` | `a7602f4` chore(gitignore) | Ignore `prisma/prisma` | Travaux antérieurs |
@@ -25,18 +27,18 @@ Remote `origin` = `https://github.com/abdomaigaa-ops/schoolapp.git`.
 | `origin/freebuff/e73305bbf96485b29faafa8b` | `1e11350` feat(lmd): compte 2403103 | Seed / README | Travaux antérieurs |
 | `destination/backup/emploi-du-temps-avant-fusion` | `8cf7abf` espace Emploi du temps | Sauvegarde | Travaux antérieurs |
 
-Branches locales non poussées dans la copie `C:/Users/abdou/github-schoolapp` (à confirmer avec l'autre agent) :
-- `main` : `ff3f2fe` fix(ui): zoom et menu mobile enseignant, `d41973a` fix(auth): cookie non Secure en HTTP, `565de66` feat(auth): portail de connexion unique.
-- `fix/messagerie-audit` : `9168da6`, `ed1d334`, `b03b436`, `9f4c1ef` (messagerie).
+Branches poussées par l'agent doctorants (2026-12-21) :
+- `feature/espace-doctorant` → `f6be079` : 12 commits (espace doctorant, co-encadrement, réunions avec participants, API `?role=`, messagerie commune, surveillances, client HTTP, Playwright 390/1008/1456).
+- `fix/messagerie-audit` → `563c647` : base de `feature/espace-doctorant` (contient aussi portail unique, cookie non Secure et correctif zoom/mobile).
 
-Ces commits locaux ne sont pas dans `destination/main`. Ils touchent notamment `layout.tsx`, `teacher-login-form.tsx`, `lib/session.ts`, `lib/teacher-session.ts`, `teacher-app-shell.tsx`, `teacher-tables.tsx`, `conversation-view.tsx` (supprimé).
+Dernière mise à jour : 2026-12-21
 
 ## Carte des fichiers partagés
 
 | Fichier | Modifié par l'autre branche ? | Usage lot |
 |---|---|---|
-| `src/app/layout.tsx` | Oui, branche locale `ff3f2fe` (pas dans `destination/main`) | Lot 2 — **bloqué, décision attendue** |
-| `src/app/globals.css` | Oui, `destination/main` (+2099 lignes) et branche locale | Lots 2 et 3 — **bloqué, décision attendue** |
+| `src/app/layout.tsx` | Oui, dans `feature/espace-doctorant` (viewport ajouté) | Lot 2 — à compléter |
+| `src/app/globals.css` | Oui, `destination/main` (+2099 lignes) et `feature/espace-doctorant` (+2 lignes) | Lots 2 et 3 — fichier partagé, modifications ciblées seulement |
 | `src/components/select-menu.tsx` | Non | Créé dans le WIP |
 | `src/components/emploi-du-temps/emploi-du-temps-view.tsx` | Non | Lot 1 — modifié |
 | `src/app/enseignant/teacher-app-shell.tsx` | Oui, branche locale (2 lignes) ; WIP l'a déjà modifié | Lots 2/3 |
@@ -61,7 +63,13 @@ Ces commits locaux ne sont pas dans `destination/main`. Ils touchent notamment `
 
 - **Tableaux** : le tableau plein largeur sur téléphone est un choix assumé. Pas de cartes. Ne pas modifier la disposition ni les colonnes. (Rappelé par le décideur le 2026-12-21.)
 
-## Stratégie proposée pour l'intégration (à valider)
+## Stratégie d'intégration retenue
+
+- Les branches de lot partent de `destination/feature/espace-doctorant` (`f6be079`), qui contient `main` et tout le travail de l'agent doctorants.
+- Le lot 1 y a été rebasé le 2026-12-21 (9 commits).
+- Les fichiers perdus de l'agent doctorants (`src/app/globals.css` +74/-34 et `mail-folders-screen.tsx` +78/-34, non commités dans sa copie) ne sont pas dans la branche : le `basePath` de `mail-folders-screen.tsx` a été refait au lot 1 (`f47f8e2`) ; les ajustements CSS mobile de la messagerie restent à refaire.
+
+## Ancienne stratégie proposée pour l'intégration (archivée)
 
 1. Base d'intégration : `destination/main`.
 2. Pousser la branche WIP `fix/audit-ui-tiroir-dropdowns-notes` en premier, puis rebaser la branche de lot dessus après fusion éventuelle.

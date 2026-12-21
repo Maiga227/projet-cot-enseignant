@@ -8,9 +8,9 @@ Dernière mise à jour : 2026-12-21
 |---|---|
 | Base validée (commit commun) | `50cc03c` |
 | Branche WIP (28 fichiers figés) | `fix/audit-ui-tiroir-dropdowns-notes` → `dd3b0cb` |
-| Branche lot 1 | `refonte-ui/lot-1-donnees-connexion-edt` (rejouée sur `destination/main` sans le WIP) |
+| Branche lot 1 | `refonte-ui/lot-1-donnees-connexion-edt` (rebasée sur `destination/feature/espace-doctorant`) |
 | Dépôt cible | `https://github.com/Maiga227/projet-cot-enseignant.git` (remote `destination`) |
-| Base d'intégration | `destination/main` (`1f4cc00`) |
+| Base d'intégration | `destination/feature/espace-doctorant` (`f6be079`) — contient `main` + portail de connexion unique, cookie non Secure en HTTP, correctif zoom/mobile enseignant et espace doctorant |
 
 ## Phases
 
@@ -18,9 +18,9 @@ Dernière mise à jour : 2026-12-21
 |---|---|---|
 | Pilotage | `docs/refonte-ui/*` créés et tenus à jour | en cours |
 | Lot 1 | Base de données, connexion, emploi du temps, messages d'erreur | en attente de validation |
-| Lot 2 | Zoom à deux doigts et stabilité à la saisie | à faire |
+| Lot 2 | Zoom à deux doigts et stabilité à la saisie | à faire (une partie déjà faite par l'autre agent : `ff3f2fe`) |
 | Lot 3 | Système de design, épuration, écran pilote Feuille de notes | à faire |
-| Lot 4 | Espace doctorants (après accord et intégration de l'autre agent) | à faire |
+| Lot 4 | Espace doctorants (tests API, messagerie, incident, réunions, E2E, axe, captures) | à faire |
 | Intégration | Push de chaque branche de lot + pull request, fusion par le décideur uniquement | à faire |
 
 ## Règles de travail
@@ -33,22 +33,21 @@ Dernière mise à jour : 2026-12-21
 
 ## État du lot 1
 
-- [x] WIP figé : `dd3b0cb` sur `fix/audit-ui-tiroir-dropdowns-notes` (hors lot 1 ; tsc OK, vitest 160 OK avant commit).
+- [x] WIP figé : `dd3b0cb` sur `fix/audit-ui-tiroir-dropdowns-notes` (hors lot 1).
 - [x] Sauvegardes des bases dans `.backups/db/` (dossier ignoré par Git).
 - [x] Grille horaire manquante migrée dans la base utilisée (1 ligne `HoraireGrille`).
-- [x] Fichiers de pilotage créés : `b69e17f`.
-- [x] Connexion : try/catch, messages distincts, « Réessayer » : `6aa2bb7`.
-- [x] Emploi du temps : distinction des cas d'erreur, 401 → connexion, détection réseau par échec réel : `c2d448b`.
-- [x] Messages génériques corrigés (choix-filiere, FormulaireClassement, add-file-dialog) : `ee2a6ef`.
-- [x] Documentation base unique : `6da1f1b`.
-- [x] Tests Playwright WebKit (375 et 430 px) : `9041b01` — 24/24 réussis sur la branche avec WIP.
-- [!] Rejeu sur `destination/main` sans WIP : 12/24. Les 12 échecs sont l'emploi du temps (session perdue après connexion). Cause : `secure: process.env.NODE_ENV === "production"` dans `actions.ts` / `teacher-session.ts` sur `destination/main` ; le correctif est dans le commit à venir de l'autre agent (`fix(auth): cookie non Secure en HTTP`). À revérifier après son push et rebase.
-- [x] Tests unitaires : 176/176 réussis (dont 16 nouveaux : connexion, emploi du temps).
-- [x] `tsc` OK, `npm run build` OK.
-- [x] Captures « après » dans `docs/refonte-ui/captures/lot1/` (375 et 430 px).
+- [x] Fichiers de pilotage créés : `ed338c8`.
+- [x] Connexion : try/catch, messages distincts, « Réessayer » : `3ccfd3e`.
+- [x] Emploi du temps : distinction des cas d'erreur, 401 → connexion, détection réseau par échec réel : `8377935`.
+- [x] Messages génériques corrigés (choix-filiere, FormulaireClassement, add-file-dialog) : `476e33f`.
+- [x] Documentation base unique : `ee0f0ff`.
+- [x] Tests Playwright WebKit iPhone (375 et 430 px) : `6030cc5`.
+- [x] Rejeu sur `destination/feature/espace-doctorant` (portail unique + cookie non Secure + espace doctorant) : conflits résolus dans `actions.ts`, `enseignant/actions.ts`, `enseignant/connexion/page.tsx`, `teacher-login-form.tsx` (supprimé, remplacé par le portail unique), `playwright.config.ts`.
+- [x] Correctifs après fusion : verrouillage des tentatives après le portail unique (`9ae6adb`), `basePath` des dossiers côté doctorant (`f47f8e2`).
+- [x] Vérifications sur la base fusionnée : `tsc` OK ; `vitest` 195/195 (11 fichiers, 1 ignoré) ; `npm run build` OK ; **Playwright lot 1 : 24/24** (WebKit iPhone 375 et 430 px ; 84 tests ignorés sur les autres projets de l'autre agent).
+- [x] Schéma Prisma de la base fusionnée appliqué en local (sauvegarde `.backups/db/pre-feature-doctorant-*.db` avant `prisma db push`).
 - [ ] Captures « avant » du lot 1 : non réalisées avant modification (limite signalée dans le rapport).
 - [ ] Rapport et attente de validation.
-- [x] Rejeu du lot 1 sans le WIP, directement sur `destination/main` : 7 commits, arbre identique au lot 1 validé (hors WIP).
 
 Commits du lot (dans l'ordre) :
-`6da1f1b`, `6aa2bb7`, `c2d448b`, `ee2a6ef`, `9041b01`. Chacun s'annule seul, sauf dépendance technique des tests sur les correctifs (`9041b01`).
+`ed338c8`, `ee0f0ff`, `3ccfd3e`, `8377935`, `476e33f`, `6030cc5`, `3a91764`, `9ae6adb`, `f47f8e2`. Chacun s'annule seul, sauf dépendance technique des tests (`6030cc5`, `9ae6adb`, `f47f8e2`).
