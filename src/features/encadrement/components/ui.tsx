@@ -59,6 +59,16 @@ export function TeacherFooter() {
   );
 }
 
+/** Pied de page de la messagerie : enseignant ou doctorant selon le chemin. */
+export function MailFooter({ basePath = "/enseignant/messages" }: { basePath?: string }) {
+  const espace = basePath.startsWith("/doctorant") ? "Espace doctorant" : "Espace professionnel enseignant";
+  return (
+    <footer className={styles.appFoot}>
+      <p>U-Connect · {espace}</p>
+    </footer>
+  );
+}
+
 export function ErrorState({
   message,
   onRetry,

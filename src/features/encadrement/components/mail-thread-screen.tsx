@@ -20,7 +20,7 @@ import {
 } from "./icons";
 import { MailRail } from "./mail-folder-nav";
 import { MailToastHost } from "./mail-toast-host";
-import { TeacherFooter } from "./ui";
+import { MailFooter } from "./ui";
 import { api } from "../api/client";
 import type {
   MailCounters,
@@ -747,7 +747,7 @@ export function MailThreadScreen({
       </div>
 
       <div className="mailFoot mailFootDesktop">
-        <TeacherFooter />
+        <MailFooter basePath={basePath} />
       </div>
       <MailToastHost />
       {toast ? (

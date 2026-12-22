@@ -18,10 +18,15 @@ const ROLES: Record<string, string> = {
 };
 
 /** Puce de rôle unique, partagée par tous les écrans de séance. */
-export function RoleChip({ role }: { role: string }) {
+export function RoleChip({ role, compact = false }: { role: string; compact?: boolean }) {
+  const libelle = ROLES[role] ?? role;
+  const court = role === "charge_tp" ? "TP" : role === "charge_td" ? "TD" : libelle;
   return (
-    <span className="inline-flex min-h-[24px] shrink-0 items-center whitespace-nowrap rounded-full bg-[#dfe8f7] px-2.5 py-0.5 text-[12px] font-semibold leading-none text-[#1b4a8a]">
-      {ROLES[role] ?? role}
+    <span
+      title={libelle}
+      className="inline-flex min-h-[24px] shrink-0 items-center whitespace-nowrap rounded-full bg-[#dfe8f7] px-2.5 py-0.5 text-[12px] font-semibold leading-none text-[#1b4a8a]"
+    >
+      {compact ? court : libelle}
     </span>
   );
 }

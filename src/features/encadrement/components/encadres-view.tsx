@@ -24,7 +24,7 @@ import {
   TeacherFooter,
   Toast,
 } from "./ui";
-import { IconBack, IconChevronDown, IconSearch } from "./icons";
+import { IconBack, IconSearch } from "./icons";
 
 const BASE_PATH = "/enseignant/encadres";
 const TAILLE_PAGE = 20;
@@ -191,7 +191,7 @@ export function EncadresView({
               </div>
               <div className={styles.selectWrap}>
                 <select
-                  className={styles.selectNiveau}
+                  className="ui-select"
                   value={niveau}
                   onChange={(event) => setNiveau(normaliserFiltre(event.target.value))}
                   aria-label="Filtrer par niveau"
@@ -203,9 +203,7 @@ export function EncadresView({
                     </option>
                   ))}
                 </select>
-                <span className={styles.selectChevron} aria-hidden="true">
-                  <IconChevronDown size={14} />
-                </span>
+
               </div>
               <button
                 type="button"
@@ -279,7 +277,7 @@ export function EncadresView({
             ) : (
               <>
                 <TableScroller
-                  cols={["24%", "26%", "26%", "24%"]}
+                  cols={["30%", "24%", "20%", "26%"]}
                   className={styles.s1Table}
                   ariaLabel="Liste des encadrés"
                   tableClassName="notes-table"

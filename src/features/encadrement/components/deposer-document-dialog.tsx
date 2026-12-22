@@ -212,7 +212,7 @@ export function DeposerDocumentDialog({
                   id="encadrement-upload-dossier"
                   value={cibleId}
                   onChange={(event) => setCibleId(event.target.value)}
-                  className="min-h-11 w-full rounded-lg border border-[#cfd8e3] bg-white px-3 text-base text-[#16202b] outline-none focus:border-[#1B4B89] focus:ring-2 focus:ring-[#1B4B89]/20"
+                  className="ui-select w-full"
                 >
                   {dossiers.map((d) => (
                     <option key={d.id} value={d.id}>

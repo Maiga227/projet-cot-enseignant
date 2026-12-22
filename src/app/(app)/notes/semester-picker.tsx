@@ -14,7 +14,7 @@ export function SemesterPicker({ value, options }: { value: string; options: str
         params.set("s", e.target.value);
         router.push(`/notes?${params.toString()}`);
       }}
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border)] bg-white px-3 py-1 text-[0.75rem] font-semibold text-[#26313d]"
+      className="ui-select"
       aria-label="Semestre"
     >
       {options.map((o) => (

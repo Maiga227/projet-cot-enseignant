@@ -13,7 +13,7 @@ import {
 } from "./icons";
 import { MailRail } from "./mail-folder-nav";
 import { MailToastHost } from "./mail-toast-host";
-import { TeacherFooter } from "./ui";
+import { MailFooter } from "./ui";
 import { api } from "../api/client";
 import type {
   MailCounters,
@@ -69,6 +69,7 @@ export function MailThreadsScreen({
 }) {
   const [list, setList] = useState(initialList);
   const [search, setSearch] = useState(initialSearch);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -153,6 +154,16 @@ export function MailThreadsScreen({
                 <p className="mailSubtitle">{sousTitre}</p>
               </div>
 
+              <button
+                type="button"
+                className={`mailHeaderSearchBtn mailMobileOnly ${mobileSearchOpen ? "is-open" : ""}`}
+                onClick={() => setMobileSearchOpen((v) => !v)}
+                aria-label={mobileSearchOpen ? "Fermer la recherche" : "Rechercher dans cette conversation"}
+                aria-expanded={mobileSearchOpen}
+              >
+                <IconSearch size={20} />
+              </button>
+
               <div className="mailHeaderTools mailDesktopOnly">
                 <div className="mailSearchPill mailSearchDesktop" role="search">
                   <IconSearch size={19} />
@@ -171,17 +182,31 @@ export function MailThreadsScreen({
               </div>
             </div>
 
-            <div className="mailSearchPill mailSearchMobileOnly" role="search">
-              <IconSearch size={19} />
-              <input
-                type="search"
-                className="mailSearchInput"
-                placeholder="Rechercher dans cette conversation"
-                aria-label="Rechercher dans cette conversation"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
+            {mobileSearchOpen ? (
+              <div className="mailSearchPill mailSearchMobileRow" role="search">
+                <IconSearch size={19} />
+                <input
+                  type="search"
+                  className="mailSearchInput"
+                  placeholder="Rechercher dans cette conversation"
+                  aria-label="Rechercher dans cette conversation"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  autoFocus
+                />
+                <button
+                  type="button"
+                  className="mailSearchCloseBtn"
+                  aria-label="Fermer la recherche"
+                  onClick={() => {
+                    setMobileSearchOpen(false);
+                    setSearch("");
+                  }}
+                >
+                  ×
+                </button>
+              </div>
+            ) : null}
           </header>
 
           <div className="mailListSurface">
@@ -245,7 +270,7 @@ export function MailThreadsScreen({
       </div>
 
       <div className="mailFoot">
-        <TeacherFooter />
+        <MailFooter basePath={basePath} />
       </div>
       <MailToastHost />
       {toast ? (

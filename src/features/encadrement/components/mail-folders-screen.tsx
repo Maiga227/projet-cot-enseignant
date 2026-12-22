@@ -15,7 +15,7 @@ import {
   IconStar,
   IconTrash,
 } from "./icons";
-import { TeacherFooter } from "./ui";
+import { MailFooter } from "./ui";
 import type { MailCounters, MailDossierId, MailLibelleId } from "../domain/mail";
 
 const DOSSIERS: { id: MailDossierId; label: string; Icon: React.ComponentType<{ size?: number }> }[] = [
@@ -137,7 +137,7 @@ export function MailFoldersScreen({ counters, basePath = "/enseignant/messages" 
         <span>Nouveau message</span>
       </Link>
 
-      <TeacherFooter />
+      <MailFooter basePath={basePath} />
     </div>
   );
 }

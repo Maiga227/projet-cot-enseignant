@@ -803,7 +803,7 @@ export function AbsencesLmdView({
                       value={justMotif}
                       disabled={justSending}
                       onChange={(e) => setJustMotif(e.target.value as (typeof MOTIFS_LMD)[number]["code"])}
-                      className="h-[48px] w-full rounded-[10px] border-[1.5px] border-[#C5CFDC] bg-white px-3 text-[14px] text-[#111827]"
+                      className="ui-select w-full"
                     >
                       {MOTIFS_LMD.map((m) => (
                         <option key={m.code} value={m.code}>{m.label}</option>

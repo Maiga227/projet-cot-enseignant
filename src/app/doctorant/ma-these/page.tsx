@@ -22,7 +22,7 @@ export default async function DoctorantThesePage() {
           }
         />
         <div className="page-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-6 md:px-8">
-          <div className="mx-auto w-full max-w-[880px] space-y-4">
+          <div className="w-full space-y-4">
             {!these ? (
               <div className="rounded-[6px] border border-[#dde1e8] bg-white">
                 <EmptyState titre="Aucune thèse n'est associée à ce compte." />

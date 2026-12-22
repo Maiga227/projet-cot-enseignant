@@ -18,8 +18,7 @@ const STATUS_COLOR: Record<DocumentRow["status"], string> = {
 
 export type YearPeriods = { year: string; semesters: string[]; finished: boolean };
 
-const SELECT_CLASS =
-  "h-[48px] w-full rounded-[10px] border-[1.5px] border-[#C5CFDC] bg-white px-3 text-[14px] text-[#111827]";
+const SELECT_CLASS = "ui-select w-full";
 const LABEL_CLASS = "mb-1 block text-[13px] font-semibold text-[#26313d]";
 
 export function DocumentsView({

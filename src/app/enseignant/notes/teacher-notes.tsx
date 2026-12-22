@@ -25,14 +25,14 @@ export function TeacherNotesTable() {
       </header>
 
       <TableScroller
-        cols={["16%", "22%", "24%", "16%", "17%", "5%"]}
+        cols={["20%", "17%", "20%", "22%", "16%", "20px"]}
         ariaLabel="Évaluations"
         tableClassName="notes-table teacher-notes"
         className="flex-1 min-h-0 border-b border-[var(--border)]"
         head={
           <tr>
             <th scope="col">Code</th>
-            <th scope="col" className="col-module">Évaluation</th>
+            <th scope="col" className="col-module"><span className="lbl-s">Éval.</span><span className="lbl-l">Évaluation</span></th>
             <th scope="col" className="col-module">Matière</th>
             <th scope="col">Session</th>
             <th scope="col">Cohorte</th>
@@ -79,6 +79,11 @@ export function TeacherNotesTable() {
           </tr>
         ))}
       </TableScroller>
+      <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-2 text-center sm:px-6">
+        <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">
+          U-Connect · Espace professionnel enseignant
+        </p>
+      </footer>
     </>
   );
 }

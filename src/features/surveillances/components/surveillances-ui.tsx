@@ -28,7 +28,7 @@ export function SurveillancesListeView({
         <p className="mt-1 text-sm text-[#4b5563]">{sousTitre}</p>
       </header>
       <div className="page-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-6 md:px-8">
-        <div className="mx-auto w-full max-w-[1000px]">
+        <div className="w-full">
           {liste.length === 0 ? (
             <div className="rounded-[6px] border border-[#dde1e8] bg-white">
               <p className="px-4 py-6 text-center text-sm text-[#4b5563]">{texteVide}</p>
@@ -100,7 +100,7 @@ export function SurveillanceDetailView({
         </div>
       </header>
       <div className="page-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-6 md:px-8">
-        <div className="mx-auto w-full max-w-[880px] space-y-5">
+        <div className="w-full space-y-5">
           {ok ? (
             <p role="status" className="rounded-[6px] bg-[#dfe8f7] px-4 py-2.5 text-sm font-medium text-[#1b4a8a]">
               Feuille de présence enregistrée.
@@ -154,7 +154,7 @@ export function SurveillanceDetailView({
                         <select
                           name={`presence_${e.id}`}
                           defaultValue={valeur}
-                          className="h-11 rounded-[12px] border border-[#8a93a6] bg-white px-3 text-base text-[#111827]"
+                          className="ui-select"
                         >
                           <option value="PRESENT">Présent</option>
                           <option value="ABSENT">Absent</option>

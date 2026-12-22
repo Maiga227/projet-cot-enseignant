@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { IconBack, IconCompose, IconMail, IconSearch } from "./icons";
 import { MailRail } from "./mail-folder-nav";
 import { MailToastHost } from "./mail-toast-host";
-import { TeacherFooter } from "./ui";
+import { MailFooter } from "./ui";
 import type {
   MailCorrespondantView,
   MailCounters,
@@ -56,6 +56,7 @@ export function MailCorrespondentsScreen({
 }) {
   const [search, setSearch] = useState(initialSearch);
   const [type, setType] = useState<TypeFiltre>("tous");
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
   const estBrouillons = dossier === "brouillons" && !libelle;
   const titre = libelle ? LIBELLE_LABEL[libelle] : DOSSIER_LABEL[dossier];
@@ -119,6 +120,16 @@ export function MailCorrespondentsScreen({
                 <p className="mailSubtitle">{sousTitre}</p>
               </div>
 
+              <button
+                type="button"
+                className={`mailHeaderSearchBtn mailMobileOnly ${mobileSearchOpen ? "is-open" : ""}`}
+                onClick={() => setMobileSearchOpen((v) => !v)}
+                aria-label={mobileSearchOpen ? "Fermer la recherche" : "Rechercher dans ce dossier"}
+                aria-expanded={mobileSearchOpen}
+              >
+                <IconSearch size={20} />
+              </button>
+
               <div className="mailHeaderTools mailDesktopOnly">
                 <div className="mailSearchPill mailSearchDesktop" role="search">
                   <IconSearch size={19} />
@@ -133,6 +144,32 @@ export function MailCorrespondentsScreen({
                 </div>
               </div>
             </div>
+
+            {mobileSearchOpen ? (
+              <div className="mailSearchPill mailSearchMobileRow" role="search">
+                <IconSearch size={19} />
+                <input
+                  type="search"
+                  className="mailSearchInput"
+                  placeholder="Rechercher dans ce dossier"
+                  aria-label="Rechercher dans ce dossier"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  autoFocus
+                />
+                <button
+                  type="button"
+                  className="mailSearchCloseBtn"
+                  aria-label="Fermer la recherche"
+                  onClick={() => {
+                    setMobileSearchOpen(false);
+                    setSearch("");
+                  }}
+                >
+                  ×
+                </button>
+              </div>
+            ) : null}
 
             {!estBrouillons ? (
               <div className="mailSegmented" role="group" aria-label="Filtrer les correspondants">
@@ -243,7 +280,7 @@ export function MailCorrespondentsScreen({
       </div>
 
       <div className="mailFoot">
-        <TeacherFooter />
+        <MailFooter basePath={basePath} />
       </div>
       <MailToastHost />
       <span className="mailSrOnly">{retourMessagerie}</span>

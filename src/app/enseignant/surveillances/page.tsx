@@ -18,6 +18,11 @@ export default async function TeacherSurveillancesPage() {
           liste={liste}
           texteVide="Aucune surveillance affectée."
         />
+        <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-2 text-center sm:px-6">
+          <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">
+            U-Connect · Espace professionnel enseignant
+          </p>
+        </footer>
       </section>
     </TeacherAppShell>
   );

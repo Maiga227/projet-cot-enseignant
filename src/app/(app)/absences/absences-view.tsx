@@ -697,7 +697,7 @@ export function AbsencesView({
                       id="motif"
                       value={motifIndex}
                       onChange={(e) => setMotifIndex(Number(e.target.value))}
-                      className="h-[48px] w-full rounded-[10px] border-[1.5px] border-[#C5CFDC] bg-white px-3 text-[14px] text-[#111827]"
+                      className="ui-select w-full"
                     >
                       {MOTIFS.map((m, i) => (
                         <option key={m.label} value={i}>
