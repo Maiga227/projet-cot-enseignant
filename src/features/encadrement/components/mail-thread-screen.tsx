@@ -7,7 +7,6 @@ import {
   IconArchive,
   IconBack,
   IconChevronRight,
-  IconClose,
   IconForward,
   IconLabel,
   IconMail,
@@ -259,16 +258,6 @@ export function MailThreadScreen({
     }
   }
 
-  async function marquerLu() {
-    try {
-      await api.actionFil(thread.id, "lu");
-      setThread((t) => ({ ...t, non_lus: 0 }));
-      await rafraichirCompteurs();
-    } catch {
-      setToast("Action impossible.");
-    }
-  }
-
   async function supprimerDefinitif() {
     if (!window.confirm("Supprimer définitivement ce message ?")) return;
     try {
@@ -325,18 +314,6 @@ export function MailThreadScreen({
           role="menuitem"
           onClick={() => {
             setMenuPlus(false);
-            if (thread.non_lus > 0) void marquerLu();
-            else void marquerNonLu();
-          }}
-        >
-          {thread.non_lus > 0 ? "Marquer comme lu" : "Marquer comme non lu"}
-        </button>
-        <button
-          type="button"
-          className="mailMenuItem"
-          role="menuitem"
-          onClick={() => {
-            setMenuPlus(false);
             void toggleSuivi();
           }}
         >
@@ -344,6 +321,7 @@ export function MailThreadScreen({
         </button>
         {thread.dossier === "corbeille" ? (
           <>
+            <span className="mailMenuSep" aria-hidden="true" />
             <button
               type="button"
               className="mailMenuItem"
@@ -367,26 +345,7 @@ export function MailThreadScreen({
               Supprimer définitivement
             </button>
           </>
-        ) : (
-          <button
-            type="button"
-            className="mailMenuItem"
-            role="menuitem"
-            onClick={() => {
-              setMenuPlus(false);
-              void archiver();
-            }}
-          >
-            Archiver
-          </button>
-        )}
-        <span className="mailMenuSep" aria-hidden="true" />
-        <Link href={urlListeMail({ libelle: "encadres" }, "", basePath)} className="mailMenuItem" role="menuitem" onClick={() => setMenuPlus(false)}>
-          Voir les messages « Encadrés »
-        </Link>
-        <Link href={urlListeMail({ libelle: "administration" }, "", basePath)} className="mailMenuItem" role="menuitem" onClick={() => setMenuPlus(false)}>
-          Voir les messages « Administration »
-        </Link>
+        ) : null}
       </div>
     );
   }
@@ -559,7 +518,6 @@ export function MailThreadScreen({
               <div className="mailMeta">
                 <Link href={urlListeMail({ dossier: thread.dossier }, "", basePath)} className="mailFolderChip">
                   {dossierChip}
-                  <IconClose size={13} />
                 </Link>
                 {thread.niveau_label ? <span className="mailLevelTag">{thread.niveau_label}</span> : null}
                 <span className="mailMsgCount">
@@ -618,15 +576,6 @@ export function MailThreadScreen({
                           </button>
                         </div>
                         <span className="mailCardTime">{m.heure_label}</span>
-                        <button
-                          type="button"
-                          className="mailIconBtn"
-                          aria-label="Répondre à ce message"
-                          title="Répondre"
-                          onClick={() => router.push(lienReponse("repondre"))}
-                        >
-                          <IconReply size={18} />
-                        </button>
                       </header>
 
                       {detailsOuverts ? (

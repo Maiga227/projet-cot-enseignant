@@ -259,7 +259,7 @@ export async function signalerIncident(
     const f = await db.fichierMessage.findUnique({ where: { id: pieceJointeId } });
     if (!f) throw new ErreurApi(422, "VALIDATION", "Pièce jointe introuvable.");
     if (f.taille > 10 * 1024 * 1024) throw new ErreurApi(422, "VALIDATION", "Pièce jointe trop volumineuse (10 Mo max).");
-    if (!/^(image\/(png|jpe?g|webp|gif)|application\/pdf)$/i.test(f.type) && !/^(PDF|IMAGE|JPG|PNG)$/i.test(f.type)) {
+    if (!/^(image\/(png|jpe?g|webp|gif)|application\/pdf)$/i.test(f.type) && !/^(PDF|IMAGE|JPG|JPEG|PNG)$/i.test(f.type)) {
       throw new ErreurApi(422, "VALIDATION", "Format de pièce jointe non autorisé (PDF ou image).");
     }
   }

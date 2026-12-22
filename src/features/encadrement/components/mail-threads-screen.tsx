@@ -166,7 +166,7 @@ export function MailThreadsScreen({
 
               <div className="mailHeaderTools mailDesktopOnly">
                 <div className="mailSearchPill mailSearchDesktop" role="search">
-                  <IconSearch size={19} />
+                  <IconSearch size={16} />
                   <input
                     type="search"
                     className="mailSearchInput"
@@ -176,9 +176,6 @@ export function MailThreadsScreen({
                     onChange={(e) => setSearch(e.target.value)}
                   />
                 </div>
-                <Link href={nouveauLien} className="mailButtonPrimary">
-                  Nouveau message
-                </Link>
               </div>
             </div>
 

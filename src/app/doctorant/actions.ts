@@ -70,7 +70,7 @@ export async function enregistrerPresenceAction(surveillanceId: string, formData
   }
   revalidatePath(`/doctorant/surveillances/${surveillanceId}`);
   redirect(
-    `/doctorant/surveillances/${encodeURIComponent(surveillanceId)}${erreur ? `?erreur=${encodeURIComponent(erreur)}` : "?ok=1"}`,
+    `/doctorant/surveillances/${encodeURIComponent(surveillanceId)}/appel${erreur ? `?erreur=${encodeURIComponent(erreur)}` : "?ok=1"}`,
   );
 }
 
@@ -91,7 +91,7 @@ export async function signalerIncidentAction(surveillanceId: string, formData: F
   }
   revalidatePath(`/doctorant/surveillances/${surveillanceId}`);
   redirect(
-    `/doctorant/surveillances/${encodeURIComponent(surveillanceId)}${erreur ? `?erreur=${encodeURIComponent(erreur)}` : "?incident=1"}`,
+    `/doctorant/surveillances/${encodeURIComponent(surveillanceId)}/incident${erreur ? `?erreur=${encodeURIComponent(erreur)}` : "?incident=1"}`,
   );
 }
 

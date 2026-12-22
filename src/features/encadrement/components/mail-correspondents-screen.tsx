@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { IconBack, IconCompose, IconMail, IconSearch } from "./icons";
+import { UiSelect } from "@/components/ui-select";
 import { MailRail } from "./mail-folder-nav";
 import { MailToastHost } from "./mail-toast-host";
 import { MailFooter } from "./ui";
@@ -131,6 +132,19 @@ export function MailCorrespondentsScreen({
               </button>
 
               <div className="mailHeaderTools mailDesktopOnly">
+                {!estBrouillons ? (
+                  <UiSelect
+                    className="mailFilterSelect"
+                    value={type}
+                    onChange={(next) => setType(next as TypeFiltre)}
+                    ariaLabel="Filtrer les correspondants"
+                    options={[
+                      { value: "tous", label: "Tous" },
+                      { value: "administration", label: "Administration" },
+                      { value: "encadres", label: "Encadrés" },
+                    ]}
+                  />
+                ) : null}
                 <div className="mailSearchPill mailSearchDesktop" role="search">
                   <IconSearch size={19} />
                   <input
@@ -171,27 +185,6 @@ export function MailCorrespondentsScreen({
               </div>
             ) : null}
 
-            {!estBrouillons ? (
-              <div className="mailSegmented" role="group" aria-label="Filtrer les correspondants">
-                {(
-                  [
-                    { id: "tous", label: "Tous" },
-                    { id: "administration", label: "Administration" },
-                    { id: "encadres", label: "Encadrés" },
-                  ] as const
-                ).map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    className={type === f.id ? "mailSegmentedActive" : ""}
-                    aria-pressed={type === f.id}
-                    onClick={() => setType(f.id)}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-            ) : null}
           </header>
 
           <div className="mailListSurface">

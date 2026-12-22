@@ -5697,3 +5697,390 @@ th.entete-v {
     white-space: normal;
   }
 }
+
+/* =====================================================================
+   MESSAGERIE — optimisation : rail compact, en-têtes bas, recherche
+   harmonisée avec les autres écrans, menus et actions sans doublon.
+   ===================================================================== */
+.mailRail {
+  width: 208px;
+  padding: 8px 6px;
+  overflow: hidden;
+}
+.mailRailOpen {
+  width: 208px;
+}
+.mailRailCollapsed {
+  width: 56px;
+  padding: 8px 0;
+}
+.mailRailHead {
+  min-height: 32px;
+  margin: 0 0 4px 2px;
+}
+.mailRailTitle {
+  font-size: 15px;
+}
+.mailRail .mailIconBtn {
+  width: 32px;
+  height: 32px;
+}
+.mailRailCompose {
+  height: 38px;
+  margin: 2px 4px 8px;
+  padding: 0 12px;
+  gap: 8px;
+  font-size: 13.5px;
+}
+.mailRailCompose svg {
+  width: 16px;
+  height: 16px;
+}
+.mailRailComposeRound {
+  width: 38px;
+  height: 38px;
+  margin: 2px 0 6px;
+  padding: 0;
+}
+.mailRailNav {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: none;
+}
+.mailRailNav::-webkit-scrollbar {
+  display: none;
+}
+.mailRailList {
+  gap: 1px;
+  flex: none;
+}
+.mailRailItem {
+  min-height: 36px;
+  padding: 0 10px;
+  gap: 10px;
+  font-size: 14px;
+  border-radius: 8px;
+}
+.mailRailIcon {
+  width: 20px;
+  height: 20px;
+}
+.mailRailIcon svg {
+  width: 18px;
+  height: 18px;
+}
+.mailRailBadge {
+  font-size: 12px;
+}
+.mailRailBadgeDot {
+  top: -5px;
+  right: -6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  font-size: 10px;
+}
+.mailRailSection {
+  margin: 8px 0 2px;
+  padding: 0 10px;
+  font-size: 10.5px;
+}
+.mailRailCollapsed .mailRailList {
+  gap: 2px;
+}
+.mailRailCollapsed .mailRailItem {
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+  border-radius: 10px;
+}
+.mailRailCollapsed .mailRailSection {
+  width: 28px;
+  margin: 6px 0;
+}
+
+/* Barre de recherche : même cadre que les autres écrans (36 px, 10 px). */
+.mailSearchPill {
+  height: 36px;
+  padding: 0 10px 0 9px;
+  gap: 7px;
+  border: 1.5px solid #c5cfdc;
+  border-radius: 10px;
+  background: #fff;
+  color: #16202b;
+  font-size: 14px;
+}
+.mailSearchPill svg {
+  width: 16px;
+  height: 16px;
+  color: #7d8b99;
+}
+.mailSearchDesktop {
+  width: 260px;
+}
+.mailSearchInput {
+  font-size: 14px;
+}
+.mailSearchInput::placeholder {
+  color: #8d9aa8;
+}
+.mailSearchPill:focus-within {
+  border-color: #1b4b82;
+  box-shadow: 0 0 0 3px rgba(27, 75, 130, 0.14);
+}
+.mailButtonPrimary {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.mailFilterSelect {
+  width: 136px !important;
+  height: 36px !important;
+  min-height: 36px;
+  padding: 0 8px 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.mailFilterSelect > span {
+  flex: 1 1 auto;
+}
+
+@media (min-width: 700px) {
+  .mailContentHead {
+    padding: 8px 20px 6px;
+    border-bottom: 1px solid var(--bordure-fine);
+    background: #fff;
+  }
+  .mailHeaderTop {
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 2px;
+  }
+  .mailHeaderTools {
+    gap: 8px;
+  }
+  .mailBreadcrumb {
+    margin-bottom: 3px;
+    gap: 6px;
+    font-size: 12.5px;
+    line-height: 1.2;
+  }
+  .mailPageTitle {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.2;
+  }
+  .mailSubtitle {
+    margin-top: 1px;
+    font-size: 12.5px;
+  }
+  .mailDesktopTop {
+    padding: 6px 20px 0;
+  }
+  .mailDesktopTop .mailBreadcrumb {
+    margin-bottom: 0;
+  }
+  .mailToolbar {
+    min-height: 38px;
+    padding: 1px 0;
+  }
+  .mailToolbar .mailIconBtn {
+    width: 32px;
+    height: 32px;
+  }
+  .mailToolbar .mailIconBtn svg {
+    width: 17px;
+    height: 17px;
+  }
+  .mailToolbarSep {
+    height: 18px;
+  }
+}
+
+/* Lignes de liste plus denses. */
+.mailRowV2 {
+  min-height: 58px;
+}
+.mailRowLinkArea {
+  padding: 8px 14px;
+  gap: 10px;
+}
+.mailAvatar {
+  width: 36px;
+  height: 36px;
+  font-size: 13px;
+}
+.mailAvatarLg {
+  width: 38px;
+  height: 38px;
+}
+.mailRowName {
+  font-size: 15px;
+}
+.mailRowSubject {
+  font-size: 14px;
+}
+.mailRowPreview {
+  font-size: 13px;
+}
+.mailRowDate {
+  font-size: 12px;
+}
+.mailThreadRowActions {
+  padding: 6px 8px 6px 0;
+}
+.mailRowStar {
+  width: 32px;
+  height: 32px;
+}
+
+/* Conversation : contenu plus dense, une seule zone de réponse. */
+.mailThreadInner {
+  padding: 10px 20px 0;
+}
+.mailSubjectRow {
+  margin-bottom: 4px;
+}
+.mailSubject {
+  font-size: 19px;
+}
+.mailStarBtn {
+  width: 34px;
+  height: 34px;
+}
+.mailStarBtn svg {
+  width: 18px;
+  height: 18px;
+}
+.mailMeta {
+  margin-bottom: 10px;
+}
+.mailFolderChip {
+  min-height: 26px;
+  padding: 1px 10px;
+  font-size: 12.5px;
+}
+.mailMsgCount {
+  font-size: 13px;
+}
+.mailMsgList {
+  gap: 8px;
+}
+.mailCardCollapsed {
+  min-height: 46px;
+  padding: 6px 12px;
+  gap: 10px;
+}
+.mailCard {
+  padding: 10px 12px;
+}
+.mailCardHead {
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.mailCardHead .mailAvatar {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+.mailCardWho strong {
+  font-size: 14px;
+}
+.mailCardWho {
+  gap: 0;
+}
+.mailMsgBody {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.mailReplyRow {
+  gap: 6px;
+  padding: 10px 0 12px;
+}
+.mailReplyBtn {
+  min-height: 32px;
+  padding: 0 12px;
+  gap: 6px;
+  border-color: #c5cfdc;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.mailReplyBtn svg {
+  width: 14px;
+  height: 14px;
+}
+.mailReplyBar {
+  gap: 6px;
+  padding: 8px 12px;
+}
+.mailReplyBarBtn {
+  min-height: 38px;
+  gap: 5px;
+  border-color: #c5cfdc;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.mailReplyBarBtn svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Menus : cadre blanc harmonisé (mêmes lignes que UiSelect). */
+.mailMenu {
+  z-index: 72;
+  min-width: 200px;
+  padding: 4px;
+  border-radius: 10px;
+}
+.mailMenuBackdrop {
+  z-index: 71;
+}
+.mailMenuItem,
+.mailMenuItemStatic {
+  min-height: 36px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  font-size: 13.5px;
+}
+.mailMenuHint {
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+@media (max-width: 699px) {
+  .mailSearchPill {
+    height: 40px;
+    font-size: 15px;
+  }
+  .mailSearchPill svg {
+    width: 17px;
+    height: 17px;
+  }
+  .mailSearchMobileRow {
+    height: 40px !important;
+  }
+  .mailSearchMobileRow .mailSearchInput {
+    font-size: 16px;
+  }
+  .mailHeaderSearchBtn {
+    width: 36px;
+    height: 36px;
+  }
+  .mailContentHead {
+    padding: 8px 16px 6px;
+  }
+  .mailFolderChip {
+    min-height: 30px;
+    padding: 2px 10px;
+    font-size: 13px;
+  }
+}

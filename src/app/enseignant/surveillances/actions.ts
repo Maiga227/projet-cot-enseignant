@@ -24,19 +24,30 @@ export async function enregistrerPresenceEnseignantAction(surveillanceId: string
     erreur = messageErreur(e, "Enregistrement impossible.");
   }
   revalidatePath(`/enseignant/surveillances/${surveillanceId}`);
-  redirect(`/enseignant/surveillances/${encodeURIComponent(surveillanceId)}${erreur ? `?erreur=${encodeURIComponent(erreur)}` : "?ok=1"}`);
+  redirect(
+    `/enseignant/surveillances/${encodeURIComponent(surveillanceId)}/appel${erreur ? `?erreur=${encodeURIComponent(erreur)}` : "?ok=1"}`,
+  );
 }
 
 export async function signalerIncidentEnseignantAction(surveillanceId: string, formData: FormData) {
   const teacher = await requireTeacher();
   const texte = String(formData.get("texte") ?? "");
   const piece = formData.get("piece");
+  const pieceJointeId = String(formData.get("piece_jointe_id") ?? "").trim() || null;
   let erreur = "";
   try {
-    await signalerIncidentEnseignant(teacher.id, surveillanceId, texte, piece instanceof File ? piece : null);
+    await signalerIncidentEnseignant(
+      teacher.id,
+      surveillanceId,
+      texte,
+      piece instanceof File ? piece : null,
+      pieceJointeId,
+    );
   } catch (e) {
     erreur = messageErreur(e, "Signalement impossible.");
   }
   revalidatePath(`/enseignant/surveillances/${surveillanceId}`);
-  redirect(`/enseignant/surveillances/${encodeURIComponent(surveillanceId)}${erreur ? `?erreur=${encodeURIComponent(erreur)}` : "?incident=1"}`);
+  redirect(
+    `/enseignant/surveillances/${encodeURIComponent(surveillanceId)}/incident${erreur ? `?erreur=${encodeURIComponent(erreur)}` : "?incident=1"}`,
+  );
 }

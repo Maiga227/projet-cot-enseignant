@@ -63,16 +63,35 @@ export async function enregistrerPieceIncident(acteurId: string, fichier: File, 
   return fiche.id;
 }
 
+/** Vérifie une pièce jointe déjà téléversée (envoyée en deux temps par l'écran incident). */
+export async function verifierPieceIncident(pieceJointeId: string): Promise<void> {
+  const f = await db.fichierMessage.findUnique({ where: { id: pieceJointeId } });
+  if (!f) throw new ErreurApi(422, "VALIDATION", "Pièce jointe introuvable.");
+  if (f.taille > TAILLE_MAX_PIECE) {
+    throw new ErreurApi(422, "VALIDATION", "Pièce jointe trop volumineuse (10 Mo max).");
+  }
+  if (!/^(PDF|PNG|JPEG|JPG|IMAGE)$/i.test(f.type)) {
+    throw new ErreurApi(422, "VALIDATION", "Format de pièce jointe non autorisé (PDF ou image).");
+  }
+}
+
 /** Signalement d'incident avec pièce jointe contrôlée (PDF ou image, 10 Mo max). */
 export async function signalerIncidentEnseignant(
   teacherId: string,
   surveillanceId: string,
   texte: string,
   fichier: File | null,
+  pieceJointeId: string | null = null,
 ): Promise<IncidentView> {
   await survAutorisee(teacherId, surveillanceId);
   const t = texte.trim();
   if (!t) throw new ErreurApi(422, "VALIDATION", "Décrivez l'incident.");
-  const pieceJointeId = fichier && fichier.size > 0 ? await enregistrerPieceIncident(teacherId, fichier, "enseignant") : null;
-  return getCentralClient().signalerIncident(surveillanceId, t.slice(0, 2000), pieceJointeId, teacherId);
+  let pieceId: string | null = null;
+  if (fichier && fichier.size > 0) {
+    pieceId = await enregistrerPieceIncident(teacherId, fichier, "enseignant");
+  } else if (pieceJointeId) {
+    await verifierPieceIncident(pieceJointeId);
+    pieceId = pieceJointeId;
+  }
+  return getCentralClient().signalerIncident(surveillanceId, t.slice(0, 2000), pieceId, teacherId);
 }
