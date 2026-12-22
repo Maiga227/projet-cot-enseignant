@@ -1,0 +1,853 @@
+/* Écrans Surveillances : même présentation que « Faire l'appel ».
+   En-tête compact fixe, barre de recherche, tableau à défilement interne,
+   barre d'actions et pied de page toujours visibles. */
+
+.head {
+  flex: 0 0 auto;
+  padding: 8px 16px;
+  background: #fff;
+  border-bottom: 1px solid #d6dde6;
+}
+
+.headRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.headText {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1b4b82;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #16202b;
+  overflow-wrap: anywhere;
+}
+
+.sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #4b5563;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.searchToggle {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #1b4b82;
+  cursor: pointer;
+}
+
+.searchToggle:hover {
+  background: rgba(27, 75, 130, 0.08);
+}
+
+.searchToggleActive {
+  background: #1b4b82;
+  color: #fff;
+}
+
+.searchToggleActive:hover {
+  background: #133761;
+}
+
+.searchToggle:focus-visible {
+  outline: 2px solid #1b4b82;
+  outline-offset: 2px;
+}
+
+.searchMobile {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.searchDesktop {
+  display: none;
+}
+
+.searchWrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #7d8b99;
+  pointer-events: none;
+}
+
+.searchInput {
+  width: 100%;
+  height: 36px;
+  border: 1.5px solid #c5cfdc;
+  border-radius: 10px;
+  background: #fff;
+  padding: 0 30px 0 30px;
+  font-family: inherit;
+  font-size: 16px;
+  color: #16202b;
+}
+
+.searchInput::placeholder {
+  color: #8d9aa8;
+}
+
+.searchInput::-webkit-search-cancel-button,
+.searchInput::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+.searchInput:focus-visible {
+  outline: none;
+  border-color: #1b4b82;
+  box-shadow: 0 0 0 3px rgba(27, 75, 130, 0.14);
+}
+
+.searchClear {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 44px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #4b5563;
+  cursor: pointer;
+}
+
+.searchClear:focus-visible,
+.searchClose:focus-visible {
+  outline: 2px solid #1b4b82;
+  outline-offset: 1px;
+}
+
+.searchClose {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #1b4b82;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Barre de statistiques et d'actions secondaires. */
+.stats {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 8px 16px 6px;
+}
+
+.statCounts {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.statPresent {
+  font-size: 13px;
+  color: #4b5563;
+}
+
+.statAbsent {
+  font-size: 13px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.statButtons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.miniBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 1px solid #c5cfdc;
+  border-radius: 9px;
+  background: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1b4b82;
+  cursor: pointer;
+}
+
+.miniBtn:hover {
+  background: #f5f8fc;
+}
+
+.miniBtn:focus-visible {
+  outline: 2px solid #1b4b82;
+  outline-offset: 2px;
+}
+
+/* Tableaux (liste et feuille de présence). */
+.tableWrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+}
+
+.tableWrap > :global(.tbl) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.tableWrap :global(.notes-table) {
+  font-size: 12.5px;
+}
+
+.tableWrap :global(thead th) {
+  text-align: left;
+  padding: 6px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.tableWrap :global(tbody td) {
+  text-align: left;
+  padding: 6px 6px;
+  vertical-align: middle;
+  white-space: normal;
+  font-size: 12.5px;
+  border-right: 1px solid #d6dde6;
+}
+
+.tableWrap :global(tbody td:last-child),
+.tableWrap :global(thead th:last-child) {
+  border-right: 0;
+  padding-right: 6px;
+}
+
+.tableWrap :global(.notes-table tbody tr:nth-child(even) td) {
+  background-color: #fff;
+}
+
+.cellMatricule {
+  color: #1b4b82 !important;
+  font-size: 11.5px !important;
+  font-weight: 500;
+  white-space: nowrap !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.cellNom {
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #111827;
+  font-size: 12.5px !important;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.cellPresence {
+  white-space: normal !important;
+}
+
+.presenceWrap {
+  position: relative;
+  display: inline-flex;
+  width: 100%;
+  max-width: 128px;
+}
+
+.presenceWrap :global(.ui-select-btn) {
+  gap: 4px;
+  padding: 0 7px 0 8px;
+}
+
+.highlight {
+  background: #fde68a;
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+.emptyRow {
+  padding: 20px 12px !important;
+  text-align: center !important;
+  white-space: normal !important;
+  color: #5f7083;
+  font-size: 12.5px;
+  border-right: 0 !important;
+}
+
+.emptyBox {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  font-size: 13px;
+  color: #4b5563;
+}
+
+/* Liste des surveillances : cellules compactes qui ne débordent pas. */
+.listWrap :global(thead th) {
+  text-align: left;
+  padding: 6px 8px;
+  font-size: 11px;
+}
+
+.listWrap :global(tbody td) {
+  text-align: left;
+  padding: 7px 8px;
+  vertical-align: middle;
+  white-space: normal;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.listWrap :global(tbody td:last-child),
+.listWrap :global(thead th:last-child) {
+  padding-right: 8px;
+}
+
+.dateMain {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #16202b;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dateYear {
+  display: block;
+  font-size: 10.5px;
+  line-height: 1.25;
+  color: #5f7083;
+  font-variant-numeric: tabular-nums;
+}
+
+.code {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #1b4a8a;
+  overflow-wrap: anywhere;
+}
+
+.intitule {
+  display: block;
+  margin-top: 1px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #111827;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: block;
+  margin-top: 1px;
+  font-size: 11px;
+  line-height: 1.25;
+  color: #5f7083;
+  overflow-wrap: anywhere;
+}
+
+.timeMain,
+.timeEnd {
+  display: block;
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: #16202b;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.timeEnd {
+  color: #5f7083;
+}
+
+.openLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid #c5cfdc;
+  border-radius: 9px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1b4a82;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.openLink:hover {
+  background: #f5f8fc;
+}
+
+.openLink:focus-visible {
+  outline: 2px solid #1b4b82;
+  outline-offset: 2px;
+}
+
+/* Messages et barre d'actions de la feuille de présence. */
+.result {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 16px;
+  border-top: 1px solid #d6dde6;
+  background: #f5f8fc;
+  font-size: 12.5px;
+  color: #1b4b82;
+}
+
+.resultError {
+  background: #fce8e6;
+  color: #9b221a;
+  border-top-color: #f3c6c2;
+}
+
+.actions {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 16px;
+  border-top: 1px solid #e5e7eb;
+  background: #fff;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.btn:focus-visible {
+  outline: 2px solid #1b4b82;
+  outline-offset: 2px;
+}
+
+.btnPrimary {
+  background: #1b4b82;
+  border-color: #1b4b82;
+  color: #fff;
+}
+
+.btnPrimary:hover {
+  background: #133761;
+  border-color: #133761;
+}
+
+.btnOutline {
+  background: #fff;
+  border-color: #c5cfdc;
+  color: #1b4b82;
+}
+
+.btnOutline:hover {
+  background: #f5f8fc;
+}
+
+/* Fenêtres secondaires (consignes, incident) : ne rallongent jamais la page. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 96;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(16, 24, 40, 0.45);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 520px;
+  max-height: 86dvh;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 18px 40px rgba(16, 24, 40, 0.25);
+}
+
+.dialogHead {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #d6dde6;
+}
+
+.dialogTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #16202b;
+}
+
+.dialogClose {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #1b4b82;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dialogClose:hover {
+  background: #f5f8fc;
+}
+
+.dialogClose:focus-visible {
+  outline: 2px solid #1b4b82;
+  outline-offset: 2px;
+}
+
+.dialogBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 14px 14px;
+  color: #374151;
+}
+
+.dialogBody :global(dl) {
+  margin: 0;
+  border: 1px solid #dde1e8;
+  border-radius: 8px;
+  padding: 0 12px;
+}
+
+.dialogBody :global(dl > div) {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid #e9eef4;
+}
+
+.dialogBody :global(dl > div:last-child) {
+  border-bottom: 0;
+}
+
+.dialogBody :global(dt) {
+  font-size: 12.5px;
+  color: #4b5563;
+}
+
+.dialogBody :global(dd) {
+  margin: 0;
+  text-align: right;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #111827;
+  overflow-wrap: anywhere;
+}
+
+.sectionTitle {
+  margin: 14px 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #16202b;
+}
+
+.sectionTitleFirst {
+  margin-top: 0;
+}
+
+.consigneText {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #4b5563;
+}
+
+.fieldLabel {
+  display: block;
+  margin: 10px 0 4px;
+  font-size: 12.5px;
+  color: #4b5563;
+}
+
+.fieldLabelFirst {
+  margin-top: 0;
+}
+
+.fieldTextarea,
+.fieldInput {
+  width: 100%;
+  border: 1.5px solid #c5cfdc;
+  border-radius: 10px;
+  background: #fff;
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 14px;
+  color: #16202b;
+}
+
+.fieldTextarea {
+  min-height: 84px;
+  resize: vertical;
+}
+
+.fieldTextarea:focus-visible,
+.fieldInput:focus-visible {
+  outline: 2px solid #1b4b82;
+  outline-offset: 1px;
+}
+
+.submitBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  margin-top: 10px;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #1b4b82;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+}
+
+.submitBtn:hover {
+  background: #133761;
+}
+
+.submitBtn:focus-visible {
+  outline: 2px solid #1b4b82;
+  outline-offset: 2px;
+}
+
+.incidentList {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.incidentItem {
+  padding: 8px 10px;
+  border: 1px solid #dde1e8;
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #374151;
+  overflow-wrap: anywhere;
+}
+
+.incidentLink {
+  margin-left: 6px;
+  font-weight: 700;
+  color: #1b4a8a;
+  text-decoration: underline;
+}
+
+@media (min-width: 768px) {
+  .head {
+    padding: 8px var(--page-pad, 24px);
+  }
+
+  .title {
+    font-size: 20px;
+  }
+
+  .sub {
+    font-size: 12.5px;
+  }
+
+  .searchToggle,
+  .searchMobile {
+    display: none;
+  }
+
+  .searchDesktop {
+    display: block;
+    flex: 0 0 auto;
+    width: 240px;
+    max-width: 40vw;
+  }
+
+  .stats {
+    padding: 10px var(--page-pad, 24px) 7px;
+  }
+
+  .statPresent,
+  .statAbsent {
+    font-size: 13.5px;
+  }
+
+  .tableWrap :global(thead th) {
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+
+  .tableWrap :global(thead th:last-child) {
+    padding-right: 12px;
+  }
+
+  .tableWrap :global(tbody td) {
+    padding: 7px 12px;
+    font-size: 13.5px;
+  }
+
+  .cellMatricule {
+    font-size: 12.5px !important;
+  }
+
+  .cellNom {
+    font-size: 13.5px !important;
+  }
+
+  .presenceWrap {
+    max-width: 132px;
+  }
+
+  .listWrap :global(thead th) {
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+
+  .listWrap :global(tbody td) {
+    padding: 8px 12px;
+    font-size: 13.5px;
+  }
+
+  .listWrap :global(tbody td:last-child),
+  .listWrap :global(thead th:last-child) {
+    padding-right: 12px;
+  }
+
+  .dateMain {
+    font-size: 13.5px;
+  }
+
+  .dateYear {
+    font-size: 11.5px;
+  }
+
+  .code {
+    font-size: 12.5px;
+  }
+
+  .intitule {
+    font-size: 13.5px;
+  }
+
+  .meta {
+    font-size: 12px;
+  }
+
+  .timeMain,
+  .timeEnd {
+    font-size: 12.5px;
+  }
+
+  .result {
+    padding: 8px var(--page-pad, 24px);
+    font-size: 13px;
+  }
+
+  .actions {
+    gap: 10px;
+    padding: 8px var(--page-pad, 24px);
+  }
+
+  .btn {
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: 6px 18px;
+    font-size: 13.5px;
+  }
+}
