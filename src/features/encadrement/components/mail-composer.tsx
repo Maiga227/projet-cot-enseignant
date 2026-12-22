@@ -685,7 +685,7 @@ export function MailComposer({
 
       <div className="mailComposeMobileBar brand-head mailMobileOnly">
         <button type="button" className="mailBarBtn" aria-label="Fermer" onClick={() => void fermer()}>
-          <IconBack size={22} />
+          <IconBack size={20} />
         </button>
         <span className="mailBarSpacer" />
         <button
@@ -694,7 +694,7 @@ export function MailComposer({
           aria-label="Joindre un fichier"
           onClick={() => fileInputRef.current?.click()}
         >
-          <IconPaperclip size={21} />
+          <IconPaperclip size={20} />
         </button>
         <div className="mailMenuWrap">
           <button
@@ -705,7 +705,7 @@ export function MailComposer({
             aria-expanded={menuPlus}
             onClick={() => setMenuPlus((v) => !v)}
           >
-            <IconMore size={21} />
+            <IconMore size={20} />
           </button>
           {menuPlus ? renderMenuPlus(true) : null}
         </div>

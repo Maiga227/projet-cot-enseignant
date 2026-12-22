@@ -5,6 +5,7 @@ import { justifyAbsenceAction } from "@/app/actions";
 import type { AbsenceView, ConvocationView } from "@/lib/adapter";
 import { ABSENCES_RULES, absenceLevel } from "@/lib/absences-rules";
 import { TableScroller } from "@/components/table-scroller";
+import { UiSelect } from "@/components/ui-select";
 import { JustificatifsField, type Justificatif } from "./justificatifs";
 
 type Filter = "ALL" | "NON_JUSTIFIEE" | "EN_ATTENTE" | "JUSTIFIEE";
@@ -693,18 +694,13 @@ export function AbsencesView({
                     >
                       Motif
                     </label>
-                    <select
+                    <UiSelect
                       id="motif"
-                      value={motifIndex}
-                      onChange={(e) => setMotifIndex(Number(e.target.value))}
-                      className="ui-select w-full"
-                    >
-                      {MOTIFS.map((m, i) => (
-                        <option key={m.label} value={i}>
-                          {m.label}
-                        </option>
-                      ))}
-                    </select>
+                      value={String(motifIndex)}
+                      onChange={(v) => setMotifIndex(Number(v))}
+                      ariaLabel="Motif de l'absence"
+                      options={MOTIFS.map((m, i) => ({ value: String(i), label: m.label }))}
+                    />
                   </div>
 
                   <div>

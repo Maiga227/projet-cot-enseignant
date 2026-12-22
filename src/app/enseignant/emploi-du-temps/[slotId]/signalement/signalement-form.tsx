@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { EDT_DAYS } from "@/lib/teacher-schedule";
 import { signalerChangementAction, type SignalementState } from "../../actions";
+import { UiSelect } from "@/components/ui-select";
 import styles from "../../teacher-edt.module.css";
 
 const TYPES = [
@@ -53,35 +54,14 @@ export function SignalementForm({ slotId, seanceLabel, defaultDay, defaultStart,
         <label className={styles.fieldLabel} htmlFor="signalement-type">
           Type de changement
         </label>
-        <div className={styles.fieldSelectWrap}>
-          <select
-            id="signalement-type"
-            name="type"
-            value={type}
-            onChange={(event) => setType(event.target.value)}
-            className={styles.fieldSelect}
-          >
-            {TYPES.map((item) => (
-              <option key={item.value} value={item.value}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-          <svg
-            className={styles.fieldChevron}
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <polyline points="6 9 12 15 18 9" />
-          </svg>
-        </div>
+        <UiSelect
+          id="signalement-type"
+          name="type"
+          value={type}
+          onChange={(v) => setType(v)}
+          ariaLabel="Type de changement"
+          options={TYPES}
+        />
 
         {type === "SALLE" ? (
           <>
@@ -108,34 +88,13 @@ export function SignalementForm({ slotId, seanceLabel, defaultDay, defaultStart,
                 <label className={styles.fieldLabel} htmlFor="signalement-jour">
                   Nouveau jour
                 </label>
-                <div className={styles.fieldSelectWrap}>
-                  <select
-                    id="signalement-jour"
-                    name="proposedDay"
-                    defaultValue={String(defaultDay)}
-                    className={styles.fieldSelect}
-                  >
-                    {EDT_DAYS.map((day) => (
-                      <option key={day.day} value={day.day}>
-                        {day.long}
-                      </option>
-                    ))}
-                  </select>
-                  <svg
-                    className={styles.fieldChevron}
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </div>
+                <UiSelect
+                  id="signalement-jour"
+                  name="proposedDay"
+                  defaultValue={String(defaultDay)}
+                  ariaLabel="Nouveau jour"
+                  options={EDT_DAYS.map((day) => ({ value: String(day.day), label: day.long }))}
+                />
               </>
             ) : null}
 

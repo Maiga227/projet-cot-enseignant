@@ -34,6 +34,7 @@ import type {
   StatutAbsenceLmd,
 } from "@/lib/absences-rules";
 import { TableScroller } from "@/components/table-scroller";
+import { UiSelect } from "@/components/ui-select";
 import { JustificatifsField, type Justificatif } from "./justificatifs";
 import { deposerJustificatifLmdAction } from "@/app/actions-lmd";
 
@@ -798,17 +799,14 @@ export function AbsencesLmdView({
                     <label htmlFor="motif-lmd" className="mb-1 block text-[13px] font-semibold text-[#26313d]">
                       Motif
                     </label>
-                    <select
+                    <UiSelect
                       id="motif-lmd"
                       value={justMotif}
                       disabled={justSending}
-                      onChange={(e) => setJustMotif(e.target.value as (typeof MOTIFS_LMD)[number]["code"])}
-                      className="ui-select w-full"
-                    >
-                      {MOTIFS_LMD.map((m) => (
-                        <option key={m.code} value={m.code}>{m.label}</option>
-                      ))}
-                    </select>
+                      onChange={(v) => setJustMotif(v as (typeof MOTIFS_LMD)[number]["code"])}
+                      ariaLabel="Motif de l'absence"
+                      options={MOTIFS_LMD.map((m) => ({ value: m.code, label: m.label }))}
+                    />
                   </div>
 
                   <div>

@@ -59,7 +59,17 @@ export default async function NotesPage({
   }
 
   const allGrades = await adapter.getGrades(student.id, year);
-  const semesters = [...new Set(allGrades.map((g) => g.semester))].sort();
+  // Le sélecteur montre toujours la paire de semestres (S3 et S4, etc.) :
+  // un semestre sans note reste consultable et affiche « Aucune note publiée ».
+  const semestresAvecNotes = [...new Set(allGrades.map((g) => g.semester))].sort();
+  const base = semestresAvecNotes.length > 0 ? semestresAvecNotes : ["S3"];
+  const paires = base.flatMap((s) => {
+    const m = /^S(\d+)$/.exec(s);
+    if (!m) return [];
+    const n = Number(m[1]);
+    return [`S${n % 2 === 1 ? n + 1 : n - 1}`];
+  });
+  const semesters = [...new Set([...base, ...paires])].sort();
   const requested = params.s;
   const semester =
     requested && semesters.includes(requested)
@@ -107,7 +117,7 @@ export default async function NotesPage({
         <NotesView grades={grades} year={year} semester={semester} />
       )}
 
-      {!isLMD ? (
+      {!isLMD && grades.length > 0 ? (
         <footer className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6" style={{ marginTop: "auto" }}>
           <p className="text-[0.75rem] text-[#26313d]">
             Moyenne du semestre :{" "}

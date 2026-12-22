@@ -103,7 +103,10 @@ export function MailThreadScreen({
 
   useEffect(() => {
     setThread(initialThread);
-    setExpanded(new Set());
+    // Le dernier message de la conversation est ouvert par défaut :
+    // l'écran montre le contenu tout de suite, les plus anciens restent repliés.
+    const dernier = initialThread.messages[initialThread.messages.length - 1];
+    setExpanded(new Set(dernier ? [dernier.id] : []));
     setDetails(new Set());
   }, [initialThread]);
 
@@ -403,7 +406,7 @@ export function MailThreadScreen({
         <main className="mailContent mailThreadContent" aria-label={`Message : ${thread.objet}`}>
           <div className="mailMobileBar brand-head mailMobileOnly">
             <button type="button" className="mailBarBtn" aria-label="Retour" onClick={() => router.push(retourCorrespondant)}>
-              <IconBack size={22} />
+              <IconBack size={20} />
             </button>
             <span className="mailBarSpacer" />
             <button type="button" className="mailBarBtn" aria-label="Archiver" onClick={() => void archiver()}>

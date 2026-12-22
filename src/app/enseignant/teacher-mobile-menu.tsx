@@ -121,7 +121,7 @@ export function TeacherMobileMenu({ affiliationLabel = null, msgUnread = 0, aSur
     };
   }, [open, fermer]);
 
-  const itemStyle = { height: "clamp(38px, calc((100dvh - 212px) / var(--n)), 50px)" };
+  const itemStyle = { height: "clamp(36px, calc((100dvh - 212px) / var(--n)), 50px)" };
 
   return (
     <>
@@ -205,10 +205,9 @@ export function TeacherMobileMenu({ affiliationLabel = null, msgUnread = 0, aSur
                 </div>
               </div>
 
-              <p className="relative z-10 shrink-0 px-3 pt-[14px] text-center text-[13px] text-white/85">Espace enseignant</p>
-              {affiliationLabel && (
-                <p className="relative z-10 shrink-0 px-2 pt-1 text-center text-[13px] text-white/85">{affiliationLabel}</p>
-              )}
+              <p className="nav-list-program relative z-10 shrink-0 truncate px-2 pt-[14px] text-center text-[13px] text-white/85">
+                {affiliationLabel ? `Espace enseignant · ${affiliationLabel}` : "Espace enseignant"}
+              </p>
               <div className="relative z-10 mx-5 mt-4 h-px shrink-0 bg-white/20" />
 
               <nav

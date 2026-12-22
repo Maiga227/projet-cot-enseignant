@@ -101,7 +101,7 @@ export function DoctorantMobileLinks({ entrees, msgUnread = 0 }: { entrees: Entr
               className={`flex min-h-11 items-center gap-3.5 rounded-[10px] px-3 text-[15px] text-white ${
                 actif ? "bg-[rgba(255,255,255,0.14)] font-semibold" : "font-medium"
               }`}
-              style={{ height: "clamp(38px, calc((100dvh - 212px) / var(--n)), 50px)" }}
+              style={{ height: "clamp(36px, calc((100dvh - 212px) / var(--n)), 50px)" }}
             >
               <span className="nav-icone inline-flex shrink-0" aria-hidden="true">
                 <Icone size={22} />

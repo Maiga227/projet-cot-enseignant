@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TableScroller } from "@/components/table-scroller";
+import { UiSelect } from "@/components/ui-select";
 import styles from "@/app/enseignant/encadrement/encadrement.module.css";
 import { api } from "../api/client";
 import { formatReunionCourte } from "../domain/format";
@@ -190,20 +191,16 @@ export function EncadresView({
                 />
               </div>
               <div className={styles.selectWrap}>
-                <select
-                  className="ui-select"
+                <UiSelect
+                  variant="pill"
                   value={niveau}
-                  onChange={(event) => setNiveau(normaliserFiltre(event.target.value))}
-                  aria-label="Filtrer par niveau"
-                >
-                  <option value="tous">Tous les niveaux</option>
-                  {NIVEAUX.map((n) => (
-                    <option key={n.id} value={n.id}>
-                      {n.libelle}
-                    </option>
-                  ))}
-                </select>
-
+                  onChange={(v) => setNiveau(normaliserFiltre(v))}
+                  ariaLabel="Filtrer par niveau"
+                  options={[
+                    { value: "tous", label: "Tous les niveaux" },
+                    ...NIVEAUX.map((n) => ({ value: n.id, label: n.libelle })),
+                  ]}
+                />
               </div>
               <button
                 type="button"

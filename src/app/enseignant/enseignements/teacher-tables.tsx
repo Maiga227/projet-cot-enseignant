@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { TableScroller } from "@/components/table-scroller";
+import { UiSelect } from "@/components/ui-select";
 import styles from "./teacher-tables.module.css";
 
 type Assignment = {
@@ -33,20 +34,20 @@ export function TeacherAssignmentsTable({ assignments }: { assignments: Assignme
             <h1 className="page-title text-[1.125rem] font-bold leading-tight sm:text-[1.25rem]">Mes enseignements</h1>
             <p className="muted text-[12px] leading-snug sm:text-[13px]">Vos enseignements actifs.</p>
           </div>
-          <label className="ml-auto flex items-center gap-2 text-sm font-medium text-[#26313d]">
-            <span className="sr-only">Filtrer par modalité</span>
-            <select
+          <div className="ml-auto flex items-center">
+            <UiSelect
+              variant="pill"
               value={modality}
-              onChange={(event) => setModality(event.target.value as (typeof MODALITIES)[number])}
-              aria-label="Filtrer par modalité"
-              className="ui-select"
-            >
-              <option value="ALL">Toutes les modalités</option>
-              <option value="CM">Cours magistral</option>
-              <option value="TD">Travaux dirigés</option>
-              <option value="TP">Travaux pratiques</option>
-            </select>
-          </label>
+              onChange={(v) => setModality(v as (typeof MODALITIES)[number])}
+              ariaLabel="Filtrer par modalité"
+              options={[
+                { value: "ALL", label: "Toutes les modalités" },
+                { value: "CM", label: "Cours magistral" },
+                { value: "TD", label: "Travaux dirigés" },
+                { value: "TP", label: "Travaux pratiques" },
+              ]}
+            />
+          </div>
         </div>
       </header>
       <TableScroller

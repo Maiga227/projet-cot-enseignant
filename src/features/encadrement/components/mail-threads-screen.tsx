@@ -136,7 +136,7 @@ export function MailThreadsScreen({
         />
 
         <main className="mailContent">
-          <header className="mailContentHead">
+          <header className={`mailContentHead ${mobileSearchOpen ? "is-searching" : ""}`}>
             <div className="mailHeaderTop">
               <div className="mailHeaderTitleWrap">
                 <Link href={retourDossier} className="mailBackLink mailMobileOnly">

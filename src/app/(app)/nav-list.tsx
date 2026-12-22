@@ -43,7 +43,7 @@ export function NavList({
 
   const itemStyle =
     variant === "drawer"
-      ? { height: "clamp(38px, calc((100dvh - 212px) / var(--n)), 50px)" }
+      ? { height: "clamp(36px, calc((100dvh - 212px) / var(--n)), 50px)" }
       : undefined;
 
   return (

@@ -104,7 +104,7 @@ export function MailCorrespondentsScreen({
         />
 
         <main className="mailContent">
-          <header className="mailContentHead">
+          <header className={`mailContentHead ${mobileSearchOpen ? "is-searching" : ""}`}>
             <div className="mailHeaderTop">
               <div className="mailHeaderTitleWrap">
                 <Link href={libelle ? `${basePath}/reception?libelle=${libelle}` : basePath} className="mailBackLink mailMobileOnly">

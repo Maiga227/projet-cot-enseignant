@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { UiSelect } from "@/components/ui-select";
 import type { SurveillanceView } from "@/features/doctorant/domain/capacites";
 
 export function dateFr(iso: string): string {
@@ -151,14 +152,15 @@ export function SurveillanceDetailView({
                       </span>
                       <label className="flex min-h-11 items-center gap-2 text-sm text-[#374151]">
                         <span className="sr-only">Présence de {e.nom}</span>
-                        <select
+                        <UiSelect
                           name={`presence_${e.id}`}
                           defaultValue={valeur}
-                          className="ui-select"
-                        >
-                          <option value="PRESENT">Présent</option>
-                          <option value="ABSENT">Absent</option>
-                        </select>
+                          ariaLabel={`Présence de ${e.nom}`}
+                          options={[
+                            { value: "PRESENT", label: "Présent" },
+                            { value: "ABSENT", label: "Absent" },
+                          ]}
+                        />
                       </label>
                     </div>
                   );

@@ -4115,7 +4115,7 @@ th.entete-v {
 }
 .mailMobileBar {
   flex: none;
-  height: 64px;
+  height: 56px;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -4123,8 +4123,8 @@ th.entete-v {
   color: var(--blanc);
 }
 .mailBarBtn {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border: 0;
   border-radius: 50%;
   background: transparent;
@@ -5503,6 +5503,22 @@ th.entete-v {
   }
 }
 
+/* Déclencheur du composant UiSelect : même cadre que .ui-select, mais la
+   flèche est dessinée dans le bouton (plus d'image de fond). */
+.ui-select-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background-image: none;
+  padding: 0 11px 0 12px;
+  text-align: left;
+}
+.ui-select-btn > span {
+  color: inherit;
+  font: inherit;
+}
+
 /* Tableaux : aucun texte ne déborde d'une cellule. */
 .notes-table td,
 .notes-table th,
@@ -5585,8 +5601,23 @@ th.entete-v {
     display: flex;
   }
   .mailContentHead {
+    position: relative;
     padding: 10px 16px 8px;
     border-bottom: 1px solid var(--border);
+  }
+  /* La recherche mobile se pose sur la ligne de titre sans changer la
+     hauteur de l'en-tête : rien ne bouge autour. */
+  .mailContentHead.is-searching .mailHeaderTop {
+    visibility: hidden;
+  }
+  .mailSearchMobileRow {
+    position: absolute;
+    top: 10px;
+    left: 16px;
+    right: 16px;
+    z-index: 3;
+    margin: 0;
+    height: 44px;
   }
   .mailPageTitle {
     font-size: 1.25rem;

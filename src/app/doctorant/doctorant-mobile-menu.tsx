@@ -21,6 +21,7 @@ export function DoctorantMobileMenu({ entrees, affiliationLabel = null, msgUnrea
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const debutGlissement = useRef<number | null>(null);
+  const itemStyle = { height: "clamp(36px, calc((100dvh - 212px) / var(--n)), 50px)" };
 
   const fermer = useCallback(() => {
     const phone = document.querySelector<HTMLElement>(".phone");
@@ -135,10 +136,9 @@ export function DoctorantMobileMenu({ entrees, affiliationLabel = null, msgUnrea
                 </div>
               </div>
 
-              <p className="relative z-10 shrink-0 px-3 pt-[14px] text-center text-[13px] text-white/85">Espace doctorant</p>
-              {affiliationLabel && (
-                <p className="relative z-10 shrink-0 px-2 pt-1 text-center text-[13px] text-white/85">{affiliationLabel}</p>
-              )}
+              <p className="nav-list-program relative z-10 shrink-0 truncate px-2 pt-[14px] text-center text-[13px] text-white/85">
+                {affiliationLabel ? `Espace doctorant · ${affiliationLabel}` : "Espace doctorant"}
+              </p>
               <div className="relative z-10 mx-5 mt-4 h-px shrink-0 bg-white/20" />
 
               <nav
@@ -160,7 +160,8 @@ export function DoctorantMobileMenu({ entrees, affiliationLabel = null, msgUnrea
               >
                 <button
                   type="submit"
-                  className="flex min-h-11 w-full items-center justify-center gap-3.5 rounded-[10px] px-3 text-[15px] font-medium text-white"
+                  className="flex w-full items-center justify-center gap-3.5 rounded-[10px] px-3 text-[15px] font-medium text-white"
+                  style={itemStyle}
                 >
                   <IconeDeconnexion size={22} />
                   <span>Déconnexion</span>
