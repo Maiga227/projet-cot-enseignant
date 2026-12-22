@@ -59,8 +59,9 @@ export default async function NotesPage({
   }
 
   const allGrades = await adapter.getGrades(student.id, year);
-  // Le sélecteur montre toujours la paire de semestres (S3 et S4, etc.) :
-  // un semestre sans note reste consultable et affiche « Aucune note publiée ».
+  // Le sélecteur montre toujours la paire de semestres (S3 et S4, etc.).
+  // Un semestre sans note garde le même tableau que son semestre frère
+  // (mêmes codes et matières), avec un tiret dans chaque cellule de note.
   const semestresAvecNotes = [...new Set(allGrades.map((g) => g.semester))].sort();
   const base = semestresAvecNotes.length > 0 ? semestresAvecNotes : ["S3"];
   const paires = base.flatMap((s) => {
@@ -75,8 +76,38 @@ export default async function NotesPage({
     requested && semesters.includes(requested)
       ? requested
       : (semesters[0] ?? "S3");
-  const grades = allGrades.filter((g) => g.semester === semester);
-  const stats = average(grades);
+  const gradesReels = allGrades.filter((g) => g.semester === semester);
+  const estSimule = gradesReels.length === 0;
+  const frere = (() => {
+    const m = /^S(\d+)$/.exec(semester);
+    if (!m) return null;
+    const n = Number(m[1]);
+    return `S${n % 2 === 1 ? n + 1 : n - 1}`;
+  })();
+  const modele =
+    allGrades.filter((g) => g.semester === frere).length > 0
+      ? allGrades.filter((g) => g.semester === frere)
+      : allGrades.filter((g) => g.semester !== semester);
+  const grades = estSimule
+    ? modele.map((g) => ({
+        ...g,
+        id: `${g.id}::${semester}`,
+        semester,
+        cc: null,
+        tp: null,
+        value: null,
+        retake: null,
+        jury: null,
+        final: null,
+        status: "ATTENTE" as const,
+        validationCode: null,
+        published: true,
+        statutDefaillance: "NORMAL" as const,
+        motifDefaillance: null,
+        sourceDefaillance: null,
+      }))
+    : gradesReels;
+  const stats = average(gradesReels);
 
   const isPastYear = year !== (years[0] ?? year);
   const backHref = isPastYear ? `/historique?y=${encodeURIComponent(year)}` : "/historique";
@@ -112,7 +143,7 @@ export default async function NotesPage({
           Aucune note publiée pour ce semestre.
         </p>
       ) : isLMD ? (
-        <NotesModulesView grades={grades} year={year} semester={semester} regles={regles} />
+        <NotesModulesView grades={grades} year={year} semester={semester} regles={regles} simule={estSimule} />
       ) : (
         <NotesView grades={grades} year={year} semester={semester} />
       )}
@@ -126,9 +157,11 @@ export default async function NotesPage({
             </strong>{" "}
             / 20
           </p>
-          <p className="mt-0.5 text-[0.75rem] text-[#5f6b7a]">
-            {stats.validated} / {grades.length} matières validées
-          </p>
+          {!estSimule ? (
+            <p className="mt-0.5 text-[0.75rem] text-[#5f6b7a]">
+              {stats.validated} / {grades.length} matières validées
+            </p>
+          ) : null}
           <p className="mt-1 text-[0.6875rem] leading-snug text-[#6b7b8c]" aria-label="Légende des statuts">
             <span style={{ color: "#166534", fontWeight: 700 }}>VO</span> = validé en session ordinaire ·{" "}
             <span style={{ color: "#0E7490", fontWeight: 700 }}>VRAT</span> = validé au rattrapage ·{" "}

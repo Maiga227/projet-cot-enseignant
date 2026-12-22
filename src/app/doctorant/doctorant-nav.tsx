@@ -37,7 +37,11 @@ function estActif(pathname: string, href: string): boolean {
 export function DoctorantSidebarNav({ entrees, msgUnread = 0 }: { entrees: EntreeMenu[]; msgUnread?: number }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Navigation doctorant" className="nav-list-nav relative z-10 flex min-h-0 flex-1 flex-col px-3 py-4">
+    <nav
+      aria-label="Navigation doctorant"
+      className="nav-list-nav zone-defile relative z-10 flex min-h-0 flex-1 flex-col px-3 py-4"
+      style={{ overflowY: "auto", overscrollBehavior: "contain" }}
+    >
       <ul className="flex w-full flex-col gap-1">
         {entrees.map((lien) => {
           const actif = estActif(pathname, lien.href);
@@ -83,7 +87,7 @@ export function DoctorantSidebarNav({ entrees, msgUnread = 0 }: { entrees: Entre
 export function DoctorantMobileLinks({ entrees, msgUnread = 0 }: { entrees: EntreeMenu[]; msgUnread?: number }) {
   const pathname = usePathname();
   return (
-    <ul>
+    <ul className="flex w-full flex-col justify-evenly" style={{ flex: "1 0 auto" }}>
       {entrees.map((lien) => {
         const actif = estActif(pathname, lien.href);
         const Icone = ICONES[lien.icone];

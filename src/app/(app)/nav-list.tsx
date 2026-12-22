@@ -88,10 +88,10 @@ export function NavList({
 
       <nav
         aria-label="Menu principal"
-        className="nav-list-nav zone-defile relative z-10 flex min-h-0 flex-1 flex-col justify-evenly px-3 py-2"
+        className="nav-list-nav zone-defile relative z-10 flex min-h-0 flex-1 flex-col px-3 py-2"
         style={{ overflowY: "auto", overscrollBehavior: "none" }}
       >
-        <ul>
+        <ul className="flex w-full flex-col justify-evenly" style={{ flex: "1 0 auto" }}>
           {ENTREES_MENU.filter((e) => e.id !== "choix-filiere" || vocNav.orientationEntree !== null).map((entree) => {
             const active = pathname === entree.route || pathname.startsWith(`${entree.route}/`);
             const inactive = entreeInactive(entree, choixFiliereActif);

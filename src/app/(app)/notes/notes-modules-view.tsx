@@ -40,17 +40,18 @@ function titreCoupe(t: string): string {
 type Anchor = { code: string; metric: StatsMetric };
 
 /** Sigle, couleur et libellé d'une décision de module (DEF en rouge sombre). */
-function decisionAffiche(d: DecisionModule): { sigle: string; color: string; aria: string } {
+function decisionAffiche(d: DecisionModule, simule?: boolean): { sigle: string; color: string; aria: string } {
   if (d === "VO") return { sigle: "VO", color: "#166534", aria: "Validé en session ordinaire" };
   if (d === "VRAT") return { sigle: "VRAT", color: "#0E7490", aria: "Validé en session de rattrapage" };
   if (d === "VC") return { sigle: "VC", color: "#166534", aria: "Validé par compensation" };
   if (d === "NV") return { sigle: "NV", color: "#B91C1C", aria: "Non validé" };
   if (d === "DEF") return { sigle: "Absent", color: "#7F1D1D", aria: "Absent — rattrapage obligatoire" };
+  if (simule) return { sigle: "—", color: "#5F7083", aria: "Note non publiée" };
   return { sigle: "…", color: "#5F7083", aria: "En attente" };
 }
 
-function Sigle({ d }: { d: DecisionModule }) {
-  const { sigle, color, aria } = decisionAffiche(d);
+function Sigle({ d, simule }: { d: DecisionModule; simule?: boolean }) {
+  const { sigle, color, aria } = decisionAffiche(d, simule);
   return (
     <span
       role="img"
@@ -69,9 +70,11 @@ type Props = {
   semester: string;
   /** Règles résolues côté serveur (profil + configuration de la marque). */
   regles: ReglesNotation;
+  /** Semestre sans note : mêmes lignes, tirets partout. */
+  simule?: boolean;
 };
 
-export function NotesModulesView({ grades, year, semester, regles }: Props) {
+export function NotesModulesView({ grades, year, semester, regles, simule = false }: Props) {
   const [ouverts, setOuverts] = useState<Record<string, boolean>>({});
   const [open, setOpen] = useState<Anchor | null>(null);
   const [statsByCourse, setStatsByCourse] = useState<Record<string, CourseStats>>({});
@@ -201,7 +204,7 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
         <td className={`col-final font-bold text-[#16202b] ${cls(clickable("final"))}`} onClick={() => clickable("final") && openPopover(codeStat, "final")}>
           {note(finale, 2, published)}
         </td>
-        <td className="num col-credits-mod">{credits === null || credits === undefined ? "—" : String(credits)}</td>
+        <td className="num col-credits-mod">{simule || credits === null || credits === undefined ? "—" : String(credits)}</td>
       </>
     );
   }
@@ -321,7 +324,7 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
                   clickable,
                 })}
                 <td className="col-status">
-                  <Sigle d={n.decision} />
+                  <Sigle d={n.decision} simule={simule} />
                   {defBloc}
                 </td>
               </tr>
@@ -375,7 +378,7 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
                 clickable: clickableModule,
               })}
               <td className="col-status">
-                <Sigle d={n.decision} />
+                <Sigle d={n.decision} simule={simule} />
                 {defBloc}
               </td>
             </tr>,
@@ -410,7 +413,7 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
                         clickable: clickableE,
                       })}
                       <td className="col-status">
-                        <Sigle d={det?.decision ?? "..."} />
+                        <Sigle d={det?.decision ?? "..."} simule={simule} />
                         {l.statutDefaillance === "DEFAILLANT" ? (
                           <span className="mod-def-bloc block text-[0.625rem] leading-tight">
                             <span className="mod-def-consigne block">Rattrapage obligatoire</span>
@@ -434,10 +437,12 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
           / 20
           {resume.aDefaillant ? " (provisoire)" : ""}
         </p>
-        <p className="mt-0.5 text-[0.75rem] text-[#5f6b7a]">
-          {resume.valides} / {resume.total} modules validés
-          {resume.creditsTotal > 0 ? ` · Crédits validés : ${resume.creditsValides} / ${resume.creditsTotal}` : ""}
-        </p>
+        {!simule ? (
+          <p className="mt-0.5 text-[0.75rem] text-[#5f6b7a]">
+            {resume.valides} / {resume.total} modules validés
+            {resume.creditsTotal > 0 ? ` · Crédits validés : ${resume.creditsValides} / ${resume.creditsTotal}` : ""}
+          </p>
+        ) : null}
         <p className="mt-1 text-[0.6875rem] leading-snug text-[#6b7b8c]" aria-label="Légende des statuts">
           {decisionsActivees.map((d, i) => (
             <span key={d.sigle}>

@@ -212,10 +212,10 @@ export function TeacherMobileMenu({ affiliationLabel = null, msgUnread = 0, aSur
 
               <nav
                 aria-label="Navigation enseignant"
-                className="nav-list-nav zone-defile relative z-10 flex min-h-0 flex-1 flex-col justify-evenly px-3 py-2"
+                className="nav-list-nav zone-defile relative z-10 flex min-h-0 flex-1 flex-col px-3 py-2"
                 style={{ overflowY: "auto", overscrollBehavior: "none", touchAction: "pan-y" }}
               >
-                <ul>
+                <ul className="flex w-full flex-col justify-evenly" style={{ flex: "1 0 auto" }}>
                   {liensAffiches.map((lien) => {
                     const actif = lien.href === "/enseignant" ? pathname === "/enseignant" : pathname === lien.href || pathname.startsWith(`${lien.href}/`);
                     const estMessagerie = lien.href === "/enseignant/messages";

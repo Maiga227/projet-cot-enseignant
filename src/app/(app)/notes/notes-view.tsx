@@ -200,7 +200,18 @@ export function NotesView({
                   let sigle = "…";
                   let color = "#5F7083";
                   let ariaLabel = "En attente";
-                  if (g.status === "VALIDE") {
+                  const celluleVide =
+                    g.cc === null &&
+                    g.tp === null &&
+                    g.value === null &&
+                    g.retake === null &&
+                    g.jury === null &&
+                    g.final === null;
+                  if (g.status === "ATTENTE" && celluleVide) {
+                    sigle = "—";
+                    color = "#5F7083";
+                    ariaLabel = "Note non publiée";
+                  } else if (g.status === "VALIDE") {
                     if (g.validationCode === "VC") {
                       sigle = "VC";
                       color = "#166534";
