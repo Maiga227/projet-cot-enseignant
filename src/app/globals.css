@@ -4022,6 +4022,8 @@ th.entete-v {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  /* Alignée sur la marge gauche des cases des lignes (.mailRowCheck). */
+  margin-left: -8px;
   font-size: 13px;
   cursor: pointer;
 }
