@@ -6571,7 +6571,7 @@ th.entete-v {
   .mailDraftMore {
     margin-right: 6px;
   }
-=======
+}
 /* Lot 2 — iOS : un champ de moins de 16 px déclenche un zoom au focus.
    Règle mobile uniquement ; les :not() donnent assez de spécificité pour
    passer devant les classes utilitaires et les CSS modules sans !important. */

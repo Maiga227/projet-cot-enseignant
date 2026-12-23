@@ -19,6 +19,7 @@ export default async function DoctorantSchedulePage() {
         apiBase="/api/v1/doctorant/emploi-du-temps"
         baseHref="/doctorant/emploi-du-temps"
         footerText="U-Connect · Espace doctorant"
+        loginHref="/connexion"
       />
     </DoctorantAppShell>
   );
