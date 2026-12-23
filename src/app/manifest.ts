@@ -9,7 +9,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
   return {
     name: `${brand.appName} — ${brand.schoolName}`,
     short_name: brand.appName,
-    start_url: "/tableau-de-bord",
+    start_url: "/",
     display: "standalone",
     background_color: "#ffffff",
     theme_color: UCONNECT_THEME_COLOR,

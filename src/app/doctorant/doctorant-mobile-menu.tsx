@@ -166,6 +166,7 @@ export function DoctorantMobileMenu({ entrees, affiliationLabel = null, msgUnrea
               <div className="relative z-10 mx-5 h-px shrink-0 bg-white/20" />
               <form
                 action={logoutAction}
+                suppressHydrationWarning
                 className="nav-list-logout relative z-10 shrink-0 px-3 py-[10px]"
                 style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}
               >

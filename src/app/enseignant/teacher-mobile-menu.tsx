@@ -38,11 +38,21 @@ type Props = {
   affiliationLabel?: string | null;
   msgUnread?: number;
   aSurveillances?: boolean;
+  aEmploiDuTemps?: boolean;
 };
 
-export function TeacherMobileMenu({ affiliationLabel = null, msgUnread = 0, aSurveillances = false }: Props) {
+export function TeacherMobileMenu({
+  affiliationLabel = null,
+  msgUnread = 0,
+  aSurveillances = false,
+  aEmploiDuTemps = true,
+}: Props) {
   const nonLus = useTeacherMsgUnread(msgUnread);
-  const liensAffiches = liens.filter((l) => l.href !== "/enseignant/surveillances" || aSurveillances);
+  const liensAffiches = liens.filter(
+    (l) =>
+      (l.href !== "/enseignant/emploi-du-temps" || aEmploiDuTemps) &&
+      (l.href !== "/enseignant/surveillances" || aSurveillances),
+  );
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const brand = useBrand();
@@ -256,7 +266,7 @@ export function TeacherMobileMenu({ affiliationLabel = null, msgUnread = 0, aSur
               </nav>
 
               <div className="relative z-10 mx-5 h-px shrink-0 bg-white/20" />
-              <form action={logoutTeacherAction} className="nav-list-logout relative z-10 shrink-0 px-3 py-[10px]" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}>
+              <form action={logoutTeacherAction} suppressHydrationWarning className="nav-list-logout relative z-10 shrink-0 px-3 py-[10px]" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}>
                 <button
                   type="submit"
                   className="flex w-full items-center justify-center gap-3.5 rounded-[10px] px-3 text-[15px] font-medium text-white"

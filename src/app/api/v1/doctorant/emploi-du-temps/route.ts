@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentStudent } from "@/lib/session";
 import { getMoi, getSeancesMoi, getMaThese } from "@/features/doctorant/server/moi";
+import { peut } from "@/features/doctorant/domain/capacites";
 import { addDays, isoWeekKey, mondayOfIsoWeek, toIsoDate, type SemaineResponse, type SeanceResponse } from "@/lib/horaires-grid";
 import { getGrilleForWeek } from "@/lib/horaires-grille-server";
 import { studentScope } from "@/lib/horaires-scope";
@@ -41,6 +42,10 @@ export async function GET(request: Request) {
   const au = toIsoDate(addDays(monday, 6));
 
   const moi = await getMoi(student);
+  // Pas d'affectation active : pas d'emploi du temps.
+  if (!peut(moi.capacites, "seances.voir")) {
+    return NextResponse.json({ error: "Aucune affectation active." }, { status: 403 });
+  }
   const seances = await getSeancesMoi(student);
   const these = await getMaThese(student);
   const reunions = (these?.reunions ?? []).filter((r) => r.statut === "confirmee");

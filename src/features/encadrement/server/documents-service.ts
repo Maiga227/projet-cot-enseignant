@@ -406,6 +406,7 @@ export async function deposerDocument(
     type: "DOCUMENT",
     title: `Document déposé — ${vue.nom}`,
     body: `${nomEnseignant} a déposé la version v${numero} de « ${vue.nom} »${noteVersion ? ` : ${noteVersion}` : "."}`,
+    link: await lienDocumentsEtudiant(enc.studentId),
     dedupeKey: `doc-version:${vue.id}:v${numero}`,
   });
 
@@ -445,6 +446,7 @@ export async function modifierStatutDocument(
     type: "DOCUMENT",
     title: `Document ${statutDocumentLabel(statut).toLowerCase()} — ${vue.nom}`,
     body: `Le document « ${vue.nom} » (v${vue.version_courante}) est maintenant : ${statutDocumentLabel(statut)}.`,
+    link: await lienDocumentsEtudiant(doc.dossier.encadrement.studentId),
   });
   return vue;
 }
@@ -485,6 +487,7 @@ export async function ajouterCommentaire(
     type: "DOCUMENT",
     title: `Document commenté — ${vue.nom}`,
     body: `Un commentaire de relecture a été ajouté sur « ${vue.nom} » (v${vue.version_courante}) : ${texte.slice(0, 120)}`,
+    link: await lienDocumentsEtudiant(doc.dossier.encadrement.studentId),
   });
   return vue;
 }
@@ -585,6 +588,12 @@ async function lireFichierValide(file: File): Promise<{ content: Buffer; type: s
 
 function nomEtudiant(s: { firstName: string; lastName: string }): string {
   return `${s.firstName} ${s.lastName}`.trim();
+}
+
+/** Lien vers les documents de la thèse pour un doctorant, sinon Documents. */
+async function lienDocumentsEtudiant(studentId: string): Promise<string> {
+  const etu = await db.student.findUnique({ where: { id: studentId }, select: { level: true } });
+  return etu && /^doctorat/i.test(etu.level.trim()) ? "/ma-these/documents" : "/documents";
 }
 
 export async function deposerVersionEtudiant(

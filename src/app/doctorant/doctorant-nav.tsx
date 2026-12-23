@@ -185,7 +185,7 @@ export function DoctorantAvatarMenu({
           >
             Mon profil
           </Link>
-          <form action={logoutAction}>
+          <form action={logoutAction} suppressHydrationWarning>
             <button
               type="submit"
               role="menuitem"

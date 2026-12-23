@@ -72,7 +72,7 @@ export function LoginForm() {
         : state.error;
 
   return (
-    <form action={formAction} className="mt-4" noValidate>
+    <form action={formAction} className="mt-4" noValidate suppressHydrationWarning>
       <div>
         <label htmlFor="identifiant" className="lg-label">
           Identifiant, e-mail ou matricule

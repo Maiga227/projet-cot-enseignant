@@ -126,6 +126,7 @@ export function NavList({
 
       <form
         action={logoutAction}
+        suppressHydrationWarning
         className="nav-list-logout relative z-10 shrink-0 px-3 py-[10px]"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}
       >

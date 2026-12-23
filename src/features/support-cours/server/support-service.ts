@@ -156,6 +156,44 @@ export async function getTeacherSupportCourses(teacherId: string): Promise<Suppo
     .sort((a, b) => collator.compare(a.displayCode, b.displayCode) || collator.compare(a.title, b.title));
 }
 
+function dernierFichierSousDossier(
+  folderId: string,
+  rows: {
+    id: string;
+    parentId: string | null;
+    kind: string;
+    name: string;
+    mimeType: string | null;
+    createdAt: Date;
+  }[],
+): SupportFolderItem["dernierFichier"] {
+  const parId = new Map(rows.map((row) => [row.id, row] as const));
+  let meilleur: (typeof rows)[number] | null = null;
+  for (const row of rows) {
+    if (row.kind !== "FILE") continue;
+    let courant = row.parentId;
+    const vus = new Set<string>();
+    let dedans = false;
+    while (courant && !vus.has(courant)) {
+      vus.add(courant);
+      if (courant === folderId) {
+        dedans = true;
+        break;
+      }
+      courant = parId.get(courant)?.parentId ?? null;
+    }
+    if (!dedans) continue;
+    if (
+      !meilleur ||
+      row.createdAt.getTime() > meilleur.createdAt.getTime() ||
+      (row.createdAt.getTime() === meilleur.createdAt.getTime() && row.id > meilleur.id)
+    ) {
+      meilleur = row;
+    }
+  }
+  return meilleur ? { id: meilleur.id, name: meilleur.name, mimeType: meilleur.mimeType } : null;
+}
+
 async function buildSupportCourseView(
   course: { id: string; code: string; title: string },
   labels: string[],
@@ -231,6 +269,7 @@ async function buildSupportCourseView(
         dateTimeLabel: formatDateHeureNiamey(row.createdAt),
         descendantCount: analyse.count,
         containsForeign: analyse.containsForeign,
+        dernierFichier: dernierFichierSousDossier(row.id, rows),
       };
     });
 

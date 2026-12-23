@@ -1815,10 +1815,22 @@ th.entete-v {
 
 /* =====================================================================
    RESPONSIVE — ÉTAPE 4 : ACCUEIL (TABLEAU DE BORD)
-   Mobile < 768 px : aucun changement. Tablette et ordinateur : bandeau
-   d'accueil plus ample, six tuiles sur trois colonnes, barre « Aujourd'hui »,
-   moyenne et mention légale aux tailles de lecture.
+   Mobile < 768 px : grille fixe de 6 tuiles (2 colonnes × 3 lignes). Les
+   tuiles absentes laissent leur emplacement vide sans étirer les autres.
+   Tablette et ordinateur : bandeau d'accueil plus ample, six tuiles sur trois
+   colonnes, barre « Aujourd'hui », moyenne et mention légale aux tailles de
+   lecture.
    ===================================================================== */
+
+@media (max-width: 767.98px) {
+  /* Hauteur harmonisée sur les trois espaces : plafonnée à la taille idéale
+     et jamais supérieure à la place disponible (écrans courts). */
+  .dash-grid {
+    grid-template-rows: repeat(3, minmax(0, clamp(0px, calc((100vh - 390px) / 3), 160px)));
+    grid-template-rows: repeat(3, minmax(0, clamp(0px, calc((100dvh - 390px) / 3), 160px)));
+    align-content: start;
+  }
+}
 
 @media (min-width: 768px) {
   .dash-hero {

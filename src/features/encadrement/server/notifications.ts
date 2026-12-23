@@ -25,11 +25,23 @@ const ALLOWED_LINKS: RegExp[] = [
   /^\/enseignant\/encadres$/,
   /^\/enseignant\/encadres\/[A-Za-z0-9_-]+$/,
   /^\/enseignant\/encadres\/[A-Za-z0-9_-]+\/documents$/,
+  /^\/enseignant\/encadres\/[A-Za-z0-9_-]+\/jalons$/,
   /^\/enseignant\/encadres\/[A-Za-z0-9_-]+\/reunions\/nouvelle$/,
   /^\/enseignant\/messages$/,
+  /^\/enseignant\/messages\/fil\/[A-Za-z0-9_-]+$/,
   /^\/enseignant\/messages\/[A-Za-z0-9_-]+$/,
   /^\/enseignant\/notifications$/,
 ];
+
+const DOSSIERS_MAIL = new Set([
+  "reception",
+  "suivis",
+  "envoyes",
+  "brouillons",
+  "archives",
+  "corbeille",
+  "nouveau",
+]);
 
 export function validateTeacherHref(raw: string | null | undefined): string | null {
   if (!raw) return null;
@@ -37,6 +49,32 @@ export function validateTeacherHref(raw: string | null | undefined): string | nu
   if (!link.startsWith("/")) return null;
   if (link.includes("//") || link.includes("..")) return null;
   return ALLOWED_LINKS.some((re) => re.test(link)) ? link : null;
+}
+
+/** Ancien lien « /enseignant/messages/<filId> » → « /enseignant/messages/fil/<filId> ». */
+function normaliserLienMessage(raw: string | null | undefined): string | null {
+  const link = validateTeacherHref(raw);
+  if (!link) return null;
+  const m = /^\/enseignant\/messages\/([A-Za-z0-9_-]+)$/.exec(link);
+  if (m && !DOSSIERS_MAIL.has(m[1])) return `/enseignant/messages/fil/${m[1]}`;
+  return link;
+}
+
+/** Lien de destination : lien stocké validé, sinon repli sur la source du type. */
+function lienNotification(type: TeacherNotificationType, raw: string | null): string | null {
+  const link = type === "MESSAGE" ? normaliserLienMessage(raw) : validateTeacherHref(raw);
+  if (link) return link;
+  switch (type) {
+    case "MESSAGE":
+      return "/enseignant/messages";
+    case "REUNION":
+    case "JALON":
+    case "ENCADREMENT":
+    case "DOCUMENT":
+      return "/enseignant/encadres";
+    default:
+      return null;
+  }
 }
 
 function toView(n: {
@@ -49,12 +87,13 @@ function toView(n: {
   readAt: Date | null;
   createdAt: Date;
 }): TeacherNotificationView {
+  const type = asType(n.type);
   return {
     id: n.id,
-    type: asType(n.type),
+    type,
     title: n.title,
     body: n.body,
-    href: validateTeacherHref(n.link),
+    href: lienNotification(type, n.link),
     important: n.important,
     read: n.readAt !== null,
     createdAt: n.createdAt.toISOString(),
@@ -121,6 +160,40 @@ export async function reconcileTeacherUnread(teacherId: string): Promise<number>
   return real;
 }
 
+/**
+ * Anciennes notifications de message sans lien : retrouve le fil via
+ * dedupeKey « message:<idMessage> » pour ouvrir directement la conversation.
+ */
+async function resoudreFilsMessages(
+  teacherId: string,
+  rows: { dedupeKey: string | null }[],
+  views: TeacherNotificationView[],
+): Promise<TeacherNotificationView[]> {
+  const ids = new Set<string>();
+  rows.forEach((r, i) => {
+    const v = views[i];
+    if (v.type !== "MESSAGE" || (v.href && v.href !== "/enseignant/messages")) return;
+    const m = /^message:([A-Za-z0-9_-]+)/.exec(r.dedupeKey ?? "");
+    if (m) ids.add(m[1]);
+  });
+  if (ids.size === 0) return views;
+  const messages = await db.message.findMany({
+    where: { id: { in: [...ids] } },
+    select: { id: true, conversationId: true, conversation: { select: { teacherId: true } } },
+  });
+  const parMessage = new Map(
+    messages
+      .filter((m) => m.conversation.teacherId === teacherId)
+      .map((m) => [m.id, m.conversationId]),
+  );
+  return views.map((v, i) => {
+    if (v.type !== "MESSAGE" || (v.href && v.href !== "/enseignant/messages")) return v;
+    const m = /^message:([A-Za-z0-9_-]+)/.exec(rows[i].dedupeKey ?? "");
+    const convId = m ? parMessage.get(m[1]) : undefined;
+    return convId ? { ...v, href: `/enseignant/messages/fil/${convId}` } : v;
+  });
+}
+
 export async function listTeacherNotifications(
   teacherId: string,
   take = 100,
@@ -130,7 +203,7 @@ export async function listTeacherNotifications(
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take,
   });
-  return rows.map(toView);
+  return resoudreFilsMessages(teacherId, rows, rows.map(toView));
 }
 
 export async function getTeacherNotificationTotals(

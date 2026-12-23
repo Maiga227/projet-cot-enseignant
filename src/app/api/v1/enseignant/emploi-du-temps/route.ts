@@ -5,6 +5,7 @@ import { addDays, isoWeekKey, mondayOfIsoWeek, toIsoDate, type SemaineResponse }
 import { getGrilleForWeek } from "@/lib/horaires-grille-server";
 import { buildSeances } from "@/lib/schedule-seances-server";
 import { getConfirmedReunionsForWeek } from "@/features/encadrement/server/encadrement-service";
+import { getTeacherAssignments } from "@/lib/teacher-assignments";
 import type { SeanceResponse } from "@/lib/horaires-grid";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +14,10 @@ export async function GET(request: Request) {
   const teacher = await getCurrentTeacher();
   if (!teacher) {
     return NextResponse.json({ error: "Non authentifié." }, { status: 401 });
+  }
+  const assignments = await getTeacherAssignments(teacher.id);
+  if (assignments.length === 0) {
+    return NextResponse.json({ error: "Aucune affectation active." }, { status: 403 });
   }
 
   const semaine = new URL(request.url).searchParams.get("semaine");

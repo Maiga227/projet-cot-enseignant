@@ -239,8 +239,8 @@ export function menuDoctorant(capacites: Capacite[]): EntreeMenu[] {
   const aAffectation = peut(capacites, "seances.voir");
   if (aAffectation) {
     menu.push({ href: "/doctorant/affectations", label: "Mes affectations", icone: "enseignements" });
+    menu.push({ href: "/doctorant/emploi-du-temps", label: "Emploi du temps", icone: "emploi-du-temps" });
   }
-  menu.push({ href: "/doctorant/emploi-du-temps", label: "Emploi du temps", icone: "emploi-du-temps" });
   if (peut(capacites, "notes.enregistrer", { type: "TP" })) {
     menu.push({ href: "/doctorant/notes", label: "Notes et évaluations", icone: "notes" });
   }

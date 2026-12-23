@@ -1,7 +1,7 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { redirect } from "next/navigation";
+import { forbidden, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireStudent } from "@/lib/session";
 import { ErreurApi } from "@/features/encadrement/server/http";
@@ -14,14 +14,22 @@ import {
   enregistrerPresencesSurveillance,
   repondreReunion,
   signalerIncident,
+  estDoctorant,
 } from "@/features/doctorant/server/moi";
+
+/** Isolation : ces actions sont réservées aux doctorants. */
+async function requireDoctorant() {
+  const etudiant = await requireStudent();
+  if (!estDoctorant(etudiant)) forbidden();
+  return etudiant;
+}
 
 function messageErreur(e: unknown, defaut: string): string {
   return e instanceof ErreurApi ? e.message : defaut;
 }
 
 export async function enregistrerNotesAction(evaluationId: string, formData: FormData) {
-  const student = await requireStudent();
+  const student = await requireDoctorant();
   const notes: Record<string, number | null> = {};
   for (const [k, v] of formData.entries()) {
     if (!k.startsWith("note_")) continue;
@@ -41,7 +49,7 @@ export async function enregistrerNotesAction(evaluationId: string, formData: For
 }
 
 export async function soumettreNotesAction(evaluationId: string, formData: FormData) {
-  const student = await requireStudent();
+  const student = await requireDoctorant();
   const notes: Record<string, number | null> = {};
   for (const [k, v] of formData.entries()) {
     if (!k.startsWith("note_")) continue;
@@ -61,7 +69,7 @@ export async function soumettreNotesAction(evaluationId: string, formData: FormD
 }
 
 export async function repondreReunionAction(reunionId: string, decision: string, formData: FormData) {
-  const student = await requireStudent();
+  const student = await requireDoctorant();
   const motif = String(formData.get("motif") ?? "");
   let erreur = "";
   try {
@@ -77,7 +85,7 @@ export async function repondreReunionAction(reunionId: string, decision: string,
 }
 
 export async function enregistrerPresenceAction(surveillanceId: string, formData: FormData) {
-  const student = await requireStudent();
+  const student = await requireDoctorant();
   const presences: Record<string, "PRESENT" | "ABSENT"> = {};
   for (const [k, v] of formData.entries()) {
     if (!k.startsWith("presence_")) continue;
@@ -96,7 +104,7 @@ export async function enregistrerPresenceAction(surveillanceId: string, formData
 }
 
 export async function signalerIncidentAction(surveillanceId: string, formData: FormData) {
-  const student = await requireStudent();
+  const student = await requireDoctorant();
   const texte = String(formData.get("texte") ?? "");
   let pieceJointeId: string | null = String(formData.get("piece_jointe_id") ?? "").trim() || null;
   let erreur = "";
@@ -117,7 +125,7 @@ export async function signalerIncidentAction(surveillanceId: string, formData: F
 }
 
 export async function deposerVersionAction(documentId: string, formData: FormData) {
-  const student = await requireStudent();
+  const student = await requireDoctorant();
   const fichier = formData.get("fichier");
   const note = String(formData.get("note") ?? "");
   let erreur = "";
@@ -132,7 +140,7 @@ export async function deposerVersionAction(documentId: string, formData: FormDat
 }
 
 export async function repondreMessageDoctorantAction(filId: string, formData: FormData) {
-  const student = await requireStudent();
+  const student = await requireDoctorant();
   const texte = String(formData.get("message") ?? "").trim();
   let erreur = "";
   if (!texte) {

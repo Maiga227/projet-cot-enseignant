@@ -29,10 +29,22 @@ const LIENS: { href: string; label: string; Icone: ComponentType<{ size?: number
   { href: "/enseignant/profil", label: "Mon profil", Icone: IconeProfil },
 ];
 
-export function TeacherSidebarNav({ msgUnread = 0, aSurveillances = false }: { msgUnread?: number; aSurveillances?: boolean }) {
+export function TeacherSidebarNav({
+  msgUnread = 0,
+  aSurveillances = false,
+  aEmploiDuTemps = true,
+}: {
+  msgUnread?: number;
+  aSurveillances?: boolean;
+  aEmploiDuTemps?: boolean;
+}) {
   const pathname = usePathname();
   const nonLus = useTeacherMsgUnread(msgUnread);
-  const liens = LIENS.filter((l) => l.href !== "/enseignant/surveillances" || aSurveillances);
+  const liens = LIENS.filter(
+    (l) =>
+      (l.href !== "/enseignant/emploi-du-temps" || aEmploiDuTemps) &&
+      (l.href !== "/enseignant/surveillances" || aSurveillances),
+  );
   return (
     <nav
       aria-label="Navigation enseignant"

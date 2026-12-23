@@ -548,6 +548,7 @@ export async function createReunion(
     type: "REUNION",
     title: `Réunion proposée — ${enc.sujet}`,
     body: `${enc.teacher.firstName} ${enc.teacher.lastName} propose une réunion le ${formatDateLongue(v.date)} de ${v.debut} à ${v.fin} · ${v.lieuLibelle}. Confirmez votre présence.`,
+    link: "/ma-these/reunions",
     dedupeKey: `reunion-proposee:${reunion.id}`,
   });
 
@@ -581,6 +582,7 @@ export async function updateReunion(
       type: "REUNION",
       title: `Réunion annulée — ${enc.sujet}`,
       body: `La réunion du ${formatDateLongue(reunion.date)} de ${reunion.debut} à ${reunion.fin} a été annulée${motif ? ` : ${motif}` : "."}`,
+      link: "/ma-these/reunions",
       dedupeKey: `reunion-annulee:${reunion.id}`,
     });
     return reunionVersView(updated);
@@ -618,6 +620,7 @@ export async function updateReunion(
     type: "REUNION",
     title: `Réunion modifiée — ${enc.sujet}`,
     body: `${enc.teacher.firstName} ${enc.teacher.lastName} propose une nouvelle date : le ${formatDateLongue(v.date)} de ${v.debut} à ${v.fin} · ${v.lieuLibelle}.`,
+    link: "/ma-these/reunions",
   });
   return reunionVersView(updated);
 }

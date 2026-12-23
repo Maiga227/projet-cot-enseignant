@@ -1,11 +1,17 @@
+import { redirect } from "next/navigation";
 import { requireStudent } from "@/lib/session";
 import { EmploiDuTempsView } from "@/components/emploi-du-temps/emploi-du-temps-view";
+import { peut } from "@/features/doctorant/domain/capacites";
+import { getMoi } from "@/features/doctorant/server/moi";
 import { DoctorantAppShell } from "../doctorant-shell";
 
 export const dynamic = "force-dynamic";
 
 export default async function DoctorantSchedulePage() {
   const student = await requireStudent();
+  const moi = await getMoi(student);
+  // Pas d'affectation active : pas d'emploi du temps.
+  if (!peut(moi.capacites, "seances.voir")) redirect("/doctorant");
   return (
     <DoctorantAppShell student={student}>
       <EmploiDuTempsView

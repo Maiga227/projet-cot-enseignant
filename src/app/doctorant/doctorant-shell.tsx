@@ -7,6 +7,7 @@ import { ShellScrollGuard } from "@/components/shell-scroll-guard";
 import { SidebarToggle } from "@/components/sidebar-toggle";
 import { getBrand } from "@/lib/brand";
 import { logoutAction } from "@/app/actions";
+import { NotificationBadge } from "@/components/notification-badge";
 
 import { IconeDeconnexion } from "@/features/tiroir/icones";
 import { getUnreadCounter } from "@/features/encadrement/server/messaging-service";
@@ -62,7 +63,7 @@ export async function DoctorantAppShell({
           <div className="relative z-10 mx-5 mt-4 h-px shrink-0 bg-white/20" />
           <DoctorantSidebarNav entrees={entrees} msgUnread={msgUnread} />
           <div className="relative z-10 mx-5 h-px shrink-0 bg-white/20" />
-          <form action={logoutAction} className="nav-list-logout relative z-10 shrink-0 px-3 py-3">
+          <form action={logoutAction} suppressHydrationWarning className="nav-list-logout relative z-10 shrink-0 px-3 py-3">
             <button
               type="submit"
               className="flex min-h-11 w-full items-center justify-center gap-3.5 rounded-lg px-3 text-sm font-medium text-white hover:bg-white/10"
@@ -88,7 +89,9 @@ export async function DoctorantAppShell({
           </div>
           <div className="topbar-actions relative z-10 flex items-center justify-self-end gap-2">
             <Link
-              href="/notifications"
+              href="/doctorant/notifications"
+              data-bell-link=""
+              data-unread={notifUnread}
               aria-label={
                 notifUnread > 0
                   ? `Notifications, ${notifUnread} non lue${notifUnread > 1 ? "s" : ""}`
@@ -100,14 +103,7 @@ export async function DoctorantAppShell({
                 <path d="M6 9a6 6 0 1 1 12 0c0 4 1.5 5.5 2 6H4c.5-.5 2-2 2-6z" />
                 <path d="M10 19a2 2 0 0 0 4 0" />
               </svg>
-              {notifUnread > 0 && (
-                <span
-                  aria-hidden="true"
-                  className="absolute right-1 top-1 inline-flex min-w-[17px] items-center justify-center rounded-full bg-[var(--rouge-absent,#c62828)] px-1 text-[10px] font-bold leading-[15px] text-white"
-                >
-                  {notifUnread > 99 ? "99+" : notifUnread}
-                </span>
-              )}
+              <NotificationBadge initialUnread={notifUnread} />
             </Link>
             <span className="hidden flex-col justify-center text-right text-xs leading-[1.25] text-white sm:flex">
               <span className="whitespace-nowrap font-semibold">{fullName}</span>

@@ -27,13 +27,16 @@ export default async function DoctorantHomePage() {
   const these = await getMaThese(student);
   const msgUnread = await getUnreadCounter({ role: "etudiant", id: student.id });
 
+  const aAffectation = peut(caps, "seances.voir");
   const cartes: Carte[] = [];
-  cartes.push({
-    href: "/doctorant/emploi-du-temps",
-    titre: "Emploi du temps",
-    sousTitre: "Séances, surveillances, réunions",
-    Icone: IconeEmploiDuTemps,
-  });
+  if (aAffectation) {
+    cartes.push({
+      href: "/doctorant/emploi-du-temps",
+      titre: "Emploi du temps",
+      sousTitre: "Séances, surveillances, réunions",
+      Icone: IconeEmploiDuTemps,
+    });
+  }
   if (peut(caps, "notes.enregistrer", { type: "TP" })) {
     cartes.push({
       href: "/doctorant/notes",
@@ -73,8 +76,15 @@ export default async function DoctorantHomePage() {
     pastille: msgUnread > 0 ? msgUnread : undefined,
   });
 
-  const prochaineSeance = seances.find((s) => s.role === "charge_tp" || s.role === "charge_td") ?? null;
+  const prochaineSeance = aAffectation
+    ? seances.find((s) => s.role === "charge_tp" || s.role === "charge_td") ?? null
+    : null;
   const prochaineReunion = these?.prochaine_reunion ?? null;
+  const hrefAujourdhui = aAffectation
+    ? "/doctorant/emploi-du-temps"
+    : prochaineReunion
+      ? "/doctorant/ma-these/reunions"
+      : "/doctorant";
   const aujourdhui = prochaineSeance
     ? `Prochain cours : ${prochaineSeance.debut} — ${prochaineSeance.ue} (${prochaineSeance.salle})`
     : prochaineReunion
@@ -98,7 +108,7 @@ export default async function DoctorantHomePage() {
 
         <div className="dash-body flex min-h-0 flex-1 flex-col px-3 pt-2.5">
           <div className="dash-grid grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2">
-            {cartes.map((c) => (
+            {cartes.slice(0, 6).map((c) => (
               <Link
                 key={c.href}
                 href={c.href}
@@ -126,7 +136,7 @@ export default async function DoctorantHomePage() {
           </div>
 
           <Link
-            href="/doctorant/emploi-du-temps"
+            href={hrefAujourdhui}
             className="dash-today mt-2 flex shrink-0 items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
           >
             <span className="block w-[3px] shrink-0 self-stretch rounded-full bg-[var(--brand)]" />
