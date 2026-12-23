@@ -27,7 +27,31 @@ export function ModalShell({
   maxWidthClass = "md:max-w-[440px]",
 }: ModalShellProps) {
   const cardRef = useRef<HTMLDivElement>(null);
-  const [viewportHeight, setViewportHeight] = useState<number | null>(null);
+  const [zoneClavier, setZoneClavier] = useState<{ top: number; height: number } | null>(null);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    let frame = 0;
+    const maj = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        const hauteur = vv.height;
+        const clavierOuvert = hauteur < window.innerHeight - 80;
+        setZoneClavier(clavierOuvert ? { top: vv.offsetTop, height: hauteur } : null);
+      });
+    };
+    maj();
+    vv.addEventListener("resize", maj);
+    vv.addEventListener("scroll", maj);
+    window.addEventListener("resize", maj);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      vv.removeEventListener("resize", maj);
+      vv.removeEventListener("scroll", maj);
+      window.removeEventListener("resize", maj);
+    };
+  }, []);
 
   useEffect(() => {
     const precedent = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -41,6 +65,33 @@ export function ModalShell({
     }
     return () => {
       precedent?.focus({ preventScroll: true });
+    };
+  }, []);
+
+  // Scroller le champ focalisé en vue dans le modal (complément au
+  // repositionnement du backdrop par zoneClavier).
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card) return;
+    const scrollerChamp = (target: HTMLElement | null) => {
+      if (!target) return;
+      setTimeout(() => {
+        try {
+          target.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        } catch {
+          target.scrollIntoView({ block: "nearest" });
+        }
+      }, 250);
+    };
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")) {
+        scrollerChamp(target);
+      }
+    };
+    card.addEventListener("focusin", onFocusIn);
+    return () => {
+      card.removeEventListener("focusin", onFocusIn);
     };
   }, []);
 
@@ -98,7 +149,11 @@ export function ModalShell({
   return createPortal(
     <div
       className="fixed inset-0 z-[var(--z-popup)] flex items-end justify-center bg-[rgba(15,23,42,0.45)] md:items-center md:px-6"
-      style={viewportHeight && viewportHeight < window.innerHeight * 0.85 ? { paddingBottom: `${Math.max(0, window.innerHeight - viewportHeight)}px` } : undefined}
+      style={
+        zoneClavier
+          ? { top: zoneClavier.top, height: zoneClavier.height, bottom: "auto" }
+          : undefined
+      }
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !busy) onClose();
       }}
@@ -138,8 +193,12 @@ export function ModalShell({
             premier.focus();
           }
         }}
-        className={`w-full overflow-y-auto rounded-t-2xl bg-white px-5 pb-5 pt-5 shadow-xl outline-none md:rounded-2xl md:px-6 md:pb-6 ${maxWidthClass}`}
-        style={viewportHeight ? { maxHeight: `${Math.round(viewportHeight * 0.9)}px` } : { maxHeight: "92dvh" }}
+        style={
+          zoneClavier
+            ? { maxHeight: Math.max(180, Math.floor(zoneClavier.height * 0.92)) }
+            : undefined
+        }
+        className={`max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl bg-white px-5 pb-5 pt-5 shadow-xl outline-none md:rounded-2xl md:px-6 md:pb-6 ${maxWidthClass}`}
       >
         {children}
       </div>
