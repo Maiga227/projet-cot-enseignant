@@ -4,7 +4,6 @@ import { getTeacherSupportCourses } from "@/features/support-cours/server/suppor
 import { TeacherAppShell } from "../teacher-app-shell";
 
 export const dynamic = "force-dynamic";
-
 export default async function TeacherSupportCoursesPage() {
   const teacher = await requireTeacher();
   const courses = await getTeacherSupportCourses(teacher.id);
@@ -34,40 +33,40 @@ export default async function TeacherSupportCoursesPage() {
                 <li key={course.id} className="border-b-2 border-white">
                   <Link
                     href={`/enseignant/support-de-cours/${course.id}`}
-                    className="flex min-h-[52px] items-center justify-between gap-3 bg-[#EEF1F6] px-4 py-2 transition-colors hover:bg-[#e4eaf2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1B4B89] md:px-8"
+                    className="grid min-h-[56px] grid-cols-[5.75rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 bg-[#EEF1F6] px-4 py-2.5 transition-colors hover:bg-[#e4eaf2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1B4B89] md:grid-cols-[8rem_minmax(0,1fr)_12rem_auto] md:gap-x-4 md:px-8"
                   >
-                    <span className="min-w-0 flex-1">
-                      <span className="block break-words text-[15px] font-bold leading-tight text-[#16202b] md:text-[16px]">
-                        <span className="mr-2 text-[12px] font-medium text-[#1B4B89] md:text-[13px]">{course.displayCode}</span>
-                        {course.title}
-                      </span>
+                    <span className="whitespace-nowrap text-[14px] font-semibold leading-snug tabular-nums text-[#1B4B89] md:text-[16px]">
+                      {course.displayCode}
                     </span>
-                    <span className="flex max-w-[48%] shrink-0 items-center gap-2">
-                      <span className="flex min-w-0 flex-col items-end gap-1">
+                    <span className="col-start-2 min-w-0 break-words text-[15px] font-bold leading-snug text-[#16202b] md:text-[17px]">
+                      {course.title}
+                    </span>
+                    {course.labels.length > 0 && (
+                      <span className="col-start-2 row-start-2 flex min-w-0 flex-col items-start gap-0.5 md:col-start-3 md:row-start-1 md:gap-1">
                         {course.labels.map((label) => (
                           <span
                             key={label}
-                            className="inline-flex min-h-[22px] shrink-0 items-center whitespace-nowrap rounded-full bg-[#dce8f7] px-2.5 py-0.5 text-[11px] font-medium leading-none text-[#1B4B89]"
+                            className="whitespace-nowrap text-[13px] font-semibold leading-snug text-[#1B4B89] md:text-[14px]"
                           >
                             {label}
                           </span>
                         ))}
                       </span>
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="#1B4B89"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                        className="shrink-0"
-                      >
-                        <polyline points="9 6 15 12 9 18" />
-                      </svg>
-                    </span>
+                    )}
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#1B4B89"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                      className="col-start-3 row-start-1 mt-0.5 shrink-0 justify-self-end md:col-start-4"
+                    >
+                      <polyline points="9 6 15 12 9 18" />
+                    </svg>
                   </Link>
                 </li>
               ))}
