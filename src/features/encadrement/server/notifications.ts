@@ -28,6 +28,7 @@ const ALLOWED_LINKS: RegExp[] = [
   /^\/enseignant\/encadres\/[A-Za-z0-9_-]+\/reunions\/nouvelle$/,
   /^\/enseignant\/messages$/,
   /^\/enseignant\/messages\/[A-Za-z0-9_-]+$/,
+  /^\/enseignant\/messages\/fil\/[A-Za-z0-9_-]+$/,
   /^\/enseignant\/notifications$/,
 ];
 

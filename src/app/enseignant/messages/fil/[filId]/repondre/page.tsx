@@ -1,4 +1,5 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { ErreurApi } from "@/features/encadrement/server/http";
 import { requireTeacher } from "@/lib/teacher-session";
 import { chargerBrouillon, annuaireMail, getThread, prefillComposition } from "@/features/encadrement/server/mail-service";
 import { normaliserMode, normaliserDossier, normaliserLibelle, normaliserFiltre, construireQsMail } from "@/features/encadrement/domain/mail";
@@ -54,7 +55,10 @@ export default async function TeacherReplyPage({
   let thread;
   try {
     thread = await getThread({ role: "enseignant", id: teacher.id }, filId, opts);
-  } catch {
+  } catch (e) {
+    if (e instanceof ErreurApi && e.status === 404) {
+      redirect("/enseignant/messages");
+    }
     notFound();
   }
 
