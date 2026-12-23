@@ -15,7 +15,7 @@ import {
   IconTrash,
 } from "./icons";
 import type { MailCounters, MailDossierId, MailLibelleId } from "../domain/mail";
-import { urlListeMail } from "../domain/mail";
+import { libelleMailLabel, urlListeMail } from "../domain/mail";
 
 const DOSSIER_LABEL: Record<MailDossierId, string> = {
   reception: "Réception",
@@ -33,11 +33,6 @@ const DOSSIER_ICON: Record<MailDossierId, React.ComponentType<{ size?: number }>
   brouillons: IconDraft,
   archives: IconArchive,
   corbeille: IconTrash,
-};
-
-const LIBELLE_LABEL: Record<MailLibelleId, string> = {
-  encadres: "Encadrés",
-  administration: "Administration",
 };
 
 const LIBELLES: MailLibelleId[] = ["encadres", "administration"];
@@ -188,19 +183,20 @@ export function MailRail({
         <ul className="mailRailList">
           {LIBELLES.map((l) => {
             const actif = libelleActif === l;
+            const label = libelleMailLabel(l, basePath);
             return (
               <li key={l}>
                 <Link
                   href={urlListeMail({ libelle: l }, "", basePath)}
                   className={`mailRailItem ${actif ? "mailRailItemActive" : ""}`}
                   aria-current={actif ? "page" : undefined}
-                  aria-label={LIBELLE_LABEL[l]}
-                  title={LIBELLE_LABEL[l]}
+                  aria-label={label}
+                  title={label}
                 >
                   <span className="mailRailIcon">
                     <IconLabel size={21} />
                   </span>
-                  {expanded ? <span className="mailRailLabel">{LIBELLE_LABEL[l]}</span> : null}
+                  {expanded ? <span className="mailRailLabel">{label}</span> : null}
                 </Link>
               </li>
             );

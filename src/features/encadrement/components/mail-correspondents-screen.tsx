@@ -15,7 +15,7 @@ import type {
   MailLibelleId,
   MailRowView,
 } from "../domain/mail";
-import { urlCorrespondantMail } from "../domain/mail";
+import { libelleMailLabel, urlCorrespondantMail } from "../domain/mail";
 import { api } from "../api/client";
 
 const DOSSIER_LABEL: Record<MailDossierId, string> = {
@@ -25,11 +25,6 @@ const DOSSIER_LABEL: Record<MailDossierId, string> = {
   brouillons: "Brouillons",
   archives: "Archives",
   corbeille: "Corbeille",
-};
-
-const LIBELLE_LABEL: Record<MailLibelleId, string> = {
-  encadres: "Encadrés",
-  administration: "Administration",
 };
 
 type TypeFiltre = "tous" | "administration" | "encadres";
@@ -64,7 +59,7 @@ export function MailCorrespondentsScreen({
   const [viderEnCours, setViderEnCours] = useState(false);
 
   const estBrouillons = dossier === "brouillons" && !libelle;
-  const titre = libelle ? LIBELLE_LABEL[libelle] : DOSSIER_LABEL[dossier];
+  const titre = libelle ? libelleMailLabel(libelle, basePath) : DOSSIER_LABEL[dossier];
 
   const totalNonLus = useMemo(
     () => correspondants.reduce((acc, c) => acc + c.non_lus, 0),
@@ -135,7 +130,7 @@ export function MailCorrespondentsScreen({
               <div className="mailHeaderTitleWrap">
                 <Link href={libelle ? `${basePath}/reception?libelle=${libelle}` : basePath} className="mailBackLink mailMobileOnly">
                   <IconBack size={18} />
-                  <span>{libelle ? LIBELLE_LABEL[libelle] : "Messagerie"}</span>
+                  <span>{libelle ? libelleMailLabel(libelle, basePath) : "Messagerie"}</span>
                 </Link>
                 <nav className="mailBreadcrumb mailDesktopOnly" aria-label="Fil d'Ariane">
                   <Link href={`${basePath}/reception`}>Messagerie</Link>
@@ -166,7 +161,7 @@ export function MailCorrespondentsScreen({
                     options={[
                       { value: "tous", label: "Tous" },
                       { value: "administration", label: "Administration" },
-                      { value: "encadres", label: "Encadrés" },
+                      { value: "encadres", label: libelleMailLabel("encadres", basePath) },
                     ]}
                   />
                 ) : null}

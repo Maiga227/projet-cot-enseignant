@@ -27,7 +27,7 @@ import type {
   MailLibelleId,
   MailThreadView,
 } from "../domain/mail";
-import { urlFilMail, urlListeMail } from "../domain/mail";
+import { libelleMailLabel, urlFilMail, urlListeMail } from "../domain/mail";
 import { retirerImagesJointes, sanitizeHtml } from "../domain/sanitize";
 import { formatTaille, type PieceJointeView } from "../domain/types";
 
@@ -403,11 +403,11 @@ export function MailThreadScreen({
                     <p className="mailMenuHint">Attribués automatiquement selon le correspondant.</p>
                     {thread.libelles.map((l) => (
                       <span key={l} className="mailMenuItemStatic">
-                        <IconLabel size={14} /> {FOLDER_LABEL[l]}
+                        <IconLabel size={14} /> {libelleMailLabel(l, basePath)}
                       </span>
                     ))}
                     <Link href={urlListeMail({ libelle: "encadres" }, "", basePath)} className="mailMenuItem" role="menuitem" onClick={() => setMenuLibelles(false)}>
-                      Voir les messages « Encadrés »
+                      Voir les messages « {libelleMailLabel("encadres", basePath)} »
                     </Link>
                     <Link href={urlListeMail({ libelle: "administration" }, "", basePath)} className="mailMenuItem" role="menuitem" onClick={() => setMenuLibelles(false)}>
                       Voir les messages « Administration »

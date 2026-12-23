@@ -24,7 +24,7 @@ import type {
   MailMessageLigneView,
   MailMessagesResponse,
 } from "../domain/mail";
-import { urlFilMail } from "../domain/mail";
+import { libelleMailLabel, urlFilMail } from "../domain/mail";
 
 const DOSSIER_LABEL: Record<MailDossierId, string> = {
   reception: "Réception",
@@ -33,11 +33,6 @@ const DOSSIER_LABEL: Record<MailDossierId, string> = {
   brouillons: "Brouillons",
   archives: "Archives",
   corbeille: "Corbeille",
-};
-
-const LIBELLE_LABEL: Record<MailLibelleId, string> = {
-  encadres: "Encadrés",
-  administration: "Administration",
 };
 
 function pluriel(n: number, singulier: string, plurielMot: string): string {
@@ -102,7 +97,7 @@ export function MailThreadsScreen({
       ? `${pluriel(list.donnees.length, "message", "messages")} · ${totalNonLus} non lu${totalNonLus > 1 ? "s" : ""}`
       : pluriel(list.donnees.length, "message", "messages");
 
-  const titreDossier = libelle ? LIBELLE_LABEL[libelle] : DOSSIER_LABEL[dossier];
+  const titreDossier = libelle ? libelleMailLabel(libelle, basePath) : DOSSIER_LABEL[dossier];
   const retourDossier = `${basePath}/${libelle ? "reception" : dossier}${libelle ? `?libelle=${libelle}` : ""}`;
   const nouveauLien = `${basePath}/nouveau?correspondant=${encodeURIComponent(correspondant.id)}`;
 
@@ -138,9 +133,11 @@ export function MailThreadsScreen({
   }
 
   async function supprimerSelection() {
-    const ids = [...selection];
+    const ids = [
+      ...new Set(list.donnees.filter((t) => selection.has(t.id)).map((t) => t.fil_id)),
+    ];
     if (ids.length === 0) return;
-    if (!window.confirm(`Supprimer définitivement ${ids.length} message(s) ?`)) return;
+    if (!window.confirm(`Supprimer définitivement ${ids.length} conversation(s) ?`)) return;
     setActionEnCours(true);
     for (const id of ids) await supprimerFilDefinitif(id);
     setActionEnCours(false);
@@ -265,9 +262,12 @@ export function MailThreadsScreen({
                 <label className="mailCorbeilleSelectAll">
                   <input
                     type="checkbox"
-                    checked={selection.size > 0 && selection.size === new Set(list.donnees.map((t) => t.fil_id)).size}
+                    checked={
+                      list.donnees.length > 0 &&
+                      list.donnees.every((t) => selection.has(t.id))
+                    }
                     onChange={(e) => {
-                      if (e.target.checked) setSelection(new Set(list.donnees.map((t) => t.fil_id)));
+                      if (e.target.checked) setSelection(new Set(list.donnees.map((t) => t.id)));
                       else setSelection(new Set());
                     }}
                   />
@@ -309,12 +309,12 @@ export function MailThreadsScreen({
                           <input
                             type="checkbox"
                             aria-label={`Sélectionner ${t.objet}`}
-                            checked={selection.has(t.fil_id)}
+                            checked={selection.has(t.id)}
                             onChange={(e) => {
                               setSelection((prev) => {
                                 const next = new Set(prev);
-                                if (e.target.checked) next.add(t.fil_id);
-                                else next.delete(t.fil_id);
+                                if (e.target.checked) next.add(t.id);
+                                else next.delete(t.id);
                                 return next;
                               });
                             }}

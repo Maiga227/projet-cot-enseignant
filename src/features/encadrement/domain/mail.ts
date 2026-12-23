@@ -220,6 +220,13 @@ export function construireQsMail(sel: MailSelection, opts: { dossier?: boolean }
 export const MAIL_BASE_ENSEIGNANT = "/enseignant/messages";
 export const MAIL_BASE_DOCTORANT = "/doctorant/messages";
 
+/** Libellé d'un libellé de messagerie selon l'espace : l'étudiant voit
+ *  « Encadrant » (son directeur), l'enseignant voit « Encadrés ». */
+export function libelleMailLabel(id: MailLibelleId, basePath?: string | null): string {
+  if (id === "encadres") return basePath === MAIL_BASE_DOCTORANT ? "Encadrant" : "Encadrés";
+  return "Administration";
+}
+
 export function urlListeMail(sel: MailSelection, hash = "", basePath = MAIL_BASE_ENSEIGNANT): string {
   const dossier = sel.libelle ? "reception" : sel.dossier ?? "reception";
   return `${basePath}/${dossier}${construireQsMail({ ...sel, dossier: null }, { dossier: false })}${hash}`;

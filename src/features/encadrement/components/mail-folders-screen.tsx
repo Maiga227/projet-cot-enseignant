@@ -16,6 +16,7 @@ import {
   IconTrash,
 } from "./icons";
 import { MailFooter } from "./ui";
+import { libelleMailLabel } from "../domain/mail";
 import type { MailCounters, MailDossierId, MailLibelleId } from "../domain/mail";
 
 const DOSSIERS: { id: MailDossierId; label: string; Icon: React.ComponentType<{ size?: number }> }[] = [
@@ -27,10 +28,7 @@ const DOSSIERS: { id: MailDossierId; label: string; Icon: React.ComponentType<{ 
   { id: "corbeille", label: "Corbeille", Icon: IconTrash },
 ];
 
-const LIBELLES: { id: MailLibelleId; label: string }[] = [
-  { id: "encadres", label: "Encadrés" },
-  { id: "administration", label: "Administration" },
-];
+const LIBELLES: MailLibelleId[] = ["encadres", "administration"];
 
 export function MailFoldersScreen({
   counters,
@@ -128,11 +126,11 @@ export function MailFoldersScreen({
 
           <p className="mailFolderSection">Libellés</p>
           {LIBELLES.map((l) => (
-            <Link key={l.id} href={`${basePath}/reception?libelle=${l.id}`} className="mailFolderRow">
+            <Link key={l} href={`${basePath}/reception?libelle=${l}`} className="mailFolderRow">
               <span className="mailFolderIcon">
                 <IconLabel size={20} />
               </span>
-              <span className="mailFolderName">{l.label}</span>
+              <span className="mailFolderName">{libelleMailLabel(l, basePath)}</span>
               <IconChevronRight size={20} className="mailFolderChevron" />
             </Link>
           ))}

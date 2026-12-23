@@ -1,26 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent as ReactKeyboardEvent,
-} from "react";
-import { createPortal } from "react-dom";
-import {
-  IconBack,
-  IconCompose,
-  IconMail,
-  IconMore,
-  IconSearch,
-  IconTrash,
-} from "./icons";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { IconBack, IconMail, IconSearch, IconTrash } from "./icons";
 import { MailRail } from "./mail-folder-nav";
 import { MailToastHost } from "./mail-toast-host";
 import { MailFooter, useOnline } from "./ui";
@@ -42,201 +24,13 @@ function texteDestinataires(b: MailBrouillonView): string | null {
   return `À : ${noms[0]}, ${noms[1]} +${noms.length - 2}`;
 }
 
-function libelleAction(b: MailBrouillonView): string {
-  const nom = b.destinataires[0]?.nom;
-  return nom ? `Actions du brouillon à ${nom}` : "Actions du brouillon";
-}
-
 type ToastState = {
   message: string;
   actionLabel?: string;
   onAction?: () => void;
 };
 
-function DraftRowActions({
-  brouillon,
-  basePath,
-  online,
-  onSupprimer,
-}: {
-  brouillon: MailBrouillonView;
-  basePath: string;
-  online: boolean;
-  onSupprimer: () => void;
-}) {
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const menuId = useId();
-
-  const fermer = useCallback((rendreFocus = true) => {
-    setOpen(false);
-    if (rendreFocus) triggerRef.current?.focus({ preventScroll: true });
-  }, []);
-
-  const place = useCallback(() => {
-    const el = triggerRef.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const width = Math.min(236, vw - 16);
-    const menuH = online ? 112 : 148;
-    let left = r.right - width;
-    left = Math.max(8, Math.min(left, vw - width - 8));
-    let top = r.bottom + 4;
-    if (top + menuH > vh - 8 && r.top - menuH - 4 > 8) top = r.top - menuH - 4;
-    setPos({ top, left, width });
-  }, [online]);
-
-  useLayoutEffect(() => {
-    if (!open) return;
-    place();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onScroll = () => place();
-    const onResize = () => place();
-    window.addEventListener("scroll", onScroll, true);
-    window.addEventListener("resize", onResize);
-    const raf = requestAnimationFrame(() => {
-      const first = menuRef.current?.querySelector<HTMLButtonElement>(
-        '[role="menuitem"]:not(:disabled)',
-      );
-      first?.focus({ preventScroll: true });
-    });
-    const onDocKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        fermer();
-      }
-    };
-    document.addEventListener("keydown", onDocKey);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", onScroll, true);
-      window.removeEventListener("resize", onResize);
-      document.removeEventListener("keydown", onDocKey);
-    };
-  }, [open, place, fermer]);
-
-  function onMenuKeyDown(e: ReactKeyboardEvent<HTMLDivElement>) {
-    const items = Array.from(
-      menuRef.current?.querySelectorAll<HTMLButtonElement>(
-        '[role="menuitem"]:not(:disabled)',
-      ) ?? [],
-    );
-    if (items.length === 0) return;
-    const index = items.indexOf(document.activeElement as HTMLButtonElement);
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      items[(index + 1 + items.length) % items.length].focus();
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      items[(index - 1 + items.length) % items.length].focus();
-    } else if (e.key === "Home") {
-      e.preventDefault();
-      items[0].focus();
-    } else if (e.key === "End") {
-      e.preventDefault();
-      items[items.length - 1].focus();
-    } else if (e.key === "Tab") {
-      e.preventDefault();
-      const next = index + (e.shiftKey ? -1 : 1);
-      items[(next + items.length) % items.length].focus();
-    }
-  }
-
-  return (
-    <div className="mailDraftActionWrap">
-      <button
-        ref={triggerRef}
-        type="button"
-        className="mailDraftMore"
-        aria-label={libelleAction(brouillon)}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
-        onClick={() => setOpen((v) => !v)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") {
-            e.preventDefault();
-            setOpen(true);
-          }
-        }}
-      >
-        <IconMore size={20} />
-      </button>
-
-      {open && pos
-        ? createPortal(
-            <>
-              <div
-                className="mailDraftMenuBackdrop"
-                aria-hidden="true"
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  fermer();
-                }}
-              />
-              <div
-                ref={menuRef}
-                id={menuId}
-                role="menu"
-                aria-label={libelleAction(brouillon)}
-                className="mailMenu mailDraftMenu"
-                style={{
-                  position: "fixed",
-                  top: pos.top,
-                  left: pos.left,
-                  width: pos.width,
-                  zIndex: 86,
-                }}
-                onKeyDown={onMenuKeyDown}
-              >
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="mailMenuItem"
-                  onClick={() => {
-                    setOpen(false);
-                    router.push(`${basePath}/nouveau?brouillon=${encodeURIComponent(brouillon.id)}`);
-                  }}
-                >
-                  <IconCompose size={18} />
-                  <span>Ouvrir le brouillon</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="mailMenuItem mailMenuDanger"
-                  disabled={!online}
-                  onClick={() => {
-                    if (!online) return;
-                    setOpen(false);
-                    onSupprimer();
-                  }}
-                >
-                  <IconTrash size={18} />
-                  <span>Supprimer</span>
-                </button>
-                {!online ? (
-                  <p className="mailMenuHint" role="status">
-                    Connexion requise pour supprimer
-                  </p>
-                ) : null}
-              </div>
-            </>,
-            document.body,
-          )
-        : null}
-    </div>
-  );
-}
+type Confirmation = "selection" | "vider";
 
 export function MailDraftsScreen({
   brouillons,
@@ -255,15 +49,26 @@ export function MailDraftsScreen({
   const [items, setItems] = useState<MailBrouillonView[]>(brouillons.donnees);
   const [search, setSearch] = useState(initialSearch);
   const [toast, setToast] = useState<ToastState | null>(null);
-  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [selection, setSelection] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const annulerRef = useRef<HTMLButtonElement>(null);
-  const supprimerVidesRef = useRef<HTMLButtonElement>(null);
+  const selectionBtnRef = useRef<HTMLButtonElement>(null);
+  const viderBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setItems(brouillons.donnees);
   }, [brouillons]);
+
+  useEffect(() => {
+    setSelection((prev) => {
+      if (prev.size === 0) return prev;
+      const ids = new Set(items.map((b) => b.id));
+      const next = new Set([...prev].filter((id) => ids.has(id)));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [items]);
 
   useEffect(() => {
     return () => {
@@ -272,20 +77,18 @@ export function MailDraftsScreen({
   }, []);
 
   useEffect(() => {
-    if (!confirmOpen) return;
+    if (!confirmation) return;
     const raf = requestAnimationFrame(() => annulerRef.current?.focus({ preventScroll: true }));
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setConfirmOpen(false);
-        supprimerVidesRef.current?.focus({ preventScroll: true });
-      }
+      if (e.key === "Escape") fermerConfirmation();
     };
     document.addEventListener("keydown", onKey);
     return () => {
       cancelAnimationFrame(raf);
       document.removeEventListener("keydown", onKey);
     };
-  }, [confirmOpen]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [confirmation]);
 
   function afficherToast(next: ToastState | null, duree = 6000) {
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -295,9 +98,9 @@ export function MailDraftsScreen({
     }
   }
 
-  const vides = useMemo(() => items.filter((b) => b.vide), [items]);
   const total = items.length;
-  const nombreVides = vides.length;
+  const nombreVides = useMemo(() => items.filter((b) => b.vide).length, [items]);
+  const tousSelectionnes = total > 0 && selection.size === total;
 
   const liveCounters = useMemo<MailCounters>(
     () => ({
@@ -360,6 +163,12 @@ export function MailDraftsScreen({
       return;
     }
     reinitialiserToast();
+    setSelection((prev) => {
+      if (!prev.has(b.id)) return prev;
+      const next = new Set(prev);
+      next.delete(b.id);
+      return next;
+    });
     setItems((prev) => prev.filter((x) => x.id !== b.id));
     const res = await api.supprimerBrouillon(b.id);
     if (!res.ok) {
@@ -390,30 +199,36 @@ export function MailDraftsScreen({
   }
 
   function fermerConfirmation() {
-    setConfirmOpen(false);
-    supprimerVidesRef.current?.focus({ preventScroll: true });
+    const cible = confirmation === "selection" ? selectionBtnRef.current : viderBtnRef.current;
+    setConfirmation(null);
+    cible?.focus({ preventScroll: true });
   }
 
-  async function confirmerSuppressionVides() {
+  async function supprimerGroupe(ids: string[]) {
+    const uniques = [...new Set(ids)];
+    setConfirmation(null);
+    if (uniques.length === 0) return;
     if (!online) {
-      fermerConfirmation();
       afficherToast({ message: "Connexion requise pour supprimer." }, 4000);
       return;
     }
+    reinitialiserToast();
     const snapshot = items;
-    setConfirmOpen(false);
+    const selectionAvant = selection;
     setBusy(true);
-    setItems((prev) => prev.filter((b) => !b.vide));
-    const res = await api.supprimerBrouillons({ vides: true });
+    const cibles = new Set(uniques);
+    setItems((prev) => prev.filter((b) => !cibles.has(b.id)));
+    setSelection(new Set());
+    const res = await api.supprimerBrouillons({ ids: uniques });
     setBusy(false);
     if (!res.ok) {
       setItems(snapshot);
-      supprimerVidesRef.current?.focus({ preventScroll: true });
+      setSelection(selectionAvant);
       afficherToast(
         {
           message: `Suppression impossible. ${res.message}`,
           actionLabel: "Réessayer",
-          onAction: () => void confirmerSuppressionVides(),
+          onAction: () => void supprimerGroupe(uniques),
         },
         8000,
       );
@@ -423,10 +238,24 @@ export function MailDraftsScreen({
     afficherToast(
       n > 0
         ? { message: `${pluriel(n, "brouillon", "brouillons")} supprimé${n > 1 ? "s" : ""}` }
-        : { message: "Aucun brouillon vide à supprimer." },
+        : { message: "Aucun brouillon à supprimer." },
       6000,
     );
   }
+
+  async function confirmerSuppression() {
+    if (confirmation === "selection") await supprimerGroupe([...selection]);
+    else if (confirmation === "vider") await supprimerGroupe(items.map((b) => b.id));
+  }
+
+  function basculerTout(coche: boolean) {
+    setSelection(coche ? new Set(items.map((b) => b.id)) : new Set());
+  }
+
+  const titreConfirmation =
+    confirmation === "selection"
+      ? `Supprimer ${pluriel(selection.size, "brouillon", "brouillons")} sélectionné${selection.size > 1 ? "s" : ""} ?`
+      : `Vider les brouillons (${pluriel(total, "brouillon", "brouillons")}) ?`;
 
   return (
     <div className="mailPage">
@@ -473,27 +302,36 @@ export function MailDraftsScreen({
           </header>
 
           <div className="mailListSurface mailDraftSurface">
-            {nombreVides > 0 ? (
-              <div className="mailDraftCleanup" role="region" aria-label="Nettoyage des brouillons vides">
-                <span className="mailDraftCleanupCount">
-                  {pluriel(nombreVides, "brouillon", "brouillons")} vide
-                  {nombreVides > 1 ? "s" : ""}
-                </span>
-                {online ? (
+            {total > 0 ? (
+              <div className="mailCorbeilleBar">
+                <label className="mailCorbeilleSelectAll">
+                  <input
+                    type="checkbox"
+                    checked={tousSelectionnes}
+                    onChange={(e) => basculerTout(e.target.checked)}
+                  />
+                  <span>Tout sélectionner</span>
+                </label>
+                <div className="mailCorbeilleActions">
                   <button
-                    ref={supprimerVidesRef}
+                    ref={selectionBtnRef}
                     type="button"
-                    className="mailDraftCleanupBtn"
-                    disabled={busy}
-                    onClick={() => setConfirmOpen(true)}
+                    className="mailReplyBtn"
+                    disabled={selection.size === 0 || busy}
+                    onClick={() => setConfirmation("selection")}
                   >
-                    Les supprimer
+                    Supprimer la sélection ({selection.size})
                   </button>
-                ) : (
-                  <span className="mailDraftOffline" role="status">
-                    Connexion requise pour supprimer
-                  </span>
-                )}
+                  <button
+                    ref={viderBtnRef}
+                    type="button"
+                    className="mailReplyBtn"
+                    disabled={busy || items.length === 0}
+                    onClick={() => setConfirmation("vider")}
+                  >
+                    Vider les brouillons
+                  </button>
+                </div>
               </div>
             ) : null}
 
@@ -514,6 +352,21 @@ export function MailDraftsScreen({
                   const initiales = b.destinataires[0]?.initiales || "BR";
                   return (
                     <li key={b.id} className="mailDraftRow">
+                      <label className="mailRowCheck">
+                        <input
+                          type="checkbox"
+                          aria-label={`Sélectionner ${b.objet_vide ? "le brouillon sans objet" : b.objet}`}
+                          checked={selection.has(b.id)}
+                          onChange={(e) => {
+                            setSelection((prev) => {
+                              const next = new Set(prev);
+                              if (e.target.checked) next.add(b.id);
+                              else next.delete(b.id);
+                              return next;
+                            });
+                          }}
+                        />
+                      </label>
                       <Link
                         href={`${basePath}/nouveau?brouillon=${encodeURIComponent(b.id)}`}
                         className="mailDraftLink"
@@ -548,12 +401,18 @@ export function MailDraftsScreen({
                           </span>
                         </span>
                       </Link>
-                      <DraftRowActions
-                        brouillon={b}
-                        basePath={basePath}
-                        online={online}
-                        onSupprimer={() => void supprimerUn(b, index)}
-                      />
+                      <div className="mailDraftActionWrap">
+                        <button
+                          type="button"
+                          className="mailRowStar"
+                          aria-label="Supprimer le brouillon"
+                          title="Supprimer le brouillon"
+                          disabled={busy}
+                          onClick={() => void supprimerUn(b, index)}
+                        >
+                          <IconTrash size={19} />
+                        </button>
+                      </div>
                     </li>
                   );
                 })}
@@ -599,7 +458,7 @@ export function MailDraftsScreen({
         </div>
       ) : null}
 
-      {confirmOpen ? (
+      {confirmation ? (
         <div className="mailDialogLayer">
           <div
             className="mailDialogBackdrop"
@@ -613,9 +472,10 @@ export function MailDraftsScreen({
             aria-labelledby="mail-draft-confirm-title"
             onKeyDown={(e) => {
               if (e.key !== "Tab") return;
-              const focusables = [annulerRef.current, e.currentTarget.querySelector<HTMLButtonElement>(".mailDialogBtnDanger")].filter(
-                (x): x is HTMLButtonElement => Boolean(x),
-              );
+              const focusables = [
+                annulerRef.current,
+                e.currentTarget.querySelector<HTMLButtonElement>(".mailDialogBtnDanger"),
+              ].filter((x): x is HTMLButtonElement => Boolean(x));
               if (focusables.length === 0) return;
               const index = focusables.indexOf(document.activeElement as HTMLButtonElement);
               e.preventDefault();
@@ -624,8 +484,7 @@ export function MailDraftsScreen({
             }}
           >
             <h2 id="mail-draft-confirm-title" className="mailDialogTitle">
-              Supprimer {pluriel(nombreVides, "brouillon", "brouillons")} vide
-              {nombreVides > 1 ? "s" : ""} ?
+              {titreConfirmation}
             </h2>
             <p className="mailDraftConfirmText">Cette action est définitive.</p>
             <div className="mailDialogActions">
@@ -641,7 +500,7 @@ export function MailDraftsScreen({
                 type="button"
                 className="mailDialogBtn mailDialogBtnDanger"
                 disabled={busy}
-                onClick={() => void confirmerSuppressionVides()}
+                onClick={() => void confirmerSuppression()}
               >
                 Supprimer
               </button>
