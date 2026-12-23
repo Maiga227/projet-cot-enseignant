@@ -4,6 +4,7 @@ import { getTeacherSupportCourses } from "@/features/support-cours/server/suppor
 import { TeacherAppShell } from "../teacher-app-shell";
 
 export const dynamic = "force-dynamic";
+
 export default async function TeacherSupportCoursesPage() {
   const teacher = await requireTeacher();
   const courses = await getTeacherSupportCourses(teacher.id);

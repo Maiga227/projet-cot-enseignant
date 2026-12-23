@@ -3,6 +3,7 @@ import { requireStudent } from "@/lib/session";
 import { getStudentSupportCourses } from "@/features/support-cours/server/support-service";
 
 export const dynamic = "force-dynamic";
+
 export default async function StudentSupportCoursesPage() {
   const student = await requireStudent();
   const courses = await getStudentSupportCourses(student.id);
