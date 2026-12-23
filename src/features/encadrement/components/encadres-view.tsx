@@ -499,6 +499,12 @@ export function EncadrementJalonsView({
             {detail.encadre.matricule} · {niveauAnneeCourt(detail.niveau, detail.annee)}
           </p>
         </div>
+        <Link
+          href={`/enseignant/encadres/${encodeURIComponent(detail.id)}/reunions/nouvelle`}
+          className={styles.s2HeaderAction}
+        >
+          Planifier une réunion
+        </Link>
       </header>
 
       <div className={styles.s2Scroll}>
@@ -593,12 +599,6 @@ export function EncadrementJalonsView({
       </div>
 
       <div className={styles.actionBar}>
-        <Link
-          href={`/enseignant/encadres/${encodeURIComponent(detail.id)}/reunions/nouvelle`}
-          className={styles.btnSecondary}
-        >
-          Planifier une réunion
-        </Link>
         <Link
           href={`/enseignant/encadres/${encodeURIComponent(detail.id)}/documents`}
           className={styles.btnSecondary}
