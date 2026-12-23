@@ -153,6 +153,16 @@ export function LoginForm() {
         </p>
       )}
 
+      {!localField && state.retry && (
+        <button
+          type="submit"
+          className="mt-2 min-h-11 w-full rounded-lg border border-[var(--border)] bg-white px-4 text-sm font-semibold text-[var(--brand)]"
+          disabled={pending}
+        >
+          Réessayer
+        </button>
+      )}
+
       <button
         type="submit"
         className="btn-primary mt-3.5"

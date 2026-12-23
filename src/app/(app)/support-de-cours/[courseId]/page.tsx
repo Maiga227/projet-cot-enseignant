@@ -28,7 +28,7 @@ export default async function StudentSupportCoursePage({
       basePath="/support-de-cours"
       downloadBase="/api/etudiant/support-de-cours"
       footerText="U-Connect · Espace étudiant"
-      helpText="Lecture seule — ouvrez un dossier ou téléchargez un fichier."
+      helpText="Ouvrez un dossier ou téléchargez un fichier."
     />
   );
 }

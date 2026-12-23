@@ -69,7 +69,17 @@ async function login(page: any, as: "student" | "teacher") {
 for (const screen of [...STUDENT_SCREENS, ...TEACHER_SCREENS]) {
   test(`${screen.route} — pas de débordement horizontal`, async ({ page }) => {
     const errors: string[] = [];
-    page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+    // 404 métier attendu : aucune grille horaire définie pour la semaine.
+    let grilleSansDonnees = false;
+    page.on("response", (r) => {
+      if (r.status() === 404 && r.url().includes("/api/v1/horaires/grille")) grilleSansDonnees = true;
+    });
+    page.on("console", (m) => {
+      if (m.type() !== "error") return;
+      const texte = m.text();
+      if (grilleSansDonnees && /status of 404/.test(texte)) return;
+      errors.push(texte);
+    });
     page.on("pageerror", (e) => errors.push(e.message));
 
     await login(page, screen.as);

@@ -667,7 +667,7 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <div className="min-w-0">
             <h1 className="page-title text-[1.125rem] font-bold leading-tight sm:text-[1.25rem]">
-              Aperçu d’une feuille de notes
+              Feuille de notes
             </h1>
             <p className="muted text-[12px] leading-snug sm:text-[13px]">
               {EVAL.code} · {EVAL.course} · {EVAL.evaluation}

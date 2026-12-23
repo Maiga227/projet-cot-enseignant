@@ -5724,8 +5724,7 @@ th.entete-v {
   }
 }
 
-/* =====================================================================
-   HARMONISATION — sélecteurs, en-têtes messagerie, tableaux, affectations
+/* ==============================================================   HARMONISATION — sélecteurs, en-têtes messagerie, tableaux, affectations
    ===================================================================== */
 
 /* Liste déroulante unique : même rendu sur tous les écrans (mobile et
@@ -6572,4 +6571,15 @@ th.entete-v {
   .mailDraftMore {
     margin-right: 6px;
   }
+=======
+/* Lot 2 — iOS : un champ de moins de 16 px déclenche un zoom au focus.
+   Règle mobile uniquement ; les :not() donnent assez de spécificité pour
+   passer devant les classes utilitaires et les CSS modules sans !important. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]),
+  select:not([multiple]),
+  textarea:not([disabled]) {
+    font-size: 16px;
+  }
+
 }

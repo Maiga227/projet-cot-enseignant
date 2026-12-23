@@ -105,7 +105,7 @@ export function FormulaireClassement({ etat }: Props) {
           setErreurPopup(r.message);
         }
       } catch {
-        setErreurPopup("Envoi impossible. Vérifiez votre connexion puis réessayez.");
+        setErreurPopup("Problème de connexion. Vérifiez votre réseau puis réessayez.");
       }
     });
   }

@@ -5,6 +5,7 @@ import { estDoctorant } from "@/features/doctorant/server/moi";
 import { getBrand } from "@/lib/brand";
 import { BrandProvider } from "@/components/brand-provider";
 import { LoginForm } from "./login-form";
+import { LoginErrorBoundary } from "@/components/login-error-boundary";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +46,9 @@ export default async function ConnexionPage() {
           <h1 className="login-title text-[1.25rem] font-bold text-[#16202b]">Connexion</h1>
           <p className="login-sub muted mt-0.5">Accédez à votre espace universitaire</p>
 
-          <LoginForm />
+          <LoginErrorBoundary>
+            <LoginForm />
+          </LoginErrorBoundary>
         </section>
 
         <footer className="login-foot page-foot px-5 pb-3 pt-1 text-center">

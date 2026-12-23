@@ -113,3 +113,11 @@ PROFIL_ETABLISSEMENT=UNIVERSITE_LMD npm run db:seed
 Tout le monde travaille et pousse sur `main`. Le serveur tourne sur `main`.
 
 Règles et commandes : [docs/WORKFLOW-GIT.md](docs/WORKFLOW-GIT.md).
+## Base de données locale
+
+- Prisma résout `DATABASE_URL` depuis le dossier `prisma/` (fichier `schema.prisma`).
+- `DATABASE_URL=file:./prisma/dev-lmd.db` pointe donc vers `prisma/prisma/dev-lmd.db`.
+- Base unique de référence : `prisma/prisma/dev-lmd.db`. Elle contient les données récentes et la grille horaire.
+- `prisma/dev-lmd.db` est une ancienne copie : ne pas l'utiliser comme base applicative.
+- Comptes de démonstration : voir `prisma/seed-uam.mjs` (aucun identifiant n'est recopié dans la documentation).
+

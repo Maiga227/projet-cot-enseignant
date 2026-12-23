@@ -668,7 +668,7 @@ export function TeacherCourseView({
                   ))}
                 </ul>
                 <p className="px-4 pb-3 pt-1 text-center text-[12px] leading-snug text-[#4b5c70] md:px-8">
-                  {readOnly ? (helpText || "Lecture seule — ouvrez un dossier ou téléchargez un fichier.") : (
+                  {readOnly ? (helpText || "Ouvrez un dossier ou téléchargez un fichier.") : (
                     <>
                       <span className="md:hidden">{SUPPORT_HINT_TOUCH}</span>
                       <span className="hidden md:inline">{SUPPORT_HINT_DESKTOP}</span>

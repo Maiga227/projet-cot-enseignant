@@ -30,6 +30,27 @@ import {
 } from "@/lib/horaires-grid";
 import styles from "@/app/enseignant/emploi-du-temps/teacher-edt.module.css";
 import { UiSelect } from "@/components/ui-select";
+import {
+  EDT_ERROR_MESSAGES,
+  classifyEdtStatus,
+  type EdtErrorKind,
+} from "@/lib/emploi-du-temps-errors";
+
+class EdtLoadError extends Error {
+  kind: EdtErrorKind;
+  constructor(kind: EdtErrorKind) {
+    super(kind);
+    this.name = "EdtLoadError";
+    this.kind = kind;
+  }
+}
+
+function isGrilleResponse(value: unknown): value is GrilleResponse {
+  if (!value || typeof value !== "object") return false;
+  const v = value as Partial<GrilleResponse>;
+  return Array.isArray(v.elements) && Array.isArray(v.jours);
+}
+
 
 const WEEKS = Array.from({ length: EDT_WEEKS_COUNT }, (_, i) => {
   const week = i + 1;
@@ -124,11 +145,13 @@ export function EmploiDuTempsView({
   apiBase,
   baseHref,
   footerText,
+  loginHref,
 }: {
   variant: "enseignant" | "etudiant";
   apiBase: string;
   baseHref: string;
   footerText: string;
+  loginHref: string;
 }) {
   const [week, setWeek] = useState(EDT_CURRENT_WEEK);
   const [selectedDay, setSelectedDay] = useState<number>(() => {
@@ -139,7 +162,7 @@ export function EmploiDuTempsView({
   const [grille, setGrille] = useState<GrilleResponse | null>(null);
   const [seances, setSeances] = useState<SeanceResponse[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<EdtErrorKind | null>(null);
 
   const grilleRef = useRef<GrilleResponse | null>(null);
   const etagRef = useRef<string | null>(null);
@@ -160,37 +183,71 @@ export function EmploiDuTempsView({
       if (!options?.forceGrid && gridWeekRef.current === semaine && etagRef.current) {
         headers["If-None-Match"] = etagRef.current;
       }
-      const [gridResponse, weekResponse] = await Promise.all([
-        fetch(`/api/v1/horaires/grille?date=${date}`, { headers, cache: "no-store" }),
-        fetch(`${apiBase}?semaine=${semaine}`, { cache: "no-store" }),
-      ]);
+      let gridResponse: Response;
+      let weekResponse: Response;
+      try {
+        [gridResponse, weekResponse] = await Promise.all([
+          fetch(`/api/v1/horaires/grille?date=${date}`, { headers, cache: "no-store" }),
+          fetch(`${apiBase}?semaine=${semaine}`, { cache: "no-store" }),
+        ]);
+      } catch {
+        // Seul un échec réel de requête (réseau coupé, serveur injoignable) arrive ici.
+        throw new EdtLoadError("network");
+      }
       if (requestId !== requestIdRef.current) return;
 
+      const gridClass = classifyEdtStatus(gridResponse.status);
+      const weekClass = classifyEdtStatus(weekResponse.status);
+      if (gridClass === "session" || weekClass === "session") {
+        setLoading(false);
+        setError("session");
+        // Session expirée : retour direct vers la page de connexion.
+        if (typeof window !== "undefined") window.location.assign(loginHref);
+        return;
+      }
+
       let nextGrille = grilleRef.current;
-      if (gridResponse.status === 200) {
-        nextGrille = (await gridResponse.json()) as GrilleResponse;
+      if (gridClass === "ok") {
+        let parsed: unknown;
+        try {
+          parsed = await gridResponse.json();
+        } catch {
+          throw new EdtLoadError("invalid");
+        }
+        if (!isGrilleResponse(parsed)) throw new EdtLoadError("invalid");
+        nextGrille = parsed;
         const etag = gridResponse.headers.get("ETag");
         if (etag) etagRef.current = etag;
         gridWeekRef.current = semaine;
         grilleRef.current = nextGrille;
-      } else if (gridResponse.status !== 304) {
-        throw new Error("grid");
+      } else if (gridClass !== "not-modified") {
+        throw new EdtLoadError(gridClass);
       }
-      if (!nextGrille) throw new Error("grid");
-      if (!weekResponse.ok) throw new Error("week");
-      const weekData = (await weekResponse.json()) as SemaineResponse;
+      if (!nextGrille) throw new EdtLoadError("invalid");
+      if (weekClass === "no-grid") throw new EdtLoadError("no-grid");
+      if (weekClass !== "ok") throw new EdtLoadError(weekClass === "not-modified" ? "invalid" : weekClass);
+
+      let weekData: SemaineResponse;
+      try {
+        weekData = (await weekResponse.json()) as SemaineResponse;
+      } catch {
+        throw new EdtLoadError("invalid");
+      }
+      if (!weekData || (weekData.seances !== undefined && !Array.isArray(weekData.seances))) {
+        throw new EdtLoadError("invalid");
+      }
       if (requestId !== requestIdRef.current) return;
 
       setGrille(nextGrille);
       setSeances(weekData.seances ?? []);
       setError(null);
       setLoading(false);
-    } catch {
+    } catch (caught) {
       if (requestId !== requestIdRef.current) return;
       setLoading(false);
-      setError("Impossible de charger la grille horaire. Vérifiez votre connexion.");
+      setError(caught instanceof EdtLoadError ? caught.kind : "invalid");
     }
-  }, [apiBase]);
+  }, [apiBase, loginHref]);
 
   // Chargement initial + changement de semaine (grille du lundi + séances).
   useEffect(() => {
@@ -225,6 +282,16 @@ export function EmploiDuTempsView({
     });
     return () => source.close();
   }, [week, loadData]);
+
+  const errorMessage = error ? EDT_ERROR_MESSAGES[error] : null;
+  const handleErrorAction = () => {
+    if (error === "session") {
+      if (typeof window !== "undefined") window.location.assign(loginHref);
+      return;
+    }
+    void loadData(week, { forceGrid: true });
+  };
+  const errorActionLabel = error === "session" ? "Se reconnecter" : "Réessayer";
 
   const layout = useMemo(() => (grille ? layoutGrille(grille.elements) : null), [grille]);
 
@@ -478,9 +545,9 @@ export function EmploiDuTempsView({
           </div>
         ) : error && !grille ? (
           <div className={styles.gridError}>
-            <p>{error}</p>
-            <button type="button" className={styles.retryBtn} onClick={() => void loadData(week, { forceGrid: true })}>
-              Réessayer
+            <p>{errorMessage}</p>
+            <button type="button" className={styles.retryBtn} onClick={handleErrorAction}>
+              {errorActionLabel}
             </button>
           </div>
         ) : mobileSeances.length === 0 ? (
@@ -561,9 +628,9 @@ export function EmploiDuTempsView({
       <div className={styles.gridWrap} aria-label="Grille de la semaine">
         {error && grille ? (
           <div className={styles.gridErrorBar} role="alert">
-            <span>{error}</span>
-            <button type="button" className={styles.retryBtn} onClick={() => void loadData(week, { forceGrid: true })}>
-              Réessayer
+            <span>{errorMessage}</span>
+            <button type="button" className={styles.retryBtn} onClick={handleErrorAction}>
+              {errorActionLabel}
             </button>
           </div>
         ) : null}
@@ -577,9 +644,9 @@ export function EmploiDuTempsView({
           </div>
         ) : error && !grille ? (
           <div className={styles.gridError}>
-            <p>{error}</p>
-            <button type="button" className={styles.retryBtn} onClick={() => void loadData(week, { forceGrid: true })}>
-              Réessayer
+            <p>{errorMessage}</p>
+            <button type="button" className={styles.retryBtn} onClick={handleErrorAction}>
+              {errorActionLabel}
             </button>
           </div>
         ) : (

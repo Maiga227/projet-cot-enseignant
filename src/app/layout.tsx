@@ -21,7 +21,6 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
-  interactiveWidget: "resizes-content",
   themeColor: UCONNECT_THEME_COLOR,
 };
 

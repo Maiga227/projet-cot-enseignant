@@ -32,7 +32,14 @@ const LIBELLES: { id: MailLibelleId; label: string }[] = [
   { id: "administration", label: "Administration" },
 ];
 
-export function MailFoldersScreen({ counters, basePath = "/enseignant/messages" }: { counters: MailCounters; basePath?: string }) {
+export function MailFoldersScreen({
+  counters,
+  basePath = "/enseignant/messages",
+}: {
+  counters: MailCounters;
+  basePath?: string;
+}) {
+
   const router = useRouter();
   const [q, setQ] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
