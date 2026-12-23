@@ -1,4 +1,4 @@
-import { formaterCode } from "@/lib/modules";
+import { analyserCode } from "@/lib/modules";
 
 export const SUPPORT_NAME_MAX_LENGTH = 60;
 export const SUPPORT_UPLOAD_NAME_MAX_LENGTH = 180;
@@ -31,9 +31,15 @@ export function libellesRole(modalities: readonly string[]): string[] {
   return ROLE_ORDER.filter((m) => uniques.includes(m)).map((m) => ROLE_LABELS[m]);
 }
 
-/** Code matière lisible : MAT3011 → MAT-301-1, INF302 → INF-302. */
+/** Code matière lisible, sans tiret : MAT3011 → « MAT 3011 », INF-303-1 → « INF 3031 ». */
 export function formatCodeMatiere(code: string): string {
-  return formaterCode(code);
+  const analyse = analyserCode(code);
+  if (analyse.ok) {
+    const { discipline, semestre, ordre, suffixe } = analyse.valeur;
+    return `${discipline} ${semestre}${ordre}${suffixe ?? ""}`;
+  }
+  const compact = code.replace(/[-\s_]+/g, "");
+  return compact.replace(/^([A-Za-z]+)(?=\d)/, "$1 ").trim();
 }
 
 export function normaliserNom(nom: string): string {
