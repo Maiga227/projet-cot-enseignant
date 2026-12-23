@@ -79,9 +79,11 @@ describe("Support de cours — rôles et code matière", () => {
     ]);
   });
 
-  it("formate le code matière avec des tirets", () => {
-    expect(formatCodeMatiere("MAT3011")).toBe("MAT-301-1");
-    expect(formatCodeMatiere("INF302")).toBe("INF-302");
+  it("formate le code matière sans tiret, avec une espace après la discipline", () => {
+    expect(formatCodeMatiere("MAT3011")).toBe("MAT 3011");
+    expect(formatCodeMatiere("INF302")).toBe("INF 302");
+    expect(formatCodeMatiere("INF-303-1")).toBe("INF 3031");
+    expect(formatCodeMatiere("MAT-301-4")).toBe("MAT 3014");
   });
 });
 
