@@ -3,6 +3,7 @@ import { requireTeacher } from "@/lib/teacher-session";
 import {
   correspondantPourEncadrement,
   getDossiers,
+  getThread,
   listCorrespondants,
   listThreads,
 } from "@/features/encadrement/server/mail-service";
@@ -27,7 +28,16 @@ export default async function TeacherMailDossierPage({
   const teacher = await requireTeacher();
   const { dossier: dossierParam } = await params;
   const dossier = normaliserDossier(dossierParam);
-  if (!dossier) notFound();
+  if (!dossier) {
+    // Compatibilité avec d'anciens liens de notification (/enseignant/messages/{id})
+    // qui pointaient vers un fil sans le segment « fil ».
+    try {
+      await getThread({ role: "enseignant", id: teacher.id }, dossierParam, {});
+      redirect(`/enseignant/messages/fil/${encodeURIComponent(dossierParam)}`);
+    } catch {
+      notFound();
+    }
+  }
 
   const sp = await searchParams;
   const libelle = normaliserLibelle(premier(sp.libelle));

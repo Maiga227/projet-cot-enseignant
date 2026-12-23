@@ -8,6 +8,7 @@ import { api } from "../api/client";
 import { notificationDateLabel } from "../domain/format";
 import type { TeacherNotificationType, TeacherNotificationView } from "../domain/types";
 import { EmptyState } from "./ui";
+import { InfoDialog } from "@/features/support-cours/components/dialogs";
 import {
   IconAlert,
   IconCalendar,
@@ -78,6 +79,7 @@ export function TeacherNotificationsView({
   const [filter, setFilter] = useState<Filter>("ALL");
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState<ToastState>(null);
+  const [infoDialog, setInfoDialog] = useState<{ title: string; message: string } | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef(new Map<string, HTMLElement>());
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -128,7 +130,28 @@ export function TeacherNotificationsView({
         }
       });
     }
-    if (n.href) router.push(n.href);
+    if (n.href) {
+      if (n.type === "MESSAGE") {
+        let targetHref = n.href;
+        const oldMatch = targetHref.match(/^\/enseignant\/messages\/(?!fil\/)([A-Za-z0-9_-]+)$/);
+        if (oldMatch) targetHref = `/enseignant/messages/fil/${oldMatch[1]}`;
+        const threadId = targetHref.split("?")[0].split("/").pop() ?? "";
+        if (threadId) {
+          void api.fil(threadId).then((res) => {
+            if (res.ok) {
+              router.push(targetHref);
+            } else {
+              setInfoDialog({
+                title: "Message introuvable",
+                message: "Ce message n'existe plus ou a été supprimé.",
+              });
+            }
+          });
+          return;
+        }
+      }
+      router.push(n.href);
+    }
   };
 
   /** « Lire › » de la bande rouge : filtre sur le type, déplie vers la ligne. */
@@ -340,6 +363,14 @@ export function TeacherNotificationsView({
             Lire <span aria-hidden="true">›</span>
           </button>
         </div>
+      )}
+
+      {infoDialog && (
+        <InfoDialog
+          title={infoDialog.title}
+          message={infoDialog.message}
+          onClose={() => setInfoDialog(null)}
+        />
       )}
 
       {toast && (

@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { requireTeacher } from "@/lib/teacher-session";
 import { getDossiers, getThread } from "@/features/encadrement/server/mail-service";
+import { ErreurApi } from "@/features/encadrement/server/http";
 import { normaliserDossier, normaliserLibelle, normaliserFiltre } from "@/features/encadrement/domain/mail";
 import { MailThreadScreen } from "@/features/encadrement/components/mail-thread-screen";
 import { TeacherAppShell } from "../../../teacher-app-shell";
@@ -37,10 +39,38 @@ export default async function TeacherMailThreadPage({
   };
 
   let thread;
+  let introuvable = false;
   try {
     thread = await getThread(acteur, filId, opts);
-  } catch {
-    notFound();
+  } catch (e) {
+    if (e instanceof ErreurApi && e.status === 404) {
+      introuvable = true;
+    } else {
+      notFound();
+    }
+  }
+
+  if (introuvable) {
+    return (
+      <TeacherAppShell teacher={teacher} shellClassName="conversation-shell mail-shell">
+        <div className="page bg-white">
+          <div className="page-head px-4 pb-2 pt-3">
+            <h1 className="page-title">Message introuvable</h1>
+          </div>
+          <div className="flex flex-col items-center gap-4 px-4 py-12 text-center">
+            <p className="text-[15px] text-[#26313d]">
+              Ce message n&apos;existe plus ou a été supprimé.
+            </p>
+            <Link
+              href="/enseignant/messages"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#1B4F8F] px-4 text-sm font-semibold text-white hover:bg-[#153c70]"
+            >
+              Retour à la messagerie
+            </Link>
+          </div>
+        </div>
+      </TeacherAppShell>
+    );
   }
 
   const counters = await getDossiers(acteur);
@@ -48,10 +78,10 @@ export default async function TeacherMailThreadPage({
   return (
     <TeacherAppShell teacher={teacher} shellClassName="conversation-shell mail-shell">
       <MailThreadScreen
-        thread={thread}
+        thread={thread!}
         initialCounters={counters}
         selection={{
-          dossier: dossier ?? thread.dossier,
+          dossier: dossier ?? thread!.dossier,
           libelle,
           filtre,
           q,
