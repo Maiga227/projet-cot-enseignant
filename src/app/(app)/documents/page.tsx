@@ -55,6 +55,7 @@ export default async function DocumentsPage() {
       years={years}
       periods={periods}
       initialRows={requests.map(toDocumentRow)}
+      conventionStageActive={brand.extra?.conventionStage !== false}
     />
   );
 }

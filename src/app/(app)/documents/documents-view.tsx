@@ -29,6 +29,7 @@ export function DocumentsView({
   years,
   periods,
   initialRows,
+  conventionStageActive = true,
 }: {
   program: string;
   year: string;
@@ -36,6 +37,7 @@ export function DocumentsView({
   years: string[];
   periods: YearPeriods[];
   initialRows: DocumentRow[];
+  conventionStageActive?: boolean;
 }) {
   const [rows, setRows] = useState<DocumentRow[]>(initialRows);
   const [open, setOpen] = useState(false);
@@ -304,7 +306,9 @@ export function DocumentsView({
                       setError(null);
                     }}
                     ariaLabel="Type de document"
-                    options={DOCUMENT_TYPES.map((t) => ({ value: t, label: DOCUMENT_TYPE_LABELS[t] }))}
+                    options={DOCUMENT_TYPES.filter(
+                      (t) => t !== "CONVENTION_STAGE" || conventionStageActive,
+                    ).map((t) => ({ value: t, label: DOCUMENT_TYPE_LABELS[t] }))}
                   />
                 </div>
 
