@@ -551,7 +551,7 @@ export function AbsencesView({
                         type="button"
                         onClick={() => openJustify(a)}
                         className="inline-flex items-center justify-center rounded-[8px] border-[1.5px] border-[#1B4F8F] bg-white px-2 text-[0.78125rem] font-semibold text-[#1B4F8F]"
-                        style={{ height: "32px", margin: "6px 0", lineHeight: 1 }}
+                        style={{ height: "28px", margin: "2px 0", lineHeight: 1 }}
                         aria-label={`Justifier l'absence du ${shortDate(a.date)}`}
                       >
                         Justifier
@@ -568,10 +568,10 @@ export function AbsencesView({
       )}
 
       {/* Barre de résumé */}
-      <div className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6" style={{ marginTop: "auto" }}>
-        <p className="text-[0.75rem] text-[#26313d]">
+      <div className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6" style={{ marginTop: "auto" }}>
+        <p className="text-[11px] text-[#26313d]">
           Total :{" "}
-          <strong className="text-[0.8125rem] text-[#16202b]">
+          <strong className="text-[12px] text-[#16202b]">
             {totalSessions} séance{totalSessions > 1 ? "s" : ""}
           </strong>{" "}
           • {formatHours(totalMinutes)} d&apos;absence
@@ -587,28 +587,28 @@ export function AbsencesView({
       <div
         role="status"
         aria-live="polite"
-        className="page-foot alertd flex flex-col items-center justify-center gap-1 px-4 py-3 text-center"
+        className="page-foot alertd flex items-center justify-center gap-2.5 px-3 py-1"
         style={{
           backgroundColor: levelStyle[level].bg,
           color: levelStyle[level].text,
         }}
       >
-        <span className="flex items-start justify-center gap-2">
-          <span className="mt-px shrink-0">
+        <span className="flex min-w-0 items-start gap-2 text-left">
+          <span className="mt-[1px] shrink-0 translate-x-[1px]">
             <IconeAlerte />
           </span>
-          <span className="min-w-0">
-            <span className="block text-[13px] font-bold leading-[18px]">{alerte.titre}</span>
-            <span className="block text-[13px] leading-[18px]">
+          <span className="min-w-0 text-[11px] leading-[15px]">
+            <span className="font-bold">{alerte.titre}</span>{" "}
+            <span>
               {alerte.detail}
               {pendingMention}
             </span>
             {level === "red" && (
-              <span className="mt-1 block text-[12px] leading-[18px]">{convocationLine}</span>
+              <span className="mt-0.5 block text-[10px] leading-[14px]">{convocationLine}</span>
             )}
           </span>
         </span>
-        <span className="whitespace-nowrap text-[0.75rem] font-bold tabular-nums">
+        <span className="shrink-0 whitespace-nowrap text-[10px] font-bold tabular-nums">
           {nonJustifiedCount} / {red}
         </span>
       </div>

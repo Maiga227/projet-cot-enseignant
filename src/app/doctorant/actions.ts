@@ -10,6 +10,7 @@ import { deposerVersionEtudiant } from "@/features/encadrement/server/documents-
 import { echapperHtml } from "@/features/encadrement/domain/sanitize";
 import {
   enregistrerNotesTp,
+  soumettreNotesTp,
   enregistrerPresencesSurveillance,
   repondreReunion,
   signalerIncident,
@@ -36,6 +37,26 @@ export async function enregistrerNotesAction(evaluationId: string, formData: For
   revalidatePath(`/doctorant/notes/${evaluationId}`);
   redirect(
     `/doctorant/notes/${encodeURIComponent(evaluationId)}${erreur ? `?erreur=${encodeURIComponent(erreur)}` : "?ok=1"}`,
+  );
+}
+
+export async function soumettreNotesAction(evaluationId: string, formData: FormData) {
+  const student = await requireStudent();
+  const notes: Record<string, number | null> = {};
+  for (const [k, v] of formData.entries()) {
+    if (!k.startsWith("note_")) continue;
+    const brut = String(v).trim();
+    notes[k.slice(5)] = brut === "" ? null : Number(brut.replace(",", "."));
+  }
+  let erreur = "";
+  try {
+    await soumettreNotesTp(student, evaluationId, notes);
+  } catch (e) {
+    erreur = messageErreur(e, "Transmission impossible.");
+  }
+  revalidatePath(`/doctorant/notes/${evaluationId}`);
+  redirect(
+    `/doctorant/notes/${encodeURIComponent(evaluationId)}${erreur ? `?erreur=${encodeURIComponent(erreur)}` : "?soumis=1"}`,
   );
 }
 

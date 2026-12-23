@@ -72,7 +72,7 @@ describe("capacités d'encadrement par rôle (co-encadrant = enseignant normal)"
     const doctRien = capacitesDoctorant([], []);
     expect(peut(doctRien, "seances.voir")).toBe(false);
     expect(peut(doctRien, "examens.surveiller", {}, { portee: "surveillance" })).toBe(false);
-    expect(menuDoctorant(doctRien).map((m) => m.label)).toEqual(["Tableau de bord", "Mon profil", "Emploi du temps", "Ma thèse", "Messagerie"]);
+    expect(menuDoctorant(doctRien).map((m) => m.label)).toEqual(["Tableau de bord", "Ma thèse", "Emploi du temps", "Messagerie", "Mon profil"]);
   });
 });
 

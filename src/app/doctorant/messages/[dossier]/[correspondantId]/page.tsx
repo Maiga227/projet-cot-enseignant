@@ -1,6 +1,6 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { requireStudent } from "@/lib/session";
-import { getDossiers, listCorrespondants, listThreads } from "@/features/encadrement/server/mail-service";
+import { getDossiers, listCorrespondants, listMessagesCorrespondant } from "@/features/encadrement/server/mail-service";
 import { normaliserDossier, normaliserLibelle, normaliserFiltre, MAIL_BASE_DOCTORANT } from "@/features/encadrement/domain/mail";
 import { MailThreadsScreen } from "@/features/encadrement/components/mail-threads-screen";
 import { DoctorantAppShell } from "../../../doctorant-shell";
@@ -19,7 +19,13 @@ export default async function DoctorantMailCorrespondantPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const student = await requireStudent();
-  const { dossier: dossierParam, correspondantId } = await params;
+  const { dossier: dossierParam, correspondantId: correspondantBrut } = await params;
+  let correspondantId = correspondantBrut;
+  try {
+    correspondantId = decodeURIComponent(correspondantBrut);
+  } catch {
+    correspondantId = correspondantBrut;
+  }
   const dossier = normaliserDossier(dossierParam);
   if (!dossier || dossier === "brouillons") notFound();
   const sp = await searchParams;
@@ -28,13 +34,13 @@ export default async function DoctorantMailCorrespondantPage({
   const q = premier(sp.q).trim().slice(0, 80);
   const acteur = { role: "etudiant" as const, id: student.id };
   const [list, counters, correspondants] = await Promise.all([
-    listThreads(acteur, { dossier, libelle: libelle ?? undefined, correspondant: correspondantId }),
+    listMessagesCorrespondant(acteur, { dossier, libelle: libelle ?? undefined, correspondant: correspondantId }),
     getDossiers(acteur),
     listCorrespondants(acteur, { dossier, libelle: libelle ?? undefined }),
   ]);
   const corr = correspondants.donnees.find((c) => c.id === correspondantId);
   const first = list.donnees[0];
-  if (!corr && !first) notFound();
+  if (!corr && !first) redirect(`${MAIL_BASE_DOCTORANT}/${dossier}`);
   const correspondant = corr
     ? { id: corr.id, nom: corr.nom, initiales: corr.initiales, type: corr.type, niveau_label: corr.niveau_label }
     : {

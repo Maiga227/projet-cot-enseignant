@@ -95,8 +95,8 @@ export function TeacherAssignmentsTable({ assignments }: { assignments: Assignme
           </tr>
         ))}
       </TableScroller>
-      <footer className="page-foot flex flex-wrap items-center justify-center gap-2 border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6">
-        <p className="foot-note justify-center">U-Connect · Espace professionnel enseignant</p>
+      <footer className="page-foot flex flex-wrap items-center justify-center gap-2 border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6">
+        <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">U-Connect · Espace professionnel enseignant</p>
       </footer>
     </>
   );
@@ -247,8 +247,8 @@ export function TeacherGroupStudentsTable({ assignment, students }: { assignment
           {students.length === 0 ? "Aucun étudiant inscrit dans ce groupe." : "Aucun étudiant trouvé."}
         </div>
       )}
-      <footer className="page-foot flex flex-wrap items-center justify-center gap-2 border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6">
-        <p className="foot-note justify-center">U-Connect · Espace professionnel enseignant</p>
+      <footer className="page-foot flex flex-wrap items-center justify-center gap-2 border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6">
+        <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">U-Connect · Espace professionnel enseignant</p>
       </footer>
     </>
   );

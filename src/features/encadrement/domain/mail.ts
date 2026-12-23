@@ -241,6 +241,40 @@ export type MailListResponse = {
   total_non_lus: number;
 };
 
+/** Une ligne de message dans la conversation avec un correspondant (tous les
+ * messages reçus et envoyés, du plus récent au plus ancien). */
+export type MailMessageLigneView = {
+  id: string;
+  fil_id: string;
+  objet: string;
+  expediteur: { nom: string; initiales: string };
+  de_moi: boolean;
+  apercu: string;
+  date_iso: string;
+  date_label: string;
+  non_lu: boolean;
+  suivis: boolean;
+  piece_jointe: boolean;
+  niveau_label: string | null;
+  encadrement_id: string | null;
+  correspondant_id: string;
+  correspondant_nom: string;
+  correspondant_initiales: string;
+  correspondant_type: "encadre" | "administration";
+  type: "encadre" | "administration";
+  libelles: MailLibelleId[];
+};
+
+export type MailMessagesResponse = {
+  donnees: MailMessageLigneView[];
+  pagination: { total: number; suivant: string | null };
+  dossier: MailDossierId | null;
+  libelle: MailLibelleId | null;
+  filtre: MailFiltre | null;
+  q: string;
+  total_non_lus: number;
+};
+
 export type MailDossierCompteur = {
   id: MailDossierId;
   label: string;
@@ -369,7 +403,6 @@ export function construireCorpsReponse(src: CitationSource): string {
     ];
     return sanitizeHtml(entete.join(""));
   }
-  return sanitizeHtml(
-    `<p><br></p><p>Le ${echapperHtml(src.dateLabel)}, ${echapperHtml(src.expediteurNom)} a écrit :</p><blockquote>${corps}</blockquote>`,
-  );
+  // Répondre / répondre à tous : le corps reste vide (pas de citation).
+  return "";
 }

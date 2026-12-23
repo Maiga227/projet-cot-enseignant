@@ -48,12 +48,14 @@ export function TeacherMobileMenu({ affiliationLabel = null, msgUnread = 0, aSur
   const brand = useBrand();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+  const phoneRef = useRef<HTMLElement | null>(null);
   const debutGlissement = useRef<number | null>(null);
 
   const fermer = useCallback(() => {
-    const phone = document.querySelector<HTMLElement>(".phone");
+    const phone = phoneRef.current ?? document.querySelector<HTMLElement>(".phone");
     phone?.removeAttribute("inert");
     phone?.removeAttribute("aria-hidden");
+    phoneRef.current = null;
     setOpen(false);
     triggerRef.current?.focus({ preventScroll: true });
   }, []);
@@ -75,6 +77,7 @@ export function TeacherMobileMenu({ affiliationLabel = null, msgUnread = 0, aSur
     if (!open) return;
 
     const phone = document.querySelector<HTMLElement>(".phone");
+    phoneRef.current = phone;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     if (phone) {
@@ -113,10 +116,12 @@ export function TeacherMobileMenu({ affiliationLabel = null, msgUnread = 0, aSur
       cancelAnimationFrame(raf1);
       cancelAnimationFrame(raf2);
       document.body.style.overflow = overflow;
-      if (phone) {
-        phone.removeAttribute("inert");
-        phone.removeAttribute("aria-hidden");
+      const p = phoneRef.current ?? phone;
+      if (p) {
+        p.removeAttribute("inert");
+        p.removeAttribute("aria-hidden");
       }
+      phoneRef.current = null;
       document.removeEventListener("keydown", onKey);
     };
   }, [open, fermer]);

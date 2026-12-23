@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { IconBack, IconCompose, IconMail, IconSearch } from "./icons";
+import { IconBack, IconCompose, IconMail, IconSearch, IconTrash } from "./icons";
 import { UiSelect } from "@/components/ui-select";
 import { MailRail } from "./mail-folder-nav";
 import { MailToastHost } from "./mail-toast-host";
@@ -15,6 +16,7 @@ import type {
   MailRowView,
 } from "../domain/mail";
 import { urlCorrespondantMail } from "../domain/mail";
+import { api } from "../api/client";
 
 const DOSSIER_LABEL: Record<MailDossierId, string> = {
   reception: "Réception",
@@ -55,9 +57,11 @@ export function MailCorrespondentsScreen({
   initialSearch?: string;
   basePath?: string;
 }) {
+  const router = useRouter();
   const [search, setSearch] = useState(initialSearch);
   const [type, setType] = useState<TypeFiltre>("tous");
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [viderEnCours, setViderEnCours] = useState(false);
 
   const estBrouillons = dossier === "brouillons" && !libelle;
   const titre = libelle ? LIBELLE_LABEL[libelle] : DOSSIER_LABEL[dossier];
@@ -91,6 +95,27 @@ export function MailCorrespondentsScreen({
       : pluriel(correspondants.length, "correspondant", "correspondants");
 
   const retourMessagerie = `${basePath}/${dossier}${libelle ? `?libelle=${libelle}` : ""}`;
+
+  async function viderCorbeille() {
+    if (!window.confirm("Vider la corbeille ?")) return;
+    setViderEnCours(true);
+    try {
+      const r = await api.fils({ dossier: "corbeille", limite: 500 });
+      if (r.ok) {
+        const ids = [...new Set(r.data.donnees.map((t) => t.id))];
+        for (const id of ids) {
+          try {
+            await api.actionFil(id, "supprimer");
+          } catch {
+            /* ignore */
+          }
+        }
+      }
+    } finally {
+      setViderEnCours(false);
+      router.refresh();
+    }
+  }
 
   return (
     <div className="mailPage">
@@ -188,6 +213,20 @@ export function MailCorrespondentsScreen({
           </header>
 
           <div className="mailListSurface">
+            {dossier === "corbeille" ? (
+              <div className="mailCorbeilleBar">
+                <span className="mailCorbeilleInfo">Corbeille</span>
+                <button
+                  type="button"
+                  className="mailReplyBtn"
+                  disabled={viderEnCours}
+                  onClick={() => void viderCorbeille()}
+                >
+                  <IconTrash size={17} />
+                  <span>Vider la corbeille</span>
+                </button>
+              </div>
+            ) : null}
             {estBrouillons ? (
               brouillonsFiltres.length === 0 ? (
                 <div className="mailEmpty">

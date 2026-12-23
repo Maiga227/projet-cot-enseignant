@@ -6,7 +6,6 @@ import { getMaThese, getMoi, getSeancesMoi } from "@/features/doctorant/server/m
 import {
   IconeEmploiDuTemps,
   IconeEncadres,
-  IconeEnseignements,
   IconeMessagerie,
   IconeNotes,
   IconeSupportDeCours,
@@ -35,15 +34,6 @@ export default async function DoctorantHomePage() {
     sousTitre: "Séances, surveillances, réunions",
     Icone: IconeEmploiDuTemps,
   });
-  if (peut(caps, "seances.voir")) {
-    const n = moi.affectations.filter((a) => a.statut === "active" || a.statut === "a_venir").length;
-    cartes.push({
-      href: "/doctorant/affectations",
-      titre: "Mes affectations",
-      sousTitre: `${n} affectation${n > 1 ? "s" : ""} active${n > 1 ? "s" : ""}`,
-      Icone: IconeEnseignements,
-    });
-  }
   if (peut(caps, "notes.enregistrer", { type: "TP" })) {
     cartes.push({
       href: "/doctorant/notes",
@@ -106,37 +96,47 @@ export default async function DoctorantHomePage() {
           </p>
         </header>
 
-        <div className="page-scroll px-4 py-5 sm:px-6">
-          <section className="mx-auto grid w-full max-w-[1200px] grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+        <div className="dash-body flex min-h-0 flex-1 flex-col px-3 pt-2.5">
+          <div className="dash-grid grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2">
             {cartes.map((c) => (
               <Link
                 key={c.href}
                 href={c.href}
-                className="relative flex min-h-[116px] flex-col justify-between gap-3 rounded-[6px] border border-[#dde1e8] bg-white p-4 transition-colors hover:bg-[#f6f8fb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b4a8a]"
+                className="dash-card relative flex min-h-0 flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
               >
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#dfe8f7] text-[#1b4a8a]" aria-hidden="true">
-                  <c.Icone size={22} />
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#dfe8f7] text-[#1b4a8a]" aria-hidden="true">
+                  <c.Icone size={18} />
                 </span>
                 {c.pastille ? (
                   <span
-                    className="absolute right-3 top-3 inline-flex min-w-[22px] items-center justify-center rounded-full bg-[#c62828] px-1.5 text-[11px] font-bold leading-[18px] text-white"
+                    className="absolute right-2 top-2 inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#c62828] px-1 text-[10px] font-bold leading-[16px] text-white"
                     aria-label={`${c.pastille} non lus`}
                   >
                     {c.pastille > 99 ? "99+" : c.pastille}
                   </span>
                 ) : null}
-                <span>
-                  <span className="block text-[16px] font-bold leading-tight text-[#111827]">{c.titre}</span>
-                  <span className="mt-0.5 block text-[13px] leading-snug text-[#4b5563]">{c.sousTitre}</span>
-                </span>
+                <p className="dash-card-title mt-1.5 text-[0.8125rem] font-bold leading-tight text-[#16202b]">
+                  {c.titre}
+                </p>
+                <p className="dash-card-sub mt-0.5 line-clamp-1 text-[0.6875rem] leading-snug text-[#5f7083]">
+                  {c.sousTitre}
+                </p>
               </Link>
             ))}
-          </section>
+          </div>
 
-          <section className="mx-auto mt-6 w-full max-w-[1200px] rounded-[6px] border border-[#dde1e8] bg-white p-4">
-            <h2 className="text-[15px] font-bold text-[#16202b]">Aujourd&apos;hui</h2>
-            <p className="mt-1 text-sm text-[#4b5563]">{aujourdhui}</p>
-          </section>
+          <Link
+            href="/doctorant/emploi-du-temps"
+            className="dash-today mt-2 flex shrink-0 items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
+          >
+            <span className="block w-[3px] shrink-0 self-stretch rounded-full bg-[var(--brand)]" />
+            <span className="min-w-0">
+              <span className="dash-today-title block text-[0.8125rem] font-bold text-[#16202b]">Aujourd&apos;hui</span>
+              <span className="dash-today-sub mt-0.5 line-clamp-2 block text-[0.75rem] leading-snug text-[#3b4a59]">
+                {aujourdhui}
+              </span>
+            </span>
+          </Link>
         </div>
 
         <DoctorantFooter />

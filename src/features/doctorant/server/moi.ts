@@ -152,6 +152,68 @@ export async function getSeancesMoi(student: EtudiantSession): Promise<SeanceAff
   return seances;
 }
 
+export type DoctorantSeanceDetail = {
+  seance: SeanceAffecteeView;
+  students: { id: string; studentNumber: string; lastName: string; firstName: string }[];
+  attendance: Record<string, "PRESENT" | "ABSENT">;
+};
+
+/** Détail d'une séance doctorant + liste des étudiants + appel enregistré. */
+export async function getSeanceDetailDoctorant(
+  student: EtudiantSession,
+  seanceId: string,
+): Promise<DoctorantSeanceDetail | null> {
+  const seances = await getSeancesMoi(student);
+  const seance = seances.find((s) => s.id === seanceId);
+  if (!seance) return null;
+
+  // Étudiants : depuis l'évaluation TP/TD correspondante (ue + groupe).
+  let students: { id: string; studentNumber: string; lastName: string; firstName: string }[] = [];
+  if (seance.role !== "surveillant") {
+    try {
+      const ev = await db.evaluationCentrale.findFirst({
+        where: { ue: seance.ue, groupe: seance.groupe ?? undefined },
+        orderBy: { id: "asc" },
+      });
+      if (ev) {
+        const etus = JSON.parse(ev.etudiants) as { id: string; matricule: string; nom: string }[];
+        students = etus.map((e) => {
+          const parts = e.nom.trim().split(/\s+/);
+          const lastName = parts.length > 1 ? parts[parts.length - 1] : e.nom;
+          const firstName = parts.length > 1 ? parts.slice(0, -1).join(" ") : "";
+          return { id: e.id, studentNumber: e.matricule, lastName, firstName };
+        });
+      }
+    } catch {
+      students = [];
+    }
+  }
+
+  const rows = await db.presenceSeanceDoctorant.findMany({ where: { seanceId } });
+  const attendance: Record<string, "PRESENT" | "ABSENT"> = {};
+  for (const r of rows) attendance[r.etudiantId] = r.statut === "ABSENT" ? "ABSENT" : "PRESENT";
+
+  return { seance, students, attendance };
+}
+
+/** Enregistre l'appel d'une séance doctorant. */
+export async function enregistrerPresenceSeanceDoctorant(
+  seanceId: string,
+  presences: Record<string, "PRESENT" | "ABSENT">,
+  acteurId: string,
+): Promise<void> {
+  const entries = Object.entries(presences);
+  await db.$transaction(
+    entries.map(([etudiantId, statut]) =>
+      db.presenceSeanceDoctorant.upsert({
+        where: { seanceId_etudiantId: { seanceId, etudiantId } },
+        create: { seanceId, etudiantId, statut, enregistrePar: acteurId },
+        update: { statut, enregistrePar: acteurId, enregistreLe: new Date() },
+      }),
+    ),
+  );
+}
+
 export async function getMoi(student: EtudiantSession): Promise<MoiView> {
   const aff = faculteEtDepartement(student.program);
   const [affectations, surveillances] = await Promise.all([
@@ -203,6 +265,22 @@ export async function enregistrerNotesTp(
   if (!ev) throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'avez pas accès à cette évaluation.");
   const affectation = affs.find((a) => a.type === "TP" && a.ue === ev.ue && a.groupes.includes(ev.groupe));
   return getCentralClient().enregistrerNotes(evaluationId, notes, {
+    acteurId: student.id,
+    acteurRole: "etudiant",
+    affectationId: affectation?.id ?? null,
+  });
+}
+
+export async function soumettreNotesTp(
+  student: EtudiantSession,
+  evaluationId: string,
+  notes: Record<string, number | null>,
+): Promise<EvaluationTpView> {
+  await enregistrerNotesTp(student, evaluationId, notes);
+  const [ev, affs] = await Promise.all([getEvaluationTp(student, evaluationId), getAffectationsMoi(student)]);
+  if (!ev) throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'avez pas accès à cette évaluation.");
+  const affectation = affs.find((a) => a.type === "TP" && a.ue === ev.ue && a.groupes.includes(ev.groupe));
+  return getCentralClient().soumettreEvaluation(evaluationId, {
     acteurId: student.id,
     acteurRole: "etudiant",
     affectationId: affectation?.id ?? null,

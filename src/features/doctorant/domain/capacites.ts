@@ -234,7 +234,7 @@ export type EntreeMenu = {
 export function menuDoctorant(capacites: Capacite[]): EntreeMenu[] {
   const menu: EntreeMenu[] = [
     { href: "/doctorant", label: "Tableau de bord", icone: "tableau" },
-    { href: "/doctorant/profil", label: "Mon profil", icone: "profil" },
+    { href: "/doctorant/ma-these", label: "Ma thèse", icone: "encadres" },
   ];
   const aAffectation = peut(capacites, "seances.voir");
   if (aAffectation) {
@@ -250,8 +250,8 @@ export function menuDoctorant(capacites: Capacite[]): EntreeMenu[] {
   if (peut(capacites, "examens.surveiller", {}, { portee: "surveillance" })) {
     menu.push({ href: "/doctorant/surveillances", label: "Surveillances", icone: "surveillances" });
   }
-  menu.push({ href: "/doctorant/ma-these", label: "Ma thèse", icone: "encadres" });
   menu.push({ href: "/doctorant/messages", label: "Messagerie", icone: "messagerie", badge: "messages" });
+  menu.push({ href: "/doctorant/profil", label: "Mon profil", icone: "profil" });
   return menu;
 }
 

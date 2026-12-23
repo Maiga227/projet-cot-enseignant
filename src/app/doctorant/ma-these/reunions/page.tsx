@@ -29,13 +29,13 @@ export default async function DoctorantReunionsPage({
           titre="Réunions de thèse"
           sousTitre="Réunions proposées par votre directeur ou vos co-encadrants"
           action={
-            <Link href="/doctorant/ma-these" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#1b4a8a] underline">
+            <Link href="/doctorant/ma-these" className="inline-flex min-h-9 items-center text-[13px] font-semibold text-[#1b4a8a] underline">
               Retour
             </Link>
           }
         />
-        <div className="page-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-6 md:px-8">
-          <div className="w-full space-y-3">
+        <div className="page-scroll min-h-0 flex-1 overflow-y-auto px-4 py-2 md:px-8">
+          <div className="w-full space-y-2.5">
             {ok ? (
               <p role="status" className="rounded-[6px] bg-[#dfe8f7] px-4 py-2.5 text-sm font-medium text-[#1b4a8a]">
                 Votre réponse a été transmise au directeur.

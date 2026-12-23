@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentStudent } from "@/lib/session";
 import { getCurrentTeacher } from "@/lib/teacher-session";
+import { estDoctorant } from "@/features/doctorant/server/moi";
 import { getBrand } from "@/lib/brand";
 import { BrandProvider } from "@/components/brand-provider";
 import { LoginForm } from "./login-form";
@@ -12,7 +13,10 @@ export default async function ConnexionPage() {
   const teacher = await getCurrentTeacher();
   if (teacher) redirect("/enseignant");
   const student = await getCurrentStudent();
-  if (student) redirect("/tableau-de-bord");
+  if (student) {
+    if (estDoctorant(student)) redirect("/doctorant");
+    redirect("/tableau-de-bord");
+  }
   const brand = await getBrand();
   const year = new Date().getFullYear();
 

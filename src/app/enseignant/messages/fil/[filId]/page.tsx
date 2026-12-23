@@ -26,6 +26,7 @@ export default async function TeacherMailThreadPage({
   const filtre = normaliserFiltre(premier(sp.filtre));
   const q = premier(sp.q).trim().slice(0, 80);
   const encadrement = premier(sp.encadrement).trim() || null;
+  const message = premier(sp.message).trim() || null;
 
   const acteur = { role: "enseignant" as const, id: teacher.id };
   const opts = {
@@ -59,6 +60,7 @@ export default async function TeacherMailThreadPage({
         }}
         userId={teacher.id}
         teacherName={`${teacher.firstName} ${teacher.lastName}`}
+        initialMessageId={message}
       />
     </TeacherAppShell>
   );

@@ -50,6 +50,8 @@ import {
   type MailFiltre,
   type MailLibelleId,
   type MailListResponse,
+  type MailMessageLigneView,
+  type MailMessagesResponse,
   type MailMessageView,
   type MailMode,
   type MailParticipant,
@@ -365,8 +367,8 @@ function resumeFil(conv: ConvChargee, acteur: Pick<Acteur, "role" | "id">, ctx: 
     conv,
     dernier,
     nonLus: compterNonLusFil(conv.messages, acteur),
-    recu: conv.messages.some((m) => m.auteurRole !== "enseignant"),
-    envoye: conv.messages.some((m) => m.auteurRole === "enseignant"),
+    recu: conv.messages.some((m) => !estDeMoi(m, conv, acteur)),
+    envoye: conv.messages.some((m) => estDeMoi(m, conv, acteur)),
     objet: objetFilDe(conv),
     correspondant: correspondantDe(conv, ctx, acteur),
     libelles: libellesDe(conv),
@@ -1070,6 +1072,72 @@ export async function listThreads(
   };
 }
 
+/**
+ * Liste tous les messages échangés avec un correspondant dans le dossier
+ * courant (reçus et envoyés), du plus récent au plus ancien. Chaque ligne
+ * pointe vers le message précis à ouvrir.
+ */
+export async function listMessagesCorrespondant(
+  acteur: Pick<Acteur, "role" | "id">,
+  options: ListMailOptions = {},
+): Promise<MailMessagesResponse> {
+  if (acteur.role === "enseignant") await traiterEnvoisProgrammes(acteur.id);
+  const sel = normaliserSelection(options);
+  const { tous, ctx } = await chargerFilsActeur(acteur, sel);
+  const maintenant = new Date();
+  const lignes: MailMessageLigneView[] = [];
+  for (const res of tous) {
+    for (const m of res.conv.messages) {
+      const deMoi = estDeMoi(m, res.conv, acteur);
+      const auteur = auteurDe(m, res.conv, ctx);
+      const iso = m.creeLe.toISOString();
+      lignes.push({
+        id: m.id,
+        fil_id: res.conv.id,
+        objet: objetAffichage(m.objet || res.conv.objet || objetFilDe(res.conv)),
+        expediteur: { nom: deMoi ? "Moi" : auteur.nom, initiales: auteur.initiales },
+        de_moi: deMoi,
+        apercu: apercuMessage(m),
+        date_iso: iso,
+        date_label: conversationTimeLabel(iso, maintenant),
+        non_lu: !deMoi && m.statut !== "lu",
+        suivis: suiviDe(res.conv, acteur),
+        piece_jointe: parsePieces(m.piecesJointes).length > 0,
+        niveau_label: res.niveau_label,
+        encadrement_id: res.conv.encadrementId,
+        correspondant_id: res.correspondant.id,
+        correspondant_nom: res.correspondant.nom,
+        correspondant_initiales: res.correspondant.initiales,
+        correspondant_type: res.correspondant.role === "administration" ? "administration" : "encadre",
+        type: res.conv.type === "administration" ? "administration" : "encadre",
+        libelles: res.libelles,
+      });
+    }
+  }
+  lignes.sort((a, b) => new Date(b.date_iso).getTime() - new Date(a.date_iso).getTime());
+  const total = lignes.length;
+  let debut = 0;
+  if (options.curseur) {
+    const idx = lignes.findIndex((l) => l.id === options.curseur);
+    if (idx >= 0) debut = idx + 1;
+  }
+  const limite = Math.min(Math.max(options.limite ?? 200, 1), 500);
+  const page = lignes.slice(debut, debut + limite);
+  const suivant = debut + limite < total ? page[page.length - 1]?.id ?? null : null;
+  const totalNonLus = await getUnreadCounter(
+    acteur.role === "enseignant" ? { role: "enseignant", id: acteur.id } : { role: "etudiant", id: acteur.id },
+  );
+  return {
+    donnees: page,
+    pagination: { total, suivant },
+    dossier: sel.libelle ? null : sel.dossier,
+    libelle: sel.libelle,
+    filtre: sel.filtre,
+    q: sel.q,
+    total_non_lus: totalNonLus,
+  };
+}
+
 /** Regroupe les fils d'un dossier par correspondant (écran S6). */
 export async function listCorrespondants(
   acteur: Pick<Acteur, "role" | "id">,
@@ -1511,6 +1579,7 @@ export async function envoyerNouveau(
       lastMessageAt: maintenant,
       teacherLastReadAt: maintenant,
       ...(conv.teacherFolder === "corbeille" ? { teacherFolder: "reception" } : {}),
+      ...(conv.studentFolder === "corbeille" ? { studentFolder: "reception" } : {}),
       ...(!conv.objet && contenu.objet ? { objet: contenu.objet } : {}),
     },
   });
@@ -1716,8 +1785,8 @@ export async function repondreFil(
     data: {
       lastMessageAt: maintenant,
       ...(acteur.role === "enseignant"
-        ? { teacherLastReadAt: maintenant, ...(dossierDe(conv, acteur) === "corbeille" ? { teacherFolder: "reception" } : {}) }
-        : { studentLastReadAt: maintenant, ...(dossierDe(conv, acteur) === "corbeille" ? { studentFolder: "reception" } : {}) }),
+        ? { teacherLastReadAt: maintenant, ...(dossierDe(conv, acteur) === "corbeille" ? { teacherFolder: "reception" } : {}), ...(conv.studentFolder === "corbeille" ? { studentFolder: "reception" } : {}) }
+        : { studentLastReadAt: maintenant, ...(dossierDe(conv, acteur) === "corbeille" ? { studentFolder: "reception" } : {}), ...(conv.teacherFolder === "corbeille" ? { teacherFolder: "reception" } : {}) }),
       ...(!conv.objet && sujet ? { objet: objetSource || sujet } : {}),
     },
   });

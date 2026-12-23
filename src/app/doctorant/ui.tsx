@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 
 export function DoctorantFooter() {
   return (
-    <footer className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center">
-      <p className="foot-note justify-center text-xs text-[#6b7b8c]">U-Connect · Espace doctorant</p>
+    <footer className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-2 text-center">
+      <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">U-Connect · Espace doctorant</p>
     </footer>
   );
 }
@@ -41,18 +41,18 @@ export function StatutPuce({ label }: { label: string }) {
 
 export function InfoBanner({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-[6px] bg-[#edf0f5] px-4 py-3 text-[14px] leading-snug text-[#4b5563]">{children}</p>
+    <p className="shrink-0 rounded-[6px] bg-[#edf0f5] px-3 py-2 text-[13px] leading-snug text-[#4b5563]">{children}</p>
   );
 }
 
 export function PageHead({ titre, sousTitre, action }: { titre: string; sousTitre?: string; action?: ReactNode }) {
   return (
-    <header className="flex flex-wrap items-start justify-between gap-3 px-4 pb-2 pt-2 md:px-8">
+    <header className="page-head flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[var(--border)] bg-white px-4 py-2 md:px-8">
       <div className="min-w-0">
-        <h1 className="break-words text-[1.375rem] font-bold leading-tight text-[#16202b] md:text-[1.5rem]">{titre}</h1>
-        {sousTitre ? <p className="mt-0.5 text-[13px] text-[#5f7083]">{sousTitre}</p> : null}
+        <h1 className="page-title break-words text-[1.25rem] font-bold leading-tight text-[#16202b]">{titre}</h1>
+        {sousTitre ? <p className="muted mt-0.5 text-[0.8125rem] leading-snug">{sousTitre}</p> : null}
       </div>
-      {action}
+      {action ? <div className="shrink-0">{action}</div> : null}
     </header>
   );
 }

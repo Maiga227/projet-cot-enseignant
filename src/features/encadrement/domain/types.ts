@@ -341,6 +341,8 @@ export type EncadrementDocumentView = {
   date_label: string;
   versions: DocumentVersionView[];
   commentaires: DocumentCommentaireView[];
+  /** Vrai si l'élément appartient à l'utilisateur connecté (doctorant). */
+  owned?: boolean;
 };
 
 export type EncadrementDossierView = {
@@ -348,6 +350,8 @@ export type EncadrementDossierView = {
   nom: string;
   nombre_documents: number;
   documents: EncadrementDocumentView[];
+  /** Vrai si le dossier a été créé par l'utilisateur connecté (doctorant). */
+  owned?: boolean;
 };
 
 export type EncadrementDocumentsView = {

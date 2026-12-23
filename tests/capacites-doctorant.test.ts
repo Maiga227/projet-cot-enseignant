@@ -55,14 +55,14 @@ describe("capacités et menus par capacité (Espace doctorant)", () => {
     expect(peut(caps, "examens.surveiller", {}, { portee: "surveillance" })).toBe(true);
     expect(labels(caps)).toEqual([
       "Tableau de bord",
-      "Mon profil",
+      "Ma thèse",
       "Mes affectations",
       "Emploi du temps",
       "Notes et évaluations",
       "Support de cours",
       "Surveillances",
-      "Ma thèse",
       "Messagerie",
+      "Mon profil",
     ]);
   });
 
@@ -81,7 +81,7 @@ describe("capacités et menus par capacité (Espace doctorant)", () => {
 
   it("doctorant sans affectation : menu réduit", () => {
     const caps = capacitesDoctorant([], []);
-    expect(labels(caps)).toEqual(["Tableau de bord", "Mon profil", "Emploi du temps", "Ma thèse", "Messagerie"]);
+    expect(labels(caps)).toEqual(["Tableau de bord", "Ma thèse", "Emploi du temps", "Messagerie", "Mon profil"]);
     expect(peut(caps, "seances.voir")).toBe(false);
     expect(peut(caps, "supports.deposer")).toBe(false);
   });
@@ -90,6 +90,6 @@ describe("capacités et menus par capacité (Espace doctorant)", () => {
     const caps = capacitesDoctorant([{ ...tp, statut: "terminee" }], []);
     expect(peut(caps, "seances.voir")).toBe(false);
     expect(peut(caps, "notes.enregistrer", { type: "TP" })).toBe(false);
-    expect(labels(caps)).toEqual(["Tableau de bord", "Mon profil", "Emploi du temps", "Ma thèse", "Messagerie"]);
+    expect(labels(caps)).toEqual(["Tableau de bord", "Ma thèse", "Emploi du temps", "Messagerie", "Mon profil"]);
   });
 });

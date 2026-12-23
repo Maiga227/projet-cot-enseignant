@@ -1,6 +1,6 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { requireTeacher } from "@/lib/teacher-session";
-import { getDossiers, listCorrespondants, listThreads } from "@/features/encadrement/server/mail-service";
+import { getDossiers, listCorrespondants, listMessagesCorrespondant } from "@/features/encadrement/server/mail-service";
 import { normaliserDossier, normaliserLibelle, normaliserFiltre } from "@/features/encadrement/domain/mail";
 import { MailThreadsScreen } from "@/features/encadrement/components/mail-threads-screen";
 import { TeacherAppShell } from "../../../teacher-app-shell";
@@ -19,7 +19,13 @@ export default async function TeacherMailCorrespondantPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const teacher = await requireTeacher();
-  const { dossier: dossierParam, correspondantId } = await params;
+  const { dossier: dossierParam, correspondantId: correspondantBrut } = await params;
+  let correspondantId = correspondantBrut;
+  try {
+    correspondantId = decodeURIComponent(correspondantBrut);
+  } catch {
+    correspondantId = correspondantBrut;
+  }
   const dossier = normaliserDossier(dossierParam);
   if (!dossier || dossier === "brouillons") notFound();
 
@@ -30,14 +36,14 @@ export default async function TeacherMailCorrespondantPage({
 
   const acteur = { role: "enseignant" as const, id: teacher.id };
   const [list, counters, correspondants] = await Promise.all([
-    listThreads(acteur, { dossier, libelle: libelle ?? undefined, correspondant: correspondantId }),
+    listMessagesCorrespondant(acteur, { dossier, libelle: libelle ?? undefined, correspondant: correspondantId }),
     getDossiers(acteur),
     listCorrespondants(acteur, { dossier, libelle: libelle ?? undefined }),
   ]);
 
   const corr = correspondants.donnees.find((c) => c.id === correspondantId);
   const first = list.donnees[0];
-  if (!corr && !first) notFound();
+  if (!corr && !first) redirect(`/enseignant/messages/${dossier}`);
 
   const correspondant = corr
     ? {

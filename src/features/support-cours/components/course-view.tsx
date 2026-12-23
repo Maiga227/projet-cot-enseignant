@@ -301,6 +301,7 @@ export function TeacherCourseView({
   readOnly = false,
   basePath = "/enseignant/support-de-cours",
   downloadBase = "/api/enseignant/support-de-cours",
+  apiBase = "/api/enseignant/support-de-cours",
   footerText = "U-Connect · Espace professionnel enseignant",
   helpText,
 }: {
@@ -308,6 +309,7 @@ export function TeacherCourseView({
   readOnly?: boolean;
   basePath?: string;
   downloadBase?: string;
+  apiBase?: string;
   footerText?: string;
   helpText?: string;
 }) {
@@ -378,7 +380,7 @@ export function TeacherCourseView({
 
   const ouvrirMenuFichier = (file: SupportFileItem, x: number, y: number) => {
     const items: SupportMenuItem[] = [
-      { label: "Télécharger", href: `/api/enseignant/support-de-cours/fichiers/${file.id}/download` },
+      { label: "Télécharger", href: `${apiBase}/fichiers/${file.id}/download` },
     ];
     if (file.owned) {
       items.push({
@@ -421,10 +423,10 @@ export function TeacherCourseView({
     const creation = dialogue.mode === "create";
     const estDossier = dialogue.kind === "FOLDER";
     const url = creation
-      ? "/api/enseignant/support-de-cours/dossiers"
+      ? `${apiBase}/dossiers`
       : estDossier
-        ? `/api/enseignant/support-de-cours/dossiers/${dialogue.itemId}`
-        : `/api/enseignant/support-de-cours/fichiers/${dialogue.itemId}`;
+        ? `${apiBase}/dossiers/${dialogue.itemId}`
+        : `${apiBase}/fichiers/${dialogue.itemId}`;
     const resultat = await callApi(url, {
       method: creation ? "POST" : "PATCH",
       body: JSON.stringify(creation ? { courseId: course.id, parentId: dialogue.parentId, name } : { name }),
@@ -454,8 +456,8 @@ export function TeacherCourseView({
     if (!cible) return null;
     const url =
       cible.kind === "FOLDER"
-        ? `/api/enseignant/support-de-cours/dossiers/${cible.id}`
-        : `/api/enseignant/support-de-cours/fichiers/${cible.id}`;
+        ? `${apiBase}/dossiers/${cible.id}`
+        : `${apiBase}/fichiers/${cible.id}`;
     const resultat = await callApi(url, { method: "DELETE" });
     if (resultat.ok) {
       setDeleteTarget(null);
@@ -726,6 +728,7 @@ export function TeacherCourseView({
           courseId={course.id}
           parentId={addDialog.parentId}
           destination={addDialog.destination}
+          uploadUrl={`${apiBase}/fichiers`}
           onCancel={() => setAddDialog(null)}
           onUploaded={() => {
             setAddDialog(null);

@@ -26,6 +26,7 @@ export default async function DoctorantMailThreadPage({
   const filtre = normaliserFiltre(premier(sp.filtre));
   const q = premier(sp.q).trim().slice(0, 80);
   const encadrement = premier(sp.encadrement).trim() || null;
+  const message = premier(sp.message).trim() || null;
   const acteur = { role: "etudiant" as const, id: student.id };
   let thread;
   try {
@@ -51,6 +52,7 @@ export default async function DoctorantMailThreadPage({
         teacherName={`${student.firstName} ${student.lastName}`}
         basePath={MAIL_BASE_DOCTORANT}
         side="encadre"
+        initialMessageId={message}
       />
     </DoctorantAppShell>
   );

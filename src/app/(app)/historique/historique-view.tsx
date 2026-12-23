@@ -255,14 +255,14 @@ export function HistoriqueView({
       </section>
 
       {/* Bas de page : accès aux documents */}
-      <footer className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6" style={{ marginTop: "auto" }}>
-        <p className="text-[0.75rem] text-[#26313d]">
-          Total : <strong className="text-[0.8125rem] text-[#16202b]">{semesters.length} semestres</strong> • {validatedCount} validés
+      <footer className="page-foot mt-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6" style={{ marginTop: "auto" }}>
+        <p className="text-[11px] text-[#26313d]">
+          Total : <strong className="text-[12px] text-[#16202b]">{semesters.length} semestres</strong> • {validatedCount} validés
         </p>
         <Link
           href="/documents"
-          className="mt-1 inline-flex items-center text-[0.8125rem] font-semibold text-[#1B4F8F]"
-          style={{ minHeight: 32 }}
+          className="inline-flex items-center text-[12px] font-semibold text-[#1B4F8F]"
+          style={{ minHeight: 28 }}
         >
           Documents ›
         </Link>

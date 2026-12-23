@@ -13,12 +13,14 @@ export function AddFileDialog({
   destination,
   onCancel,
   onUploaded,
+  uploadUrl = "/api/enseignant/support-de-cours/fichiers",
 }: {
   courseId: string;
   parentId: string | null;
   destination: string;
   onCancel: () => void;
   onUploaded: () => void;
+  uploadUrl?: string;
 }) {
   const [phase, setPhase] = useState<Phase>("choose");
   const [file, setFile] = useState<File | null>(null);
@@ -49,7 +51,7 @@ export function AddFileDialog({
 
     const xhr = new XMLHttpRequest();
     xhrRef.current = xhr;
-    xhr.open("POST", "/api/enseignant/support-de-cours/fichiers");
+    xhr.open("POST", uploadUrl);
     xhr.upload.onprogress = (event) => {
       if (!monteRef.current) return;
       if (event.lengthComputable && event.total > 0) {

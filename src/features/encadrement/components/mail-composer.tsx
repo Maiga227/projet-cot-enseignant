@@ -24,7 +24,7 @@ import {
 import { api } from "../api/client";
 import type { MailComposeView, MailDirectoryResponse, MailParticipant } from "../domain/mail";
 import { PALETTE_COULEURS_TEXTE } from "../domain/mail";
-import { retirerImagesJointes, sanitizeHtml } from "../domain/sanitize";
+import { echapperHtml, retirerImagesJointes, sanitizeHtml } from "../domain/sanitize";
 import { formatTaille } from "../domain/types";
 
 type PendingPiece = {
@@ -104,6 +104,12 @@ export function MailComposer({
   const [bold, setBold] = useState(false);
   const [italic, setItalic] = useState(false);
   const [underline, setUnderline] = useState(false);
+  const [collage, setCollage] = useState<{
+    html: string;
+    texte: string;
+    left: number;
+    top: number;
+  } | null>(null);
 
   const bodyRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -112,6 +118,25 @@ export function MailComposer({
   const idemKeyRef = useRef<string>(uid());
   const initialSetRef = useRef(false);
   const savedRangeRef = useRef<Range | null>(null);
+  const collageRef = useRef<HTMLDivElement>(null);
+  const collageRangeRef = useRef<Range | null>(null);
+
+  useEffect(() => {
+    if (!collage) return;
+    function surClic(e: MouseEvent) {
+      if (collageRef.current && e.target instanceof Node && collageRef.current.contains(e.target)) return;
+      setCollage(null);
+    }
+    function surTouche(e: KeyboardEvent) {
+      if (e.key === "Escape") setCollage(null);
+    }
+    window.addEventListener("mousedown", surClic);
+    window.addEventListener("keydown", surTouche);
+    return () => {
+      window.removeEventListener("mousedown", surClic);
+      window.removeEventListener("keydown", surTouche);
+    };
+  }, [collage]);
 
   useEffect(() => {
     if (bodyRef.current && !initialSetRef.current) {
@@ -325,6 +350,80 @@ export function MailComposer({
       );
       return null;
     }
+  }
+
+  function surColler(e: React.ClipboardEvent<HTMLDivElement>) {
+    const data = e.clipboardData;
+    if (!data) return;
+    const htmlBrut = data.getData("text/html");
+    const texte = data.getData("text/plain");
+    if (!htmlBrut || !htmlBrut.trim()) return;
+    e.preventDefault();
+    const propre = sanitizeHtml(htmlBrut);
+    const contenu = propre.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
+    if (!contenu) return;
+    const sel = window.getSelection();
+    let rect: DOMRect | null = null;
+    if (sel && sel.rangeCount > 0) {
+      const r = sel.getRangeAt(0);
+      if (bodyRef.current && bodyRef.current.contains(r.commonAncestorContainer)) {
+        collageRangeRef.current = r.cloneRange();
+      }
+      rect = r.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) rect = null;
+    }
+    const aMiseEnForme = /<(strong|b|em|i|u|s|h[1-6]|ul|ol|li|table|blockquote|a|span|pre|code|hr)\b|style\s*=/i.test(propre);
+    if (!aMiseEnForme || !texte.trim()) {
+      // Contenu sans mise en forme utile : insertion directe en texte.
+      insererContenu(modeCollage(texte || contenu, "brut"));
+      return;
+    }
+    if (!rect && bodyRef.current) rect = bodyRef.current.getBoundingClientRect();
+    const largeur = 264;
+    const hauteur = 96;
+    const left = rect ? Math.min(Math.max(8, rect.left), Math.max(8, window.innerWidth - largeur - 8)) : 16;
+    let top = rect ? rect.bottom + 8 : 16;
+    if (rect && top + hauteur > window.innerHeight - 8) top = Math.max(8, rect.top - hauteur - 8);
+    setCollage({ html: propre, texte, left, top });
+  }
+
+  function modeCollage(texte: string, mode: "forme" | "brut", html = ""): string {
+    if (mode === "forme") return html;
+    return echapperHtml(texte).replace(/\r\n|\r|\n/g, "<br>");
+  }
+
+  function insererContenu(contenu: string) {
+    const el = bodyRef.current;
+    if (!el) return;
+    el.focus();
+    const r = collageRangeRef.current;
+    if (r && el.contains(r.commonAncestorContainer)) {
+      const sel = window.getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(r);
+    } else {
+      const sel = window.getSelection();
+      const actuelle = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
+      if (!actuelle || !el.contains(actuelle.commonAncestorContainer)) {
+        const fin = document.createRange();
+        fin.selectNodeContents(el);
+        fin.collapse(false);
+        sel?.removeAllRanges();
+        sel?.addRange(fin);
+      }
+    }
+    document.execCommand("insertHTML", false, contenu);
+    collageRangeRef.current = null;
+    markDirty();
+    setCorps(el.innerHTML);
+    refreshFormatState();
+  }
+
+  function appliquerCollage(mode: "forme" | "brut") {
+    const choix = collage;
+    if (!choix) return;
+    setCollage(null);
+    insererContenu(modeCollage(choix.texte, mode, choix.html));
   }
 
   function exec(cmd: string, value?: string) {
@@ -688,27 +787,8 @@ export function MailComposer({
           <IconBack size={20} />
         </button>
         <span className="mailBarSpacer" />
-        <button
-          type="button"
-          className="mailBarBtn"
-          aria-label="Joindre un fichier"
-          onClick={() => fileInputRef.current?.click()}
-        >
-          <IconPaperclip size={20} />
-        </button>
-        <div className="mailMenuWrap">
-          <button
-            type="button"
-            className="mailBarBtn"
-            aria-label="Plus d'options"
-            aria-haspopup="menu"
-            aria-expanded={menuPlus}
-            onClick={() => setMenuPlus((v) => !v)}
-          >
-            <IconMore size={20} />
-          </button>
-          {menuPlus ? renderMenuPlus(true) : null}
-        </div>
+        <span className="mailComposeMobileTitle">{titre}</span>
+        <span className="mailBarSpacer" />
       </div>
 
       <div className="mailComposeHead mailDesktopOnly">
@@ -792,7 +872,9 @@ export function MailComposer({
               markDirty();
               setCorps(bodyRef.current?.innerHTML ?? "");
               refreshFormatState();
+              setCollage(null);
             }}
+            onPaste={surColler}
             onKeyUp={refreshFormatState}
             onMouseUp={refreshFormatState}
             onFocus={refreshFormatState}
@@ -1135,6 +1217,33 @@ export function MailComposer({
             </label>
           </div>
         </>
+      ) : null}
+
+      {collage ? (
+        <div
+          ref={collageRef}
+          className="mailPasteMenu"
+          role="dialog"
+          aria-label="Options de collage"
+          style={{ left: collage.left, top: collage.top }}
+        >
+          <button
+            type="button"
+            className="mailPasteBtn mailPasteBtnPrimary"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => appliquerCollage("forme")}
+          >
+            Coller avec la mise en forme
+          </button>
+          <button
+            type="button"
+            className="mailPasteBtn"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => appliquerCollage("brut")}
+          >
+            Coller en texte brut
+          </button>
+        </div>
       ) : null}
 
       {programOpen ? (

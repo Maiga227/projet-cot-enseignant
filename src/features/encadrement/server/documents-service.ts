@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { createNotification } from "@/lib/notifications";
-import { normaliserNom, validateSupportName } from "@/features/support-cours/domain/rules";
+import { duplicateNameMessage, normaliserNom, validateSupportName } from "@/features/support-cours/domain/rules";
 import { formatJourMois, partsNiamey } from "../domain/format";
 import {
   initialesDe,
@@ -80,6 +80,7 @@ type DocBrut = {
   statut: string;
   noteVersion: string | null;
   currentVersion: number;
+  createdById: string;
   createdAt: Date;
   versions: {
     id: string;
@@ -683,6 +684,14 @@ export async function creerDocumentEtudiant(
   await db.auditEncadrement.create({
     data: { cible: "document", cibleId: cree.id, action: "deposer_version", acteurId: student.id, acteurRole: "encadre", details: "v1" },
   });
+  await createTeacherNotification({
+    teacherId: dossier.encadrement.teacherId,
+    type: "DOCUMENT",
+    title: `Document déposé — ${cree.nom}`,
+    body: `${nomEtudiant(student)} a déposé « ${cree.nom} » dans le dossier « ${dossier.nom} ».`,
+    link: `/enseignant/encadres/${dossier.encadrementId}/documents`,
+    dedupeKey: `doc-cree-etu:${cree.id}`,
+  });
   return documentView(cree as unknown as DocBrut);
 }
 
@@ -697,4 +706,164 @@ export async function getVersionFichierEtudiant(
   });
   if (!version) throw new ErreurApi(404, "VERSION_INTROUVABLE", "Cette version n'existe plus.");
   return { nomFichier: version.nomFichier, type: version.type, content: version.content ? Buffer.from(version.content) : null };
+}
+
+/** Version courante d'un document de la thèse, pour le téléchargement. */
+export async function getVersionCouranteFichierEtudiant(
+  studentId: string,
+  documentId: string,
+): Promise<{ nomFichier: string; type: string; content: Buffer | null }> {
+  const doc = await documentEtudiant(studentId, documentId);
+  return getVersionFichierEtudiant(studentId, documentId, doc.currentVersion);
+}
+
+// ---------------------------------------------------------------------------
+// Espace doctorant : même espace documents que le support de cours
+// ---------------------------------------------------------------------------
+
+export async function getDocumentsViewEtudiant(
+  studentId: string,
+  dossierId?: string | null,
+): Promise<EncadrementDocumentsView | null> {
+  const enc = await db.encadrement.findFirst({
+    where: { studentId },
+    include: { student: { select: { id: true, firstName: true, lastName: true, studentNumber: true } } },
+  });
+  if (!enc) return null;
+
+  const dossiers = await db.encadrementDossier.findMany({
+    where: { encadrementId: enc.id },
+    include: { documents: { include: INCLUDE_DOC, orderBy: { updatedAt: "desc" } } },
+    orderBy: [{ createdAt: "asc" }, { nom: "asc" }],
+  });
+  const choisi = dossierId ? dossiers.find((d) => d.id === dossierId) ?? null : null;
+  return {
+    encadrement: {
+      id: enc.id,
+      encadre: {
+        id: enc.student.id,
+        matricule: enc.student.studentNumber,
+        nom: enc.student.lastName,
+        prenom: enc.student.firstName,
+        initiales: initialesDe(enc.student.firstName, enc.student.lastName),
+      },
+      niveau: enc.niveau,
+      annee: enc.annee,
+    },
+    dossiers: dossiers.map((d) => ({
+      id: d.id,
+      nom: d.nom,
+      owned: d.createdById === studentId,
+      nombre_documents: d.documents.length,
+      documents: d.documents.map((doc) => ({
+        ...documentView(doc as DocBrut),
+        owned: doc.createdById === studentId,
+      })),
+    })),
+    dossier_courant: choisi?.id ?? null,
+    dossier_manquant: Boolean(dossierId) && choisi === null,
+  };
+}
+
+async function dossierEtudiant(studentId: string, dossierId: string) {
+  const dossier = await db.encadrementDossier.findUnique({
+    where: { id: dossierId },
+    include: { encadrement: { select: { studentId: true } } },
+  });
+  if (!dossier || dossier.encadrement.studentId !== studentId) {
+    throw new ErreurApi(404, "DOSSIER_INTROUVABLE", "Ce dossier n'existe plus.");
+  }
+  return dossier;
+}
+
+async function verifierProprietaireDossier(studentId: string, dossierId: string) {
+  const dossier = await dossierEtudiant(studentId, dossierId);
+  if (dossier.createdById !== studentId) {
+    throw new ErreurApi(403, "ACCES_REFUSE", "Seul le créateur du dossier peut le modifier.");
+  }
+  return dossier;
+}
+
+export async function creerDossierEtudiant(studentId: string, nomBrut: string): Promise<{ id: string; nom: string }> {
+  const enc = await db.encadrement.findFirst({ where: { studentId }, select: { id: true } });
+  if (!enc) throw new ErreurApi(404, "ENCADREMENT_INTROUVABLE", "Aucune thèse n'est associée à ce compte.");
+  const validation = validateSupportName(nomBrut, "FOLDER");
+  if (!validation.ok) throw new ErreurApi(422, "VALIDATION", validation.error, { champs: { nom: validation.error } });
+  const existants = await db.encadrementDossier.findMany({
+    where: { encadrementId: enc.id },
+    select: { nom: true },
+  });
+  if (existants.some((d) => normaliserNom(d.nom) === normaliserNom(validation.name))) {
+    const message = `Un dossier « ${validation.name} » existe déjà.`;
+    throw new ErreurApi(409, "DOUBLON", message, { champs: { nom: message } });
+  }
+  const cree = await db.encadrementDossier.create({
+    data: { encadrementId: enc.id, nom: validation.name, createdById: studentId },
+  });
+  return { id: cree.id, nom: cree.nom };
+}
+
+export async function renommerDossierEtudiant(
+  studentId: string,
+  dossierId: string,
+  nomBrut: string,
+): Promise<{ id: string; nom: string }> {
+  const dossier = await verifierProprietaireDossier(studentId, dossierId);
+  const validation = validateSupportName(nomBrut, "FOLDER");
+  if (!validation.ok) throw new ErreurApi(422, "VALIDATION", validation.error, { champs: { nom: validation.error } });
+  const autres = await db.encadrementDossier.findMany({
+    where: { encadrementId: dossier.encadrementId, id: { not: dossier.id } },
+    select: { nom: true },
+  });
+  if (autres.some((d) => normaliserNom(d.nom) === normaliserNom(validation.name))) {
+    const message = `Un dossier « ${validation.name} » existe déjà.`;
+    throw new ErreurApi(409, "DOUBLON", message, { champs: { nom: message } });
+  }
+  const misAJour = await db.encadrementDossier.update({
+    where: { id: dossier.id },
+    data: { nom: validation.name },
+  });
+  return { id: misAJour.id, nom: misAJour.nom };
+}
+
+export async function supprimerDossierEtudiant(studentId: string, dossierId: string): Promise<{ id: string }> {
+  const dossier = await verifierProprietaireDossier(studentId, dossierId);
+  await db.encadrementDossier.delete({ where: { id: dossier.id } });
+  return { id: dossier.id };
+}
+
+export async function renommerDocumentEtudiant(
+  studentId: string,
+  documentId: string,
+  nomBrut: string,
+): Promise<EncadrementDocumentView> {
+  const doc = await documentEtudiant(studentId, documentId);
+  if (doc.createdById !== studentId) {
+    throw new ErreurApi(403, "ACCES_REFUSE", "Seul le créateur du document peut le renommer.");
+  }
+  const validation = validateSupportName(nomBrut, "FILE");
+  if (!validation.ok) throw new ErreurApi(422, "VALIDATION", validation.error, { champs: { nom: validation.error } });
+  const autres = await db.encadrementDocument.findMany({
+    where: { dossierId: doc.dossierId, id: { not: doc.id } },
+    select: { nom: true },
+  });
+  if (autres.some((d) => normaliserNom(d.nom) === normaliserNom(validation.name))) {
+    const message = duplicateNameMessage("FILE", validation.name);
+    throw new ErreurApi(409, "DOUBLON", message, { champs: { nom: message } });
+  }
+  const misAJour = await db.encadrementDocument.update({
+    where: { id: doc.id },
+    data: { nom: validation.name },
+    include: INCLUDE_DOC,
+  });
+  return { ...documentView(misAJour as DocBrut), owned: true };
+}
+
+export async function supprimerDocumentEtudiant(studentId: string, documentId: string): Promise<{ id: string }> {
+  const doc = await documentEtudiant(studentId, documentId);
+  if (doc.createdById !== studentId) {
+    throw new ErreurApi(403, "ACCES_REFUSE", "Seul le créateur du document peut le supprimer.");
+  }
+  await db.encadrementDocument.delete({ where: { id: doc.id } });
+  return { id: doc.id };
 }

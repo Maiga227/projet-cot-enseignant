@@ -18,14 +18,14 @@ export function NavDrawer({ program, semester, choixFiliereActif }: Props) {
   const pathname = usePathname();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const phoneRef = useRef<HTMLElement | null>(null);
   const debutGlissement = useRef<number | null>(null);
 
   const fermer = useCallback(() => {
-    // Retirer d'abord le fond inerte : un élément sous inert ne peut pas
-    // recevoir le focus. Le nettoyage de l'effet refera la même chose.
-    const phone = document.querySelector<HTMLElement>(".phone");
+    const phone = phoneRef.current ?? document.querySelector<HTMLElement>(".phone");
     phone?.removeAttribute("inert");
     phone?.removeAttribute("aria-hidden");
+    phoneRef.current = null;
     setOpen(false);
     triggerRef.current?.focus({ preventScroll: true });
   }, []);
@@ -52,6 +52,7 @@ export function NavDrawer({ program, semester, choixFiliereActif }: Props) {
     if (!open) return;
 
     const phone = document.querySelector<HTMLElement>(".phone");
+    phoneRef.current = phone;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     if (phone) {
@@ -92,10 +93,12 @@ export function NavDrawer({ program, semester, choixFiliereActif }: Props) {
       cancelAnimationFrame(raf1);
       cancelAnimationFrame(raf2);
       document.body.style.overflow = overflow;
-      if (phone) {
-        phone.removeAttribute("inert");
-        phone.removeAttribute("aria-hidden");
+      const p = phoneRef.current ?? phone;
+      if (p) {
+        p.removeAttribute("inert");
+        p.removeAttribute("aria-hidden");
       }
+      phoneRef.current = null;
       document.removeEventListener("keydown", onKey);
     };
   }, [open, fermer]);

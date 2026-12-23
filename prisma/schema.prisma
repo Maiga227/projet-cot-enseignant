@@ -977,3 +977,18 @@ model IncidentSurveillance {
 
   @@index([surveillanceId])
 }
+
+/// Appel d'une séance doctorant (TP/TD/surveillance) : un enregistrement par étudiant.
+model PresenceSeanceDoctorant {
+  id             String   @id @default(cuid())
+  seanceId       String
+  etudiantId     String
+  /// PRESENT | ABSENT
+  statut         String
+  enregistrePar  String
+  enregistreLe   DateTime @default(now())
+
+  @@unique([seanceId, etudiantId])
+  @@index([seanceId])
+  @@index([etudiantId])
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import { BrandLogo } from "@/components/brand-logo";
 import { useBrand } from "@/components/brand-provider";
@@ -20,13 +21,20 @@ export function DoctorantMobileMenu({ entrees, affiliationLabel = null, msgUnrea
   const brand = useBrand();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+  const phoneRef = useRef<HTMLElement | null>(null);
   const debutGlissement = useRef<number | null>(null);
+
+  const pathname = usePathname();
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
   const itemStyle = { height: "clamp(36px, calc((100dvh - 212px) / var(--n)), 50px)" };
 
   const fermer = useCallback(() => {
-    const phone = document.querySelector<HTMLElement>(".phone");
+    const phone = phoneRef.current ?? document.querySelector<HTMLElement>(".phone");
     phone?.removeAttribute("inert");
     phone?.removeAttribute("aria-hidden");
+    phoneRef.current = null;
     setOpen(false);
     triggerRef.current?.focus({ preventScroll: true });
   }, []);
@@ -34,6 +42,7 @@ export function DoctorantMobileMenu({ entrees, affiliationLabel = null, msgUnrea
   useEffect(() => {
     if (!open) return;
     const phone = document.querySelector<HTMLElement>(".phone");
+    phoneRef.current = phone;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     if (phone) {
@@ -53,10 +62,12 @@ export function DoctorantMobileMenu({ entrees, affiliationLabel = null, msgUnrea
     return () => {
       cancelAnimationFrame(raf1);
       document.body.style.overflow = overflow;
-      if (phone) {
-        phone.removeAttribute("inert");
-        phone.removeAttribute("aria-hidden");
+      const p = phoneRef.current ?? phone;
+      if (p) {
+        p.removeAttribute("inert");
+        p.removeAttribute("aria-hidden");
       }
+      phoneRef.current = null;
       document.removeEventListener("keydown", onKey);
     };
   }, [open, fermer]);
