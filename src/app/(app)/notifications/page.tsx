@@ -1,5 +1,5 @@
 import { requireStudent } from "@/lib/session";
-import { getNotificationTotals, getNotificationsPage } from "@/lib/notifications";
+import { getNotificationTotals, getNotificationsPage, getNotificationTypes } from "@/lib/notifications";
 import { NotificationsView } from "./notifications-view";
 
 export const dynamic = "force-dynamic";
@@ -12,9 +12,10 @@ export const dynamic = "force-dynamic";
  */
 export default async function NotificationsPage() {
   const student = await requireStudent();
-  const [page, totals] = await Promise.all([
+  const [page, totals, types] = await Promise.all([
     getNotificationsPage(student.id),
     getNotificationTotals(student.id),
+    getNotificationTypes(student.id),
   ]);
   return (
     <NotificationsView
@@ -22,6 +23,7 @@ export default async function NotificationsPage() {
       initialNextCursor={page.nextCursor}
       initialTotal={totals.total}
       initialUnreadTotal={totals.unread}
+      typesDisponibles={types}
     />
   );
 }

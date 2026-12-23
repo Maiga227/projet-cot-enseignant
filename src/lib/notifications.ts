@@ -283,6 +283,12 @@ export async function getNotificationTotals(
   return { total, unread };
 }
 
+/** Types de notifications réellement présents pour l'étudiant (toutes pages). */
+export async function getNotificationTypes(studentId: string): Promise<NotificationType[]> {
+  const rows = await db.notification.groupBy({ by: ["type"], where: { studentId } });
+  return [...new Set(rows.map((r) => asType(r.type)))];
+}
+
 /** Compteur dénormalisé : lu sur l'étudiant, réconcilié par le comptage réel
  * si l'écart est détecté. Lecture légère, sans COUNT dans le cas normal.
  */

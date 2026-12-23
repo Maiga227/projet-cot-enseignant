@@ -217,6 +217,12 @@ export async function getTeacherNotificationTotals(
   return { total, unread };
 }
 
+/** Types de notifications réellement présents pour l'enseignant. */
+export async function getTeacherNotificationTypes(teacherId: string): Promise<TeacherNotificationType[]> {
+  const rows = await db.teacherNotification.groupBy({ by: ["type"], where: { teacherId } });
+  return [...new Set(rows.map((r) => asType(r.type)))];
+}
+
 export async function markTeacherNotificationRead(teacherId: string, notificationId: string): Promise<number> {
   const res = await db.teacherNotification.updateMany({
     where: { id: notificationId, teacherId, readAt: null },

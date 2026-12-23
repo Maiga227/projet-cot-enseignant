@@ -67,10 +67,12 @@ export function TeacherNotificationsView({
   initial,
   initialTotal,
   initialUnreadTotal,
+  typesDisponibles,
 }: {
   initial: TeacherNotificationView[];
   initialTotal: number;
   initialUnreadTotal: number;
+  typesDisponibles?: string[];
 }) {
   const router = useRouter();
   const [items, setItems] = useState<TeacherNotificationView[]>(initial);
@@ -114,6 +116,17 @@ export function TeacherNotificationsView({
     if (f.id === "UNREAD") return items.filter((n) => !n.read);
     return items.filter((n) => f.types?.includes(n.type));
   }, [items, filter]);
+
+  const filtresVisibles = useMemo(() => {
+    if (!typesDisponibles) return FILTERS;
+    return FILTERS.filter(
+      (f) =>
+        f.id === "ALL" ||
+        f.id === "UNREAD" ||
+        !f.types ||
+        f.types.some((t) => typesDisponibles.includes(t)),
+    );
+  }, [typesDisponibles]);
 
   const firstImportantUnread = items.find((n) => n.important && !n.read) ?? null;
 
@@ -234,7 +247,7 @@ export function TeacherNotificationsView({
               aria-expanded={menuOpen}
               aria-label="Filtrer les notifications"
             >
-              {FILTERS.find((f) => f.id === filter)?.label}
+              {filtresVisibles.find((f) => f.id === filter)?.label ?? "Toutes"}
               <IconChevronDown
                 size={16}
                 style={{
@@ -252,7 +265,7 @@ export function TeacherNotificationsView({
                   aria-hidden="true"
                 />
                 <ul role="listbox" aria-label="Filtrer les notifications" className={styles.notifFilterMenu}>
-                  {FILTERS.map((f) => {
+                  {filtresVisibles.map((f) => {
                     const selected = f.id === filter;
                     return (
                       <li key={f.id} role="none">

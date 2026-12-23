@@ -169,6 +169,7 @@ export function NotificationsView({
   initialTotal,
   initialUnreadTotal,
   space = "etudiant",
+  typesDisponibles,
 }: {
   initial: NotificationView[];
   initialNextCursor: string | null;
@@ -177,6 +178,8 @@ export function NotificationsView({
   initialUnreadTotal: number;
   /** Espace qui affiche l'écran : les liens restent dans le même espace. */
   space?: "etudiant" | "doctorant";
+  /** Types de notifications réellement disponibles pour l'espace utilisateur. */
+  typesDisponibles?: string[];
 }) {
   const router = useRouter();
   const [items, setItems] = useState<NotificationView[]>(initial);
@@ -226,6 +229,17 @@ export function NotificationsView({
     if (f.id === "UNREAD") return items.filter((n) => !n.read);
     return items.filter((n) => f.types?.includes(n.type));
   }, [items, filter]);
+
+  const filtresVisibles = useMemo(() => {
+    if (!typesDisponibles) return FILTERS;
+    return FILTERS.filter(
+      (f) =>
+        f.id === "ALL" ||
+        f.id === "UNREAD" ||
+        !f.types ||
+        f.types.some((t) => typesDisponibles.includes(t)),
+    );
+  }, [typesDisponibles]);
 
   const firstImportantUnread = items.find((n) => n.important && !n.read) ?? null;
 
@@ -347,7 +361,7 @@ export function NotificationsView({
               className="flex min-h-[44px] items-center justify-center"
             >
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-white px-3 py-1 text-[0.75rem] font-semibold text-[#26313d]">
-                {FILTERS.find((f) => f.id === filter)?.label}
+                {filtresVisibles.find((f) => f.id === filter)?.label ?? "Toutes"}
                 <svg
                   width="16"
                   height="16"
@@ -389,7 +403,7 @@ export function NotificationsView({
                   }}
                 >
                   <ul role="listbox" aria-label="Filtrer les notifications" className="w-full">
-                    {FILTERS.map((f) => {
+                    {filtresVisibles.map((f) => {
                       const selected = f.id === filter;
                       return (
                         <li
