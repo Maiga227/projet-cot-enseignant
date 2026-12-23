@@ -3,22 +3,26 @@ import { peut } from "@/features/doctorant/domain/capacites";
 import { getMoi } from "@/features/doctorant/server/moi";
 import { TableScroller } from "@/components/table-scroller";
 import { DoctorantAppShell } from "../doctorant-shell";
-import { DoctorantFooter, EmptyState, RoleChip } from "../ui";
+import { DoctorantFooter, EmptyState } from "../ui";
 
 export const dynamic = "force-dynamic";
 
 const STATUTS: Record<string, string> = {
-  active: "Active",
+  active: "Actif",
   a_venir: "À venir",
   terminee: "Terminée",
   revoquee: "Révoquée",
 };
 
-function dateCourte(iso: string): string {
-  const d = new Date(iso.length <= 10 ? `${iso}T12:00:00` : iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("fr-FR");
-}
+const codePropre = (ue: string) => ue.replace(/-/g, "");
+
+const matiereCourte = (titre: string) => {
+  const morceaux = titre.split(" et ");
+  return morceaux.length > 1 ? morceaux[morceaux.length - 1].trim() : titre;
+};
+
+const groupeLabel = (groupe: string) =>
+  groupe.toUpperCase().startsWith("MPI") ? groupe.toUpperCase() : `MPI-${groupe}`;
 
 export default async function DoctorantAffectationsPage() {
   const student = await requireStudent();
@@ -49,37 +53,28 @@ export default async function DoctorantAffectationsPage() {
           </div>
         ) : (
           <TableScroller
-            cols={["26%", "9%", "13%", "20%", "18%", "14%"]}
+            cols={["15%", "34%", "11%", "20%", "20%"]}
             className="flex-1 min-h-0 border-b border-[var(--border)] aff-table"
             tableClassName="notes-table"
             tableStyle={{ width: "100%", tableLayout: "fixed" }}
             ariaLabel="Mes affectations"
             head={
               <tr>
-                <th scope="col" className="text-left">UE</th>
+                <th scope="col">Code</th>
+                <th scope="col">Matière</th>
                 <th scope="col">Type</th>
-                <th scope="col">Groupe(s)</th>
-                <th scope="col" className="aff-desktop">Responsable</th>
-                <th scope="col" className="aff-desktop">Période</th>
+                <th scope="col">Groupe</th>
                 <th scope="col">Statut</th>
               </tr>
             }
           >
             {affectations.map((a) => (
               <tr key={a.id}>
-                <td className="aff-cell-ue">
-                  <span className="block text-[12px] font-semibold text-[#1b4a8a]">{a.ue}</span>
-                  <span className="block font-semibold leading-snug">{a.ueTitre}</span>
-                </td>
-                <td>
-                  <RoleChip role={a.type === "TP" ? "charge_tp" : "charge_td"} compact />
-                </td>
-                <td className="aff-cell-groupe">{a.groupes.join(", ")}</td>
-                <td className="aff-desktop aff-cell-resp">{a.responsable.nom}</td>
-                <td className="aff-desktop">
-                  {dateCourte(a.du)} – {dateCourte(a.au)}
-                </td>
-                <td>{STATUTS[a.statut] ?? a.statut}</td>
+                <td className="aff-cell-code">{codePropre(a.ue)}</td>
+                <td className="aff-cell-matiere">{matiereCourte(a.ueTitre)}</td>
+                <td className="aff-cell-type">{a.type}</td>
+                <td className="aff-cell-groupe">{a.groupes.map(groupeLabel).join(", ")}</td>
+                <td className="aff-cell-statut">{STATUTS[a.statut] ?? a.statut}</td>
               </tr>
             ))}
           </TableScroller>

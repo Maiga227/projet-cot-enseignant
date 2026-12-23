@@ -5880,70 +5880,75 @@ th.entete-v {
   }
 }
 
-/* Affectations (doctorant) : tableau compact, pleine largeur, scroll interne. */
+/* Affectations (doctorant) : tableau compact, 5 colonnes, scroll interne. */
+.aff-table .notes-table td {
+  padding: 3px 5px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.aff-table .notes-table thead th {
+  padding: 5px 5px;
+}
+.aff-table .notes-table tbody tr,
+.aff-table .notes-table tbody tr td {
+  min-height: 30px;
+  height: 32px;
+}
+.aff-table td.aff-cell-code,
+.aff-table td.aff-cell-type,
+.aff-table td.aff-cell-statut {
+  white-space: nowrap;
+}
+.aff-table td.aff-cell-matiere,
+.aff-table td.aff-cell-groupe {
+  white-space: normal;
+  word-break: break-word;
+}
+.aff-table td.aff-cell-code {
+  font-weight: 600;
+  color: #1b4a8a;
+}
+.aff-table td.aff-cell-matiere {
+  text-align: left;
+}
 @media (max-width: 767px) {
-  .aff-table .aff-desktop {
-    display: table-cell !important;
-    visibility: hidden;
-    padding: 0 !important;
-    border-right: 0 !important;
-    overflow: hidden;
-  }
-  .aff-table thead th:first-child {
-    text-align: left;
-  }
-  .aff-table col:nth-child(4),
-  .aff-table col:nth-child(5) {
-    width: 0 !important;
-  }
   .aff-table col:nth-child(1) {
-    width: 36% !important;
-  }
-  .aff-table col:nth-child(2) {
     width: 16% !important;
   }
-  .aff-table col:nth-child(3) {
-    width: 28% !important;
+  .aff-table col:nth-child(2) {
+    width: 34% !important;
   }
-  .aff-table col:nth-child(6) {
+  .aff-table col:nth-child(3) {
+    width: 11% !important;
+  }
+  .aff-table col:nth-child(4) {
+    width: 19% !important;
+  }
+  .aff-table col:nth-child(5) {
     width: 20% !important;
   }
-  .aff-table td.aff-cell-ue {
-    white-space: normal;
-    text-align: left;
-    padding-left: 10px;
-  }
-  .aff-table td.aff-cell-groupe {
-    white-space: normal;
+  .aff-table td.aff-cell-matiere {
+    padding-left: 4px;
   }
 }
 @media (min-width: 768px) {
   .aff-table col:nth-child(1) {
-    width: 26% !important;
+    width: 15% !important;
   }
   .aff-table col:nth-child(2) {
-    width: 9% !important;
+    width: 34% !important;
   }
   .aff-table col:nth-child(3) {
-    width: 13% !important;
+    width: 11% !important;
   }
   .aff-table col:nth-child(4) {
     width: 20% !important;
   }
   .aff-table col:nth-child(5) {
-    width: 18% !important;
+    width: 20% !important;
   }
-  .aff-table col:nth-child(6) {
-    width: 14% !important;
-  }
-  .aff-table td.aff-cell-ue {
-    white-space: normal;
-    text-align: left;
-    padding-left: 14px;
-  }
-  .aff-table td.aff-cell-groupe,
-  .aff-table td.aff-cell-resp {
-    white-space: normal;
+  .aff-table td.aff-cell-matiere {
+    padding-left: 10px;
   }
 }
 
