@@ -23,7 +23,7 @@ import {
 } from "./icons";
 import { api } from "../api/client";
 import type { MailComposeView, MailDirectoryResponse, MailParticipant } from "../domain/mail";
-import { PALETTE_COULEURS_TEXTE } from "../domain/mail";
+import { PALETTE_COULEURS_TEXTE, estBrouillonVide } from "../domain/mail";
 import { echapperHtml, retirerImagesJointes, sanitizeHtml } from "../domain/sanitize";
 import { formatTaille } from "../domain/types";
 
@@ -162,19 +162,41 @@ export function MailComposer({
     dirtyRef.current = true;
   }
 
-  function hasContent(): boolean {
-    return (
-      a.length > 0 ||
-      cc.length > 0 ||
-      cci.length > 0 ||
-      objet.trim().length > 0 ||
-      (bodyRef.current?.innerText?.trim().length ?? 0) > 0 ||
-      pieces.some((p) => p.id)
-    );
+  function contenuPourVide() {
+    const html = bodyRef.current?.innerHTML ?? corps;
+    const ids = pieces.filter((p) => p.id).map((p) => p.id as string);
+    return {
+      a,
+      cc,
+      cci,
+      objet,
+      corps_html: retirerImagesJointes(sanitizeHtml(html), ids),
+      pieces_jointes: ids,
+    };
+  }
+
+  function estVide(): boolean {
+    return estBrouillonVide(contenuPourVide());
   }
 
   async function saveBrouillon(): Promise<boolean> {
-    if (!hasContent() && !brouillonId) return true;
+    if (estVide()) {
+      // Ne jamais créer de brouillon vide ; s'il en existe un, le supprimer.
+      if (!brouillonId || !dirtyRef.current) return true;
+      setSaveState("saving");
+      try {
+        const res = await api.supprimerBrouillon(brouillonId);
+        if (!res.ok) throw new Error(res.message);
+        setBrouillonId(null);
+        setSavedAt(null);
+        setSaveState("idle");
+        dirtyRef.current = false;
+        return true;
+      } catch {
+        setSaveState("error");
+        return false;
+      }
+    }
     setSaveState("saving");
     try {
       const html = bodyRef.current?.innerHTML ?? corps;
@@ -195,7 +217,8 @@ export function MailComposer({
         id = uid();
         setBrouillonId(id);
       }
-      await api.enregistrerBrouillon(id, payload);
+      const res = await api.enregistrerBrouillon(id, payload);
+      if (!res.ok) throw new Error(res.message);
       setSavedAt(formatHeure(new Date()));
       setSaveState("saved");
       return true;
@@ -206,7 +229,9 @@ export function MailComposer({
   }
 
   async function fermer() {
-    if (hasContent()) {
+    if (!estVide()) {
+      await saveBrouillon();
+    } else if (brouillonId && dirtyRef.current) {
       await saveBrouillon();
     }
     window.dispatchEvent(new Event("schoolapp:mail-refresh"));
