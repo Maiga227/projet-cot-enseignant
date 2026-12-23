@@ -367,25 +367,7 @@ function EspaceEncadrement({
   backHref: string;
   onToast: (message: string) => void;
 }) {
-  const router = useRouter();
   const nomComplet = `${detail.encadre.prenom} ${detail.encadre.nom}`;
-  const [reponseEnCours, setReponseEnCours] = useState<string | null>(null);
-
-  const ouvrirConversation = () => {
-    router.push(`/enseignant/messages/reception?encadrement=${encodeURIComponent(detail.id)}`);
-  };
-
-  const repondreInvitation = async (reunionId: string, reponse: "confirmee" | "refusee") => {
-    setReponseEnCours(reunionId);
-    const res = await api.repondreInvitation(reunionId, reponse);
-    setReponseEnCours(null);
-    if (res.ok) {
-      onToast(reponse === "confirmee" ? "Réunion acceptée : elle apparaît dans votre emploi du temps." : "Invitation refusée.");
-      router.refresh();
-    } else {
-      onToast(res.message);
-    }
-  };
 
   return (
     <div className={styles.s2Panel}>
@@ -399,12 +381,7 @@ function EspaceEncadrement({
             {detail.encadre.matricule} · {niveauAnneeCourt(detail.niveau, detail.annee)}
           </p>
         </div>
-        <Link
-          href={`/enseignant/encadres/${encodeURIComponent(detail.id)}/reunions/nouvelle`}
-          className={styles.s2HeaderAction}
-        >
-          Planifier une réunion
-        </Link>
+
       </header>
 
       <div className={styles.s2Scroll}>
@@ -457,6 +434,77 @@ function EspaceEncadrement({
                   </StatusChip>
                 </dd>
               </div>
+
+            </dl>
+          </div>
+
+        </div>
+      </div>
+
+      <div className={styles.actionBar}>
+        <Link
+          href={`/enseignant/encadres/${encodeURIComponent(detail.id)}/jalons`}
+          className={styles.btnPrimary}
+        >
+          Voir les jalons
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+export function EncadrementJalonsView({
+  detail,
+  backHref,
+}: {
+  detail: EncadrementDetailView;
+  backHref: string;
+}) {
+  const router = useRouter();
+  const nomComplet = `${detail.encadre.prenom} ${detail.encadre.nom}`;
+  const [reponseEnCours, setReponseEnCours] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 6000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  const ouvrirConversation = () => {
+    router.push(`/enseignant/messages/reception?encadrement=${encodeURIComponent(detail.id)}`);
+  };
+
+  const repondreInvitation = async (reunionId: string, reponse: "confirmee" | "refusee") => {
+    setReponseEnCours(reunionId);
+    const res = await api.repondreInvitation(reunionId, reponse);
+    setReponseEnCours(null);
+    if (res.ok) {
+      setToast(reponse === "confirmee" ? "Réunion acceptée : elle apparaît dans votre emploi du temps." : "Invitation refusée.");
+      router.refresh();
+    } else {
+      setToast(res.message);
+    }
+  };
+
+  return (
+    <div className={styles.s2Panel}>
+      <header className={styles.s2Header}>
+        <Link href={backHref} className={styles.s2BackBtn} aria-label="Retour à l'encadré">
+          <IconBack size={22} />
+        </Link>
+        <div className={styles.s2HeaderMain}>
+          <h1 className={styles.s2Name}>{nomComplet}</h1>
+          <p className={styles.s2Subtitle}>
+            {detail.encadre.matricule} · {niveauAnneeCourt(detail.niveau, detail.annee)}
+          </p>
+        </div>
+      </header>
+
+      <div className={styles.s2Scroll}>
+        <div className={styles.s2Grid}>
+          <div>
+            <dl className={styles.keyValueList}>
               <div className={styles.keyValueRow}>
                 <dt className={styles.keyValueLabel}>Prochaine réunion</dt>
                 <dd className={styles.keyValueValue}>
@@ -546,6 +594,12 @@ function EspaceEncadrement({
 
       <div className={styles.actionBar}>
         <Link
+          href={`/enseignant/encadres/${encodeURIComponent(detail.id)}/reunions/nouvelle`}
+          className={styles.btnSecondary}
+        >
+          Planifier une réunion
+        </Link>
+        <Link
           href={`/enseignant/encadres/${encodeURIComponent(detail.id)}/documents`}
           className={styles.btnSecondary}
         >
@@ -555,6 +609,8 @@ function EspaceEncadrement({
           Messages
         </button>
       </div>
+      {toast && <Toast message={toast} onClose={() => setToast(null)} />}
     </div>
   );
 }
+
