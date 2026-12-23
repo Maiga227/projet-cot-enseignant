@@ -678,10 +678,13 @@ model BrouillonMessage {
   copieCachee    String   @default("[]")
   corpsHtml      String   @default("")
   piecesJointes  String   @default("[]")
+  /// Suppression logique : le brouillon est exclu des listes et purgé après 24 h.
+  supprimeLe     DateTime?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
   @@index([teacherId, updatedAt])
+  @@index([supprimeLe])
 }
 
 /// Envoi programmé (menu de la flèche du bouton Envoyer).

@@ -4,7 +4,7 @@
  */
 
 import type { PieceJointeView } from "./types";
-import { echapperHtml, sanitizeHtml } from "./sanitize";
+import { echapperHtml, htmlVersTexte, sanitizeHtml } from "./sanitize";
 
 export type MailDossierId = "reception" | "suivis" | "envoyes" | "brouillons" | "archives" | "corbeille";
 export type MailLibelleId = "encadres" | "administration";
@@ -41,6 +41,76 @@ export const CORPS_TEXTE_MAX = 5000;
 export const CORPS_HTML_MAX = 60_000;
 export const DESTINATAIRES_MAX = 20;
 export const BROUILLON_CORPS_MAX = 60_000;
+/** Délai d'annulation d'une suppression de brouillon (restauration). */
+export const BROUILLON_RESTAURATION_MS = 10_000;
+/** Délai de purge définitive d'un brouillon supprimé logiquement. */
+export const BROUILLON_PURGE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Contenu minimal d'un brouillon, quelle que soit sa provenance : vue client
+ * (`a`, `corps_html`, `pieces_jointes`) ou ligne Prisma (`destinataires`,
+ * `corpsHtml`, `piecesJointes`).
+ */
+export type BrouillonVideInput = {
+  a?: unknown[] | null;
+  cc?: unknown[] | null;
+  cci?: unknown[] | null;
+  destinataires?: unknown[] | string | null;
+  copie?: unknown[] | string | null;
+  copieCachee?: unknown[] | string | null;
+  objet?: string | null;
+  corps_html?: string | null;
+  corpsHtml?: string | null;
+  corps?: string | null;
+  pieces_jointes?: unknown[] | string | null;
+  piecesJointes?: unknown[] | string | null;
+};
+
+function listeContient(valeur: unknown): boolean {
+  if (valeur == null) return false;
+  if (Array.isArray(valeur)) return valeur.length > 0;
+  if (typeof valeur === "string") {
+    const texte = valeur.trim();
+    if (!texte) return false;
+    try {
+      const parsed: unknown = JSON.parse(texte);
+      if (Array.isArray(parsed)) return parsed.length > 0;
+    } catch {
+      // Une chaîne non JSON non vide compte comme contenu.
+    }
+    return true;
+  }
+  return true;
+}
+
+/**
+ * Vrai si le brouillon est vide : aucun destinataire, objet vide, corps vide
+ * (HTML et espaces retirés) et aucune pièce jointe. Sert partout : liste,
+ * bandeau de nettoyage, suppression groupée et composition.
+ */
+export function estBrouillonVide(brouillon: BrouillonVideInput): boolean {
+  const destinataires = [
+    brouillon.a,
+    brouillon.cc,
+    brouillon.cci,
+    brouillon.destinataires,
+    brouillon.copie,
+    brouillon.copieCachee,
+  ];
+  if (destinataires.some(listeContient)) return false;
+  if (typeof brouillon.objet === "string" && brouillon.objet.trim().length > 0) return false;
+  const corps =
+    typeof brouillon.corps_html === "string"
+      ? brouillon.corps_html
+      : typeof brouillon.corpsHtml === "string"
+        ? brouillon.corpsHtml
+        : typeof brouillon.corps === "string"
+          ? brouillon.corps
+          : "";
+  if (htmlVersTexte(corps).length > 0) return false;
+  if (listeContient(brouillon.pieces_jointes) || listeContient(brouillon.piecesJointes)) return false;
+  return true;
+}
 
 /** Palette de couleurs du texte : une rangée de gris, puis 8 teintes sur 4 niveaux. */
 const NIVEAUX_TEXTE = ["Clair", "Moyen", "Foncé", "Très foncé"] as const;
@@ -294,6 +364,30 @@ export type MailCounters = {
   libelles: MailLibelleCompteur[];
   non_lus: number;
   brouillons: number;
+};
+
+export type MailBrouillonDestinataire = {
+  id: string;
+  nom: string;
+  initiales: string;
+};
+
+export type MailBrouillonView = {
+  id: string;
+  objet: string;
+  objet_vide: boolean;
+  destinataires: MailBrouillonDestinataire[];
+  apercu: string;
+  corps_vide: boolean;
+  date_iso: string;
+  date_label: string;
+  piece_jointe: boolean;
+  vide: boolean;
+};
+
+export type MailBrouillonsResponse = {
+  donnees: MailBrouillonView[];
+  compteurs: { total: number; vides: number };
 };
 
 export type MailMessageView = {
