@@ -223,7 +223,7 @@ export function SurveillancesListeView({
       ) : (
         <div className={`${styles.tableWrap} ${styles.listWrap}`}>
           <TableScroller
-            cols={["14%", "28%", "12%", "15%", "20%", "11%"]}
+            cols={["18%", "24%", "12%", "15%", "20%", "11%"]}
             className="flex-1 min-h-0 border-y"
             ariaLabel="Surveillances"
             tableClassName="notes-table"

@@ -385,6 +385,8 @@
   font-weight: 700;
   color: #1b4a8a;
   white-space: nowrap !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
 }
 
@@ -393,11 +395,15 @@
   font-size: 12px !important;
   font-weight: 600;
   color: #111827;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .cellType {
   font-size: 11.5px !important;
   color: #26313d;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .cellAction {
