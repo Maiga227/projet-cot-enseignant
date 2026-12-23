@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ActionMenu, type SupportMenuItem } from "@/features/support-cours/components/action-menu";
 import { DeleteDialog, InfoDialog, ItemNameDialog, ModalShell } from "@/features/support-cours/components/dialogs";
-import { IconeDossier, type ApercuDossier } from "@/features/support-cours/components/icone-dossier";
+import { IconeDossier } from "@/features/support-cours/components/icone-dossier";
 import { IconeFichier } from "@/features/support-cours/components/icone-fichier";
 import {
   SUPPORT_HINT_DESKTOP,
@@ -56,29 +56,6 @@ type UploadTarget = {
   docNom?: string | null;
   destination: string;
 };
-
-function apercuDernierFichier(folder: EncadrementDossierView): ApercuDossier | null {
-  let dernier: EncadrementDocumentView | null = null;
-  let dateDerniere = Number.NEGATIVE_INFINITY;
-  for (const doc of folder.documents) {
-    const version = doc.versions[0];
-    const date = Math.max(
-      new Date(doc.cree_le).getTime(),
-      version ? new Date(version.cree_le).getTime() : 0,
-    );
-    if (date > dateDerniere) {
-      dernier = doc;
-      dateDerniere = date;
-    }
-  }
-  if (!dernier) return null;
-  const version = dernier.versions[0];
-  return {
-    nom: version?.nom_fichier || `${dernier.nom}.${(dernier.type || "fichier").toLowerCase()}`,
-    type: version?.type || dernier.type,
-    url: `/api/doctorant/encadrement/documents/${encodeURIComponent(dernier.id)}/fichier`,
-  };
-}
 
 function MenuPoints() {
   return (
@@ -140,10 +117,8 @@ function FolderTile({
     };
   }, []);
 
-  const apercu = apercuDernierFichier(folder);
-
   return (
-    <li className="relative w-[108px] sm:w-[124px]">
+    <li className="relative w-full max-w-[124px] sm:w-[124px] sm:max-w-none">
       <button
         type="button"
         aria-haspopup={folder.owned ? "menu" : undefined}
@@ -193,11 +168,14 @@ function FolderTile({
         }}
         className="group flex w-full touch-manipulation select-none flex-col items-center gap-1.5 rounded-[12px] text-center outline-none focus-visible:ring-2 focus-visible:ring-[#1B4B89] focus-visible:ring-offset-2"
       >
-        <span className="flex h-[90px] w-full items-end justify-center rounded-[10px] border border-[#b9c6d8] bg-white px-2 pb-1.5 pt-4 transition-colors group-hover:border-[#8fa8c4] group-hover:bg-[#f8fbff] sm:h-[94px]">
-          <IconeDossier apercu={apercu} />
+        <span className="flex h-[94px] w-full items-center justify-center rounded-[10px] border border-[#b9c6d8] bg-white px-2 transition-colors group-hover:border-[#8fa8c4] group-hover:bg-[#f8fbff]">
+          <IconeDossier rempli={folder.nombre_documents > 0} />
         </span>
         <span className="w-full break-words text-center text-[13px] font-bold leading-tight text-[#16202b]">
           {folder.nom}
+        </span>
+        <span className="w-full text-center text-[12px] leading-tight text-[#5f7083]">
+          {accordElement(folder.nombre_documents)}
         </span>
       </button>
       {folder.owned && (
@@ -210,7 +188,7 @@ function FolderTile({
             const rect = event.currentTarget.getBoundingClientRect();
             onMenu(folder, Math.max(8, rect.right - 220), rect.bottom + 4);
           }}
-          className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-md text-[#26313d] hover:bg-[#EEF1F6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1B4B89]"
+          className="absolute right-0 top-0 flex h-11 w-11 items-center justify-end pr-1.5 rounded-lg text-[#26313d] hover:bg-[#EEF1F6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1B4B89]"
         >
           <MenuPoints />
         </button>
@@ -773,7 +751,7 @@ export function DoctorantDocumentsView({
           </div>
         ) : (
           <>
-            <ul aria-label="Dossiers" className="flex flex-wrap items-start gap-x-3 gap-y-4 px-4 pb-2 pt-3 md:px-8">
+            <ul aria-label="Dossiers" className="grid grid-cols-3 justify-items-center gap-x-3 gap-y-4 px-4 pb-2 pt-3 sm:flex sm:flex-wrap sm:items-start sm:justify-center md:px-8">
               {dossiers.map((dossier) => (
                 <FolderTile
                   key={dossier.id}

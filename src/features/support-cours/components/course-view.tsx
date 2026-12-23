@@ -18,7 +18,7 @@ import type { SupportCourseView, SupportFileItem, SupportFolderItem } from "../t
 import { ActionMenu, type SupportMenuItem } from "./action-menu";
 import { AddFileDialog } from "./add-file-dialog";
 import { DeleteDialog, InfoDialog, ItemNameDialog } from "./dialogs";
-import { IconeDossier, type ApercuDossier } from "./icone-dossier";
+import { IconeDossier } from "./icone-dossier";
 import { IconeFichier } from "./icone-fichier";
 
 type ApiResult =
@@ -121,13 +121,11 @@ function FolderTile({
   onOpen,
   onMenu,
   readOnly = false,
-  downloadBase = "/api/enseignant/support-de-cours",
 }: {
   folder: SupportFolderItem;
   onOpen: (folder: SupportFolderItem) => void;
   onMenu?: (folder: SupportFolderItem, x: number, y: number) => void;
   readOnly?: boolean;
-  downloadBase?: string;
 }) {
   const timerRef = useRef<number | null>(null);
   const departRef = useRef<{ x: number; y: number } | null>(null);
@@ -147,14 +145,6 @@ function FolderTile({
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
     };
   }, []);
-
-  const apercu: ApercuDossier | null = folder.dernierFichier
-    ? {
-        nom: folder.dernierFichier.name,
-        mime: folder.dernierFichier.mimeType,
-        url: `${downloadBase}/fichiers/${encodeURIComponent(folder.dernierFichier.id)}/download`,
-      }
-    : null;
 
   return (
     <li className="relative w-[108px] sm:w-[124px]">
@@ -208,7 +198,7 @@ function FolderTile({
         className="group flex w-full touch-manipulation select-none flex-col items-center gap-1.5 rounded-[12px] text-center outline-none focus-visible:ring-2 focus-visible:ring-[#1B4B89] focus-visible:ring-offset-2"
       >
         <span className="flex h-[90px] w-full items-end justify-center rounded-[10px] border border-[#b9c6d8] bg-white px-2 pb-1.5 pt-4 transition-colors group-hover:border-[#8fa8c4] group-hover:bg-[#f8fbff] sm:h-[94px]">
-          <IconeDossier apercu={apercu} />
+          <IconeDossier rempli={folder.descendantCount > 0} />
         </span>
         <span className="w-full break-words text-center text-[13px] font-bold leading-tight text-[#16202b]">
           {folder.name}
@@ -663,7 +653,6 @@ export function TeacherCourseView({
                       onOpen={ouvrirDossier}
                       onMenu={readOnly ? undefined : ouvrirMenuDossier}
                       readOnly={readOnly}
-                      downloadBase={downloadBase}
                     />
                   ))}
                 </ul>

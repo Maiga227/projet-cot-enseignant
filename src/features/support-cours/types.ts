@@ -9,12 +9,6 @@ export type SupportTeacherCourse = SupportCourseBase & {
   labels: string[];
 };
 
-export type SupportFolderPreview = {
-  id: string;
-  name: string;
-  mimeType: string | null;
-};
-
 export type SupportFolderItem = {
   id: string;
   kind: "FOLDER";
@@ -25,8 +19,8 @@ export type SupportFolderItem = {
   dateTimeLabel: string;
   descendantCount: number;
   containsForeign: boolean;
-  /** Dernier fichier ajouté dans le dossier (ou ses sous-dossiers), pour l'aperçu. */
-  dernierFichier: SupportFolderPreview | null;
+  /** Nombre d'éléments directs : fichiers et sous-dossiers contenus dans ce dossier. */
+  elementCount: number;
 };
 
 export type SupportFileItem = {

@@ -98,6 +98,18 @@ export function canModifyItem(teacherId: string, item: Pick<SupportItemMeta, "cr
   return item.createdById === teacherId;
 }
 
+/** Nombre d'éléments directs d'un dossier : fichiers et sous-dossiers, sans récursion. */
+export function compterElementsDirects(
+  items: readonly Pick<SupportItemMeta, "parentId">[],
+  folderId: string,
+): number {
+  let count = 0;
+  for (const item of items) {
+    if (item.parentId === folderId) count += 1;
+  }
+  return count;
+}
+
 /** Tous les descendants d'un dossier (dossiers et fichiers), sans limite de profondeur. */
 export function collectDescendants<T extends Pick<SupportItemMeta, "id" | "parentId">>(
   items: readonly T[],
