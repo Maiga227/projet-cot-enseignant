@@ -5,7 +5,7 @@ import {
   scopeBrouillon,
   supprimerBrouillon,
 } from "@/features/encadrement/server/mail-service";
-import { ErreurApi, json, lireCorps, reponseErreur } from "@/features/encadrement/server/http";
+import { ErreurApi, json, lireCorps, reponseErreur, reponseVide } from "@/features/encadrement/server/http";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +24,7 @@ export async function GET(_request: Request, { params }: Params) {
   }
 }
 
-/** Enregistrement automatique (upsert) d'un brouillon. */
+/** Enregistrement automatique (upsert) d'un brouillon non vide. */
 export async function PUT(request: Request, { params }: Params) {
   try {
     const acteur = await acteurConnecte();
@@ -36,12 +36,13 @@ export async function PUT(request: Request, { params }: Params) {
   }
 }
 
-/** Suppression d'un brouillon. */
+/** Suppression logique d'un brouillon (204, idempotent). */
 export async function DELETE(_request: Request, { params }: Params) {
   try {
     const acteur = await acteurConnecte();
     const { id } = await params;
-    return json(await supprimerBrouillon(scopeBrouillon(acteur), id));
+    await supprimerBrouillon(scopeBrouillon(acteur), id);
+    return reponseVide();
   } catch (error) {
     return reponseErreur(error);
   }

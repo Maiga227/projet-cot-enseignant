@@ -38,6 +38,11 @@ export function json(data: unknown, status = 200): NextResponse {
   return NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } });
 }
 
+/** Réponse sans contenu (204) pour les suppressions et restaurations. */
+export function reponseVide(): NextResponse {
+  return new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+}
+
 export async function lireCorps(request: Request): Promise<Record<string, unknown>> {
   try {
     const body: unknown = await request.json();

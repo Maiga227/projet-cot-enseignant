@@ -25,12 +25,15 @@ import {
 import { htmlVersTexte, sanitizeHtml, texteVersHtml } from "../domain/sanitize";
 import {
   BROUILLON_CORPS_MAX,
+  BROUILLON_PURGE_MS,
+  BROUILLON_RESTAURATION_MS,
   CORPS_HTML_MAX,
   DESTINATAIRES_MAX,
   DOSSIERS_MAIL,
   LIBELLES_MAIL,
   OBJET_MAX,
   construireCorpsReponse,
+  estBrouillonVide,
   estDossierMail,
   estLibelleMail,
   normaliserDossier,
@@ -39,6 +42,8 @@ import {
   normaliserMode,
   objetAffichage,
   prefixerSujet,
+  type MailBrouillonsResponse,
+  type MailBrouillonView,
   type MailComposeDe,
   type MailComposeView,
   type MailDirectoryItem,
@@ -557,12 +562,74 @@ function brouillonVersView(
   };
 }
 
+/** Purge définitive des brouillons supprimés depuis plus de 24 h. */
+export async function purgerBrouillonsSupprimes(maintenant = new Date()): Promise<number> {
+  const seuil = new Date(maintenant.getTime() - BROUILLON_PURGE_MS);
+  const res = await db.brouillonMessage.deleteMany({ where: { supprimeLe: { lt: seuil } } });
+  return res.count;
+}
+
+function brouillonVersLigne(
+  b: {
+    id: string;
+    objet: string;
+    destinataires: string;
+    copie: string;
+    copieCachee: string;
+    corpsHtml: string;
+    piecesJointes: string;
+    updatedAt: Date;
+  },
+  maintenant: Date,
+): MailBrouillonView {
+  const a = parseParticipants(b.destinataires);
+  const cc = parseParticipants(b.copie);
+  const cci = parseParticipants(b.copieCachee);
+  const destinataires = [...a, ...cc, ...cci];
+  const pieces = parsePieces(b.piecesJointes);
+  const objet = (b.objet ?? "").trim();
+  const texte = htmlVersTexte(b.corpsHtml ?? "");
+  const iso = b.updatedAt.toISOString();
+  return {
+    id: b.id,
+    objet,
+    objet_vide: objet.length === 0,
+    destinataires: destinataires.map((p) => ({ id: p.id, nom: p.nom, initiales: p.initiales })),
+    apercu: tronquer(texte || pieces.map((p) => p.nom).join(", "), 180),
+    corps_vide: texte.length === 0,
+    date_iso: iso,
+    date_label: conversationTimeLabel(iso, maintenant),
+    piece_jointe: pieces.length > 0,
+    vide: estBrouillonVide({
+      a,
+      cc,
+      cci,
+      objet,
+      corps_html: b.corpsHtml,
+      pieces_jointes: pieces,
+    }),
+  };
+}
+
+/** Liste des brouillons actifs (hors suppression logique) et compteurs. */
+export async function listerBrouillons(teacherId: string): Promise<MailBrouillonsResponse> {
+  const maintenant = new Date();
+  await purgerBrouillonsSupprimes(maintenant);
+  const brouillons = await db.brouillonMessage.findMany({
+    where: { teacherId, supprimeLe: null },
+    orderBy: { updatedAt: "desc" },
+  });
+  const donnees = brouillons.map((b) => brouillonVersLigne(b, maintenant));
+  const vides = donnees.filter((b) => b.vide).length;
+  return { donnees, compteurs: { total: donnees.length, vides } };
+}
+
 export async function chargerBrouillon(teacherId: string, id: string): Promise<MailComposeView | null> {
+  await purgerBrouillonsSupprimes();
   const b = await db.brouillonMessage.findUnique({ where: { id } });
   if (!b) return null;
-  if (b.teacherId !== teacherId) {
-    throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'avez pas accès à ce brouillon.");
-  }
+  if (b.teacherId !== teacherId) return null;
+  if (b.supprimeLe) return null;
   return brouillonVersView(b, await identiteDe(teacherId));
 }
 
@@ -574,9 +641,13 @@ export async function enregistrerBrouillon(
   if (!/^[A-Za-z0-9_-]{8,80}$/.test(id)) {
     throw new ErreurApi(422, "VALIDATION", "Identifiant de brouillon invalide.");
   }
+  await purgerBrouillonsSupprimes();
   const existant = await db.brouillonMessage.findUnique({ where: { id } });
   if (existant && existant.teacherId !== teacherId) {
-    throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'avez pas accès à ce brouillon.");
+    throw new ErreurApi(404, "BROUILLON_INTROUVABLE", "Ce brouillon n'existe plus.");
+  }
+  if (existant?.supprimeLe) {
+    throw new ErreurApi(404, "BROUILLON_INTROUVABLE", "Ce brouillon n'existe plus.");
   }
   const objet = (typeof raw.objet === "string" ? raw.objet : "").replace(/\s+/g, " ").trim().slice(0, OBJET_MAX);
   const corpsBrut = typeof raw.corps_html === "string" ? raw.corps_html : "";
@@ -596,6 +667,18 @@ export async function enregistrerBrouillon(
       .filter((f): f is NonNullable<typeof f> => Boolean(f))
       .map((f) => ({ id: f.id, nom: f.nom, type: f.type, taille: f.taille, version: f.version }));
     piecesJointes = JSON.stringify(pieces);
+  }
+  if (
+    estBrouillonVide({
+      a,
+      cc,
+      cci,
+      objet,
+      corps_html: corpsHtml,
+      pieces_jointes: piecesJointes,
+    })
+  ) {
+    throw new ErreurApi(422, "BROUILLON_VIDE", "Un brouillon vide n'est pas enregistré.");
   }
   const filId = typeof raw.fil_id === "string" && raw.fil_id.trim() ? raw.fil_id.trim().slice(0, 80) : null;
   const mode = normaliserMode(raw.mode);
@@ -617,15 +700,80 @@ export async function enregistrerBrouillon(
   return brouillonVersView(enregistre, await identiteDe(teacherId));
 }
 
+/** Suppression logique d'un brouillon, idempotente. */
 export async function supprimerBrouillon(teacherId: string, id: string): Promise<{ id: string }> {
+  const maintenant = new Date();
+  await purgerBrouillonsSupprimes(maintenant);
   const b = await db.brouillonMessage.findUnique({ where: { id } });
   if (!b) return { id };
   if (b.teacherId !== teacherId) {
-    throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'avez pas accès à ce brouillon.");
+    throw new ErreurApi(404, "BROUILLON_INTROUVABLE", "Ce brouillon n'existe plus.");
   }
-  await db.brouillonMessage.delete({ where: { id } });
-  await publierCompteurs(teacherId);
+  if (!b.supprimeLe) {
+    await db.brouillonMessage.update({ where: { id }, data: { supprimeLe: maintenant } });
+    await publierCompteurs(teacherId);
+  }
   return { id };
+}
+
+/** Annule une suppression logique dans les 10 secondes qui suivent. */
+export async function restaurerBrouillon(teacherId: string, id: string): Promise<void> {
+  const maintenant = new Date();
+  await purgerBrouillonsSupprimes(maintenant);
+  const b = await db.brouillonMessage.findUnique({ where: { id } });
+  if (!b || b.teacherId !== teacherId) {
+    throw new ErreurApi(404, "BROUILLON_INTROUVABLE", "Ce brouillon n'existe plus.");
+  }
+  if (!b.supprimeLe) return;
+  if (maintenant.getTime() - b.supprimeLe.getTime() > BROUILLON_RESTAURATION_MS) {
+    throw new ErreurApi(410, "DELAI_EXPIRE", "Le délai d'annulation est expiré.");
+  }
+  await db.brouillonMessage.update({ where: { id }, data: { supprimeLe: null } });
+  await publierCompteurs(teacherId);
+}
+
+/** Suppression logique groupée : brouillons vides ou identifiants fournis. */
+export async function supprimerBrouillons(
+  teacherId: string,
+  raw: Record<string, unknown>,
+): Promise<{ supprimes: number }> {
+  const maintenant = new Date();
+  await purgerBrouillonsSupprimes(maintenant);
+  let cibles: string[] = [];
+  if (raw.vides === true) {
+    const brouillons = await db.brouillonMessage.findMany({
+      where: { teacherId, supprimeLe: null },
+    });
+    cibles = brouillons
+      .filter((b) =>
+        estBrouillonVide({
+          destinataires: b.destinataires,
+          copie: b.copie,
+          copieCachee: b.copieCachee,
+          objet: b.objet,
+          corps_html: b.corpsHtml,
+          pieces_jointes: b.piecesJointes,
+        }),
+      )
+      .map((b) => b.id);
+  } else if (Array.isArray(raw.ids)) {
+    cibles = [
+      ...new Set(
+        raw.ids
+          .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+          .map((x) => x.trim()),
+      ),
+    ].slice(0, 500);
+  } else {
+    throw new ErreurApi(422, "VALIDATION", "Indiquez les brouillons à supprimer.");
+  }
+  if (cibles.length === 0) return { supprimes: 0 };
+  const res = await db.brouillonMessage.updateMany({
+    where: { teacherId, id: { in: cibles }, supprimeLe: null },
+    data: { supprimeLe: maintenant },
+  });
+  if (res.count > 0) await publierCompteurs(teacherId);
+  return { supprimes: res.count };
 }
 
 async function lignesBrouillons(
@@ -662,15 +810,18 @@ async function lignesBrouillons(
     if (q && !normaliser(`${objet} ${apercu} ${destinataires.map((p) => p.nom).join(" ")}`).includes(q)) continue;
     const iso = b.updatedAt.toISOString();
     const premier = destinataires[0];
+    const nomAffiche = destinataires.length
+      ? `À : ${destinataires.map((p) => p.nom).join(", ")}`
+      : "À : (Sans destinataire)";
     res.push({
       id: b.id,
       objet,
       expediteur: {
-        nom: destinataires.length ? `À : ${destinataires.map((p) => p.nom).join(", ")}` : "Brouillon",
+        nom: nomAffiche,
         initiales: premier?.initiales ?? "BR",
       },
       correspondant_id: premier?.id ?? "brouillon",
-      correspondant_nom: destinataires.length ? destinataires.map((p) => p.nom).join(", ") : "Brouillon",
+      correspondant_nom: destinataires.length ? destinataires.map((p) => p.nom).join(", ") : "(Sans destinataire)",
       correspondant_initiales: premier?.initiales ?? "BR",
       correspondant_type: adminSeul ? "administration" : "encadre",
       apercu: apercu || "Brouillon vide",
@@ -962,6 +1113,12 @@ function verifierDebit(acteur: Pick<Acteur, "role" | "id">): void {
 }
 
 async function publierCompteurs(teacherId: string): Promise<void> {
+  if (teacherId.startsWith("etudiant:")) {
+    const id = teacherId.slice("etudiant:".length);
+    const total = await getUnreadCounter({ role: "etudiant", id });
+    publish([`student:${id}`], "compteur.non_lus", { role: "etudiant", count: total });
+    return;
+  }
   const total = await getUnreadCounter({ role: "enseignant", id: teacherId });
   const notifications = await getTeacherUnreadCount(teacherId);
   publish([`teacher:${teacherId}`], "compteur.non_lus", { role: "enseignant", count: total, notifications });
@@ -1036,8 +1193,9 @@ export async function listThreads(
   let lignes: MailRowView[];
   if (sel.dossier === "brouillons" && !sel.libelle) {
     const scope = scopeBrouillon(acteur);
+    await purgerBrouillonsSupprimes(maintenant);
     const brouillons = await db.brouillonMessage.findMany({
-      where: { teacherId: scope },
+      where: { teacherId: scope, supprimeLe: null },
       orderBy: { updatedAt: "desc" },
     });
     lignes = await lignesBrouillons(scope, sel, acteur, ctx, maintenant, brouillons);
@@ -1312,6 +1470,7 @@ export async function getThread(
 
 export async function getDossiers(acteur: Pick<Acteur, "role" | "id">): Promise<MailCounters> {
   if (acteur.role === "enseignant") await traiterEnvoisProgrammes(acteur.id);
+  await purgerBrouillonsSupprimes();
   const where = acteur.role === "enseignant" ? { teacherId: acteur.id } : { studentId: acteur.id };
   const convs = (await db.conversation.findMany({
     where,
@@ -1350,7 +1509,9 @@ export async function getDossiers(acteur: Pick<Acteur, "role" | "id">): Promise<
     for (const l of r.libelles) inc(libelleCompte, l);
   }
 
-  const brouillons = await db.brouillonMessage.count({ where: { teacherId: scopeBrouillon(acteur) } });
+  const brouillons = await db.brouillonMessage.count({
+    where: { teacherId: scopeBrouillon(acteur), supprimeLe: null },
+  });
   const comptesB = dossierCompte.get("brouillons");
   if (comptesB) {
     comptesB.total = brouillons;
@@ -1590,6 +1751,7 @@ export async function envoyerNouveau(
       type: "MESSAGE",
       title: `Nouveau message de ${acteur.prenom} ${acteur.nom}`,
       body: contenu.apercu.slice(0, 140),
+      link: `/messages/fil/${conv.id}`,
       dedupeKey: `message:${message.id}`,
     });
   }
@@ -1798,6 +1960,7 @@ export async function repondreFil(
         type: "MESSAGE",
         title: `Nouveau message de ${acteur.prenom} ${acteur.nom}`,
         body: contenu.apercu.slice(0, 140),
+        link: `/messages/fil/${conv.id}`,
         dedupeKey: `message:${message.id}`,
       });
     }
