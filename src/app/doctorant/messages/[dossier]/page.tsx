@@ -1,9 +1,10 @@
 import { notFound } from "next/navigation";
 import { requireStudent } from "@/lib/session";
-import { getDossiers, listCorrespondants, listThreads } from "@/features/encadrement/server/mail-service";
+import { getDossiers, listCorrespondants, listerBrouillons, scopeBrouillon } from "@/features/encadrement/server/mail-service";
 import { normaliserDossier, normaliserLibelle, normaliserFiltre, MAIL_BASE_DOCTORANT } from "@/features/encadrement/domain/mail";
-import type { MailCorrespondantView, MailRowView } from "@/features/encadrement/domain/mail";
+import type { MailBrouillonsResponse, MailCorrespondantView } from "@/features/encadrement/domain/mail";
 import { MailCorrespondentsScreen } from "@/features/encadrement/components/mail-correspondents-screen";
+import { MailDraftsScreen } from "@/features/encadrement/components/mail-drafts-screen";
 import { DoctorantAppShell } from "../../doctorant-shell";
 
 export const dynamic = "force-dynamic";
@@ -34,23 +35,32 @@ export default async function DoctorantMailDossierPage({
       ? Promise.resolve(null)
       : listCorrespondants(acteur, { dossier, libelle: libelle ?? undefined }),
   ]);
-  let brouillons: MailRowView[] | null = null;
+  let brouillons: MailBrouillonsResponse | null = null;
   if (dossier === "brouillons" && !libelle) {
-    const list = await listThreads(acteur, { dossier: "brouillons", libelle: libelle ?? undefined });
-    brouillons = list.donnees;
+    brouillons = await listerBrouillons(scopeBrouillon(acteur));
   }
   return (
     <DoctorantAppShell student={student} shellClassName="mail-shell">
-      <MailCorrespondentsScreen
-        dossier={dossier}
-        libelle={libelle}
-        correspondants={(correspondants?.donnees ?? []) as MailCorrespondantView[]}
-        brouillons={brouillons}
-        counters={counters}
-        userId={student.id}
-        initialSearch={q}
-        basePath={MAIL_BASE_DOCTORANT}
-      />
+      {brouillons ? (
+        <MailDraftsScreen
+          brouillons={brouillons}
+          counters={counters}
+          userId={student.id}
+          initialSearch={q}
+          basePath={MAIL_BASE_DOCTORANT}
+        />
+      ) : (
+        <MailCorrespondentsScreen
+          dossier={dossier}
+          libelle={libelle}
+          correspondants={(correspondants?.donnees ?? []) as MailCorrespondantView[]}
+          brouillons={null}
+          counters={counters}
+          userId={student.id}
+          initialSearch={q}
+          basePath={MAIL_BASE_DOCTORANT}
+        />
+      )}
     </DoctorantAppShell>
   );
 }
