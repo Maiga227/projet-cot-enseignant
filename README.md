@@ -107,3 +107,9 @@ PROFIL_ETABLISSEMENT=UNIVERSITE_LMD npm run db:seed
   `PROFIL_ETABLISSEMENT=UNIVERSITE_LMD npm run db:seed`
   Fichier : `prisma/seed-uam.mjs`. Ne jamais insérer ce jeu dans la base école.
 - Mots de passe de démonstration : `SchoolApp2026` (les deux jeux).
+
+## Workflow Git de l'équipe
+
+Tout le monde travaille et pousse sur `main`. Le serveur tourne sur `main`.
+
+Règles et commandes : [docs/WORKFLOW-GIT.md](docs/WORKFLOW-GIT.md).
