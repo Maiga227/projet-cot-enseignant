@@ -341,25 +341,88 @@
   color: #4b5563;
 }
 
-/* Liste des surveillances : cellules compactes qui ne débordent pas. */
+/* Liste des surveillances : tableau compact aligné sur le style des notes. */
 .listWrap :global(thead th) {
-  text-align: left;
-  padding: 6px 8px;
+  text-align: center;
+  padding: 5px 4px;
   font-size: 11px;
 }
 
 .listWrap :global(tbody td) {
-  text-align: left;
-  padding: 7px 8px;
+  text-align: center;
+  padding: 3px 4px;
   vertical-align: middle;
   white-space: normal;
-  font-size: 12.5px;
+  font-size: 12px;
+  line-height: 1.2;
   overflow-wrap: anywhere;
+}
+
+.listWrap :global(tbody tr) {
+  min-height: 32px;
+}
+
+.listWrap :global(tbody tr td) {
+  min-height: 32px;
+  height: 32px;
 }
 
 .listWrap :global(tbody td:last-child),
 .listWrap :global(thead th:last-child) {
-  padding-right: 8px;
+  padding-right: 4px;
+}
+
+.listRow {
+  cursor: pointer;
+}
+
+.listRow:hover td {
+  background: #f4f7fb;
+}
+
+.cellCode {
+  font-size: 11.5px !important;
+  font-weight: 700;
+  color: #1b4a8a;
+  white-space: nowrap !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.cellMatiere {
+  text-align: left !important;
+  font-size: 12px !important;
+  font-weight: 600;
+  color: #111827;
+}
+
+.cellType {
+  font-size: 11.5px !important;
+  color: #26313d;
+}
+
+.cellAction {
+  padding-left: 0 !important;
+  padding-right: 2px !important;
+}
+
+.openArrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: #1b4b82;
+  text-decoration: none;
+}
+
+.openArrow:hover {
+  background: #e8eef7;
+}
+
+.openArrow:focus-visible {
+  outline: 2px solid #1b4b82;
+  outline-offset: 1px;
 }
 
 .dateMain {
@@ -795,18 +858,18 @@
   }
 
   .listWrap :global(thead th) {
-    padding: 7px 12px;
-    font-size: 12px;
+    padding: 5px 6px;
+    font-size: 11px;
   }
 
   .listWrap :global(tbody td) {
-    padding: 8px 12px;
-    font-size: 13.5px;
+    padding: 3px 6px;
+    font-size: 12.5px;
   }
 
   .listWrap :global(tbody td:last-child),
   .listWrap :global(thead th:last-child) {
-    padding-right: 12px;
+    padding-right: 4px;
   }
 
   .dateMain {

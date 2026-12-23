@@ -54,6 +54,17 @@ function tailleFr(taille: number): string {
   return `${(taille / (1024 * 1024)).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Mo`;
 }
 
+const codePropre = (ue: string) => ue.replace(/-/g, "");
+
+const matiereCourte = (titre: string) => {
+  const morceaux = titre.split(" et ");
+  return morceaux.length > 1 ? morceaux[morceaux.length - 1].trim() : titre;
+};
+
+function typeExamen(intitule: string): string {
+  return normalize(intitule).includes("controle continu") ? "Contrôle continu" : "Examen";
+}
+
 function SearchIcon({ size = 15 }: { size?: number }) {
   return (
     <svg
@@ -212,45 +223,62 @@ export function SurveillancesListeView({
       ) : (
         <div className={`${styles.tableWrap} ${styles.listWrap}`}>
           <TableScroller
-            cols={["20%", "45%", "16%", "19%"]}
+            cols={["14%", "28%", "12%", "15%", "20%", "11%"]}
             className="flex-1 min-h-0 border-y"
             ariaLabel="Surveillances"
             tableClassName="notes-table"
             head={
               <tr>
+                <th scope="col">Code</th>
+                <th scope="col">Matière</th>
                 <th scope="col">Date</th>
-                <th scope="col">UE / Matière</th>
+                <th scope="col">Type</th>
                 <th scope="col">Horaire</th>
-                <th scope="col">Action</th>
+                <th scope="col"><span className="sr-only">Ouvrir</span></th>
               </tr>
             }
           >
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={4} className={styles.emptyRow}>
+                <td colSpan={6} className={styles.emptyRow}>
                   Aucune surveillance ne correspond à cette recherche.
                 </td>
               </tr>
             ) : filtered.map((s) => {
               const d = dateCourte(s.date);
               return (
-                <tr key={s.id}>
+                <tr key={s.id} className={styles.listRow}>
+                  <td className={styles.cellCode}>{codePropre(s.ue)}</td>
+                  <td className={styles.cellMatiere}>{matiereCourte(s.ueTitre)}</td>
                   <td>
                     <span className={styles.dateMain}>{d.jour}</span>
                     <span className={styles.dateYear}>{d.annee}</span>
                   </td>
+                  <td className={styles.cellType} title={s.intitule}>{typeExamen(s.intitule)}</td>
                   <td>
-                    <span className={styles.code}>{s.ue}</span>
-                    <span className={styles.intitule}>{s.intitule}</span>
+                    <span className={styles.timeMain}>{s.debut}–{s.fin}</span>
                     <span className={styles.meta}>{s.salle}</span>
                   </td>
-                  <td>
-                    <span className={styles.timeMain}>{s.debut}</span>
-                    <span className={styles.timeEnd}>{s.fin}</span>
-                  </td>
-                  <td>
-                    <Link href={`${basePath}/${encodeURIComponent(s.id)}`} className={styles.openLink}>
-                      Ouvrir
+                  <td className={styles.cellAction}>
+                    <Link
+                      href={`${basePath}/${encodeURIComponent(s.id)}`}
+                      className={styles.openArrow}
+                      aria-label={`Ouvrir la surveillance ${s.intitule}`}
+                      title={`Ouvrir : ${s.intitule}`}
+                    >
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <polyline points="9 6 15 12 9 18" />
+                      </svg>
                     </Link>
                   </td>
                 </tr>
