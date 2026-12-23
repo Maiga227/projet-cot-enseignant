@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { requestDocumentAction } from "@/app/actions";
 import { TableScroller } from "@/components/table-scroller";
+import { UiSelect } from "@/components/ui-select";
 import {
   DOCUMENT_TYPES,
   DOCUMENT_TYPE_LABELS,
@@ -18,8 +19,7 @@ const STATUS_COLOR: Record<DocumentRow["status"], string> = {
 
 export type YearPeriods = { year: string; semesters: string[]; finished: boolean };
 
-const SELECT_CLASS =
-  "h-[48px] w-full rounded-[10px] border-[1.5px] border-[#C5CFDC] bg-white px-3 text-[14px] text-[#111827]";
+const SELECT_CLASS = "ui-select w-full";
 const LABEL_CLASS = "mb-1 block text-[13px] font-semibold text-[#26313d]";
 
 export function DocumentsView({
@@ -244,9 +244,9 @@ export function DocumentsView({
         </TableScroller>
       </section>
 
-      <footer className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6" style={{ marginTop: "auto" }}>
-        <p className="text-[0.75rem] text-[#26313d]">
-          Total : <strong className="text-[0.8125rem] text-[#16202b]">{rows.length} demande{rows.length > 1 ? "s" : ""}</strong>
+      <footer className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6" style={{ marginTop: "auto" }}>
+        <p className="text-[11px] text-[#26313d]">
+          Total : <strong className="text-[12px] text-[#16202b]">{rows.length} demande{rows.length > 1 ? "s" : ""}</strong>
           {pending > 0 ? ` • ${pending} en attente` : ""}
         </p>
       </footer>
@@ -295,22 +295,17 @@ export function DocumentsView({
                   <label htmlFor="doc-type" className={LABEL_CLASS}>
                     Type de document
                   </label>
-                  <select
+                  <UiSelect
                     id="doc-type"
                     name="type"
                     value={type}
-                    onChange={(e) => {
-                      setType(e.target.value);
+                    onChange={(v) => {
+                      setType(v);
                       setError(null);
                     }}
-                    className={SELECT_CLASS}
-                  >
-                    {DOCUMENT_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {DOCUMENT_TYPE_LABELS[t]}
-                      </option>
-                    ))}
-                  </select>
+                    ariaLabel="Type de document"
+                    options={DOCUMENT_TYPES.map((t) => ({ value: t, label: DOCUMENT_TYPE_LABELS[t] }))}
+                  />
                 </div>
 
                 {type === "RELEVE_NOTES" && (
@@ -318,24 +313,17 @@ export function DocumentsView({
                     <label htmlFor="doc-period" className={LABEL_CLASS}>
                       Période
                     </label>
-                    <select
+                    <UiSelect
                       id="doc-period"
                       name="period"
                       value={periodValue}
-                      onChange={(e) => setPeriodChoice(e.target.value)}
-                      className={SELECT_CLASS}
-                    >
-                      {semesterOptions.map((o) => (
-                        <option key={o.value} value={o.value}>
-                          {o.label}
-                        </option>
-                      ))}
-                      {fullYearOptions.map((o) => (
-                        <option key={`ANN|${o.value}`} value={o.value}>
-                          {o.label}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(v) => setPeriodChoice(v)}
+                      ariaLabel="Période"
+                      options={[
+                        ...semesterOptions.map((o) => ({ value: o.value, label: o.label })),
+                        ...fullYearOptions.map((o) => ({ value: o.value, label: o.label })),
+                      ]}
+                    />
                   </div>
                 )}
 
@@ -346,19 +334,14 @@ export function DocumentsView({
                     <label htmlFor="doc-year" className={LABEL_CLASS}>
                       Année
                     </label>
-                    <select
+                    <UiSelect
                       id="doc-year"
                       name="attestYear"
                       value={attestYear}
-                      onChange={(e) => setAttestYear(e.target.value)}
-                      className={SELECT_CLASS}
-                    >
-                      {years.map((y) => (
-                        <option key={y} value={y}>
-                          {y}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(v) => setAttestYear(v)}
+                      ariaLabel="Année"
+                      options={years.map((y) => ({ value: y, label: y }))}
+                    />
                   </div>
                 )}
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ModalShell } from "@/features/support-cours/components/dialogs";
+import { UiSelect } from "@/components/ui-select";
 import { IconeFichier } from "@/features/support-cours/components/icone-fichier";
 import { SUPPORT_MAX_UPLOAD_BYTES, formatTailleFichier } from "@/features/support-cours/domain/rules";
 
@@ -208,18 +209,13 @@ export function DeposerDocumentDialog({
                 <label htmlFor="encadrement-upload-dossier" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#68798b]">
                   Dossier de destination
                 </label>
-                <select
+                <UiSelect
                   id="encadrement-upload-dossier"
                   value={cibleId}
-                  onChange={(event) => setCibleId(event.target.value)}
-                  className="min-h-11 w-full rounded-lg border border-[#cfd8e3] bg-white px-3 text-base text-[#16202b] outline-none focus:border-[#1B4B89] focus:ring-2 focus:ring-[#1B4B89]/20"
-                >
-                  {dossiers.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.nom}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(v) => setCibleId(v)}
+                  ariaLabel="Dossier de destination"
+                  options={dossiers.map((d) => ({ value: d.id, label: d.nom }))}
+                />
               </>
             ) : (
               <>

@@ -477,6 +477,7 @@ model Teacher {
   /// Compteur dénormalisé des notifications de l'espace enseignant.
   unreadNotifs   Int              @default(0)
   encadrements   Encadrement[]
+  encadrementMembres EncadrementMembre[]
   reunions       ReunionEncadrement[]
   conversations  Conversation[]
   notifications  TeacherNotification[]
@@ -525,9 +526,41 @@ model Encadrement {
   conversation Conversation?
   dossiers     EncadrementDossier[]
 
+  membres      EncadrementMembre[]
+
   @@unique([teacherId, studentId])
   @@index([teacherId, niveau])
   @@index([studentId])
+}
+
+/// Rôle d'un enseignant sur un encadrement : le directeur est porté par
+/// Encadrement.teacherId ; les co-encadrants par cette relation.
+model EncadrementMembre {
+  id            String   @id @default(cuid())
+  encadrementId String
+  teacherId     String
+  /// co_encadrant (directeur réservé à Encadrement.teacherId)
+  role          String   @default("co_encadrant")
+  createdAt     DateTime @default(now())
+  encadrement   Encadrement @relation(fields: [encadrementId], references: [id], onDelete: Cascade)
+  teacher       Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@unique([encadrementId, teacherId])
+  @@index([teacherId])
+}
+
+/// Journal d'audit des changements de relations et validations de documents.
+model AuditEncadrement {
+  id         String   @id @default(cuid())
+  cible      String
+  cibleId    String
+  action     String
+  acteurId   String
+  acteurRole String
+  details    String   @default("")
+  creeLe     DateTime @default(now())
+
+  @@index([cibleId, creeLe])
 }
 
 model EncadrementJalon {
@@ -560,6 +593,10 @@ model ReunionEncadrement {
   /// proposee | confirmee | refusee | annulee
   statut        String   @default("proposee")
   motifAnnulation String?
+  /// JSON : identifiants des enseignants invités (co-encadrants). L'encadré est toujours participant.
+  participants  String   @default("[]")
+  /// JSON : réponses des enseignants invités { teacherId: "confirmee" | "refusee" }.
+  reponses      String   @default("{}")
   idempotencyKey String?  @unique
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -641,10 +678,13 @@ model BrouillonMessage {
   copieCachee    String   @default("[]")
   corpsHtml      String   @default("")
   piecesJointes  String   @default("[]")
+  /// Suppression logique : le brouillon est exclu des listes et purgé après 24 h.
+  supprimeLe     DateTime?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
   @@index([teacherId, updatedAt])
+  @@index([supprimeLe])
 }
 
 /// Envoi programmé (menu de la flèche du bouton Envoyer).
@@ -818,4 +858,140 @@ model TeachingAssignment {
   @@unique([teacherId, courseId, groupCode, modality, academicYear, semester])
   @@index([teacherId, status, academicYear, semester])
   @@index([courseId, groupCode, academicYear, semester])
+}
+
+// ---------------------------------------------------------------------------
+// Système central (mock local) — Espace doctorant : affectations,
+// surveillances, évaluations TP, notes et audit. Lu/écrit uniquement par
+// CentralClient (src/features/doctorant/server/central-client.ts).
+// ---------------------------------------------------------------------------
+
+model AffectationCentrale {
+  id             String   @id
+  studentId      String
+  ue             String
+  ueTitre        String
+  /// TD | TP
+  type           String
+  /// JSON ["1"]
+  groupes        String   @default("[]")
+  responsableId  String
+  responsableNom String
+  du             String
+  au             String
+  /// active | a_venir | terminee | revoquee
+  statut         String   @default("active")
+  createdAt      DateTime @default(now())
+
+  @@index([studentId, statut])
+}
+
+model SurveillanceCentrale {
+  id           String   @id
+  studentId    String   @default("")
+  /// Enseignant affecté à la surveillance (Espace enseignant).
+  teacherId    String?
+  intitule     String
+  ue           String
+  ueTitre      String
+  date         String
+  debut        String
+  fin          String
+  salle        String
+  effectif     Int
+  /// JSON ["Pr …", "…"]
+  surveillants String   @default("[]")
+  consignes    String   @default("")
+  createdAt    DateTime @default(now())
+
+  @@index([studentId, date])
+}
+
+model EvaluationCentrale {
+  id             String    @id
+  /// Responsable de l'UE / du TP (périmètre de notes.soumettre).
+  responsableId  String
+  ue             String
+  ueTitre        String
+  /// TP uniquement (les TD n'ont pas de notes).
+  type           String    @default("TP")
+  groupe         String
+  intitule       String
+  /// JSON [{ id, matricule, nom }]
+  etudiants      String    @default("[]")
+  /// a_saisir | enregistre | soumis
+  statut         String    @default("a_saisir")
+  enregistreLe   DateTime?
+  enregistrePar  String?
+  soumisLe       DateTime?
+  soumisPar      String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([ue, groupe])
+}
+
+model NoteEvaluation {
+  id           String   @id @default(cuid())
+  evaluationId String
+  etudiantId   String
+  valeur       Float?
+  updatedBy    String
+  updatedAt    DateTime @updatedAt
+
+  @@unique([evaluationId, etudiantId])
+}
+
+/// Journal d'audit : qui a enregistré ou soumis des notes, quand, sous quelle affectation.
+model AuditNote {
+  id           String   @id @default(cuid())
+  evaluationId String
+  /// enregistrer | soumettre
+  action       String
+  acteurId     String
+  /// enseignant | etudiant
+  acteurRole   String
+  affectationId String?
+  details      String   @default("")
+  creeLe       DateTime @default(now())
+
+  @@index([evaluationId, creeLe])
+}
+
+model PresenceSurveillance {
+  id             String   @id @default(cuid())
+  surveillanceId String
+  etudiantId     String
+  /// PRESENT | ABSENT
+  statut         String
+  enregistrePar  String
+  enregistreLe   DateTime @default(now())
+
+  @@unique([surveillanceId, etudiantId])
+}
+
+model IncidentSurveillance {
+  id             String   @id @default(cuid())
+  surveillanceId String
+  texte          String
+  pieceJointeId  String?
+  creePar        String
+  creeLe         DateTime @default(now())
+
+  @@index([surveillanceId])
+}
+
+/// Appel d'une séance doctorant (TP/TD/surveillance) : un enregistrement par étudiant.
+model PresenceSeanceDoctorant {
+  id             String   @id @default(cuid())
+  seanceId       String
+  etudiantId     String
+  /// PRESENT | ABSENT
+  statut         String
+  enregistrePar  String
+  enregistreLe   DateTime @default(now())
+
+  @@unique([seanceId, etudiantId])
+  @@index([seanceId])
+  @@index([etudiantId])
 }

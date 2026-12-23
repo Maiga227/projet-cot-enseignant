@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActionMenu, type SupportMenuItem } from "@/features/support-cours/components/action-menu";
 import { DeleteDialog, InfoDialog, ItemNameDialog } from "@/features/support-cours/components/dialogs";
-import { IconeDossier } from "@/features/support-cours/components/icone-dossier";
+import { IconeDossier, type ApercuDossier } from "@/features/support-cours/components/icone-dossier";
 import { IconeFichier } from "@/features/support-cours/components/icone-fichier";
 import {
   SUPPORT_HINT_DESKTOP,
@@ -53,6 +53,29 @@ function messageSuppressionDossierEncadrement(count: number): string {
   if (count <= 0) return "Le dossier sera supprimé.";
   if (count === 1) return "Le dossier et son document seront supprimés.";
   return `Le dossier et ses ${count} documents seront supprimés.`;
+}
+
+function apercuDernierFichier(folder: EncadrementDossierView): ApercuDossier | null {
+  let dernier: EncadrementDocumentView | null = null;
+  let dateDerniere = Number.NEGATIVE_INFINITY;
+  for (const doc of folder.documents) {
+    const version = doc.versions[0];
+    const date = Math.max(
+      new Date(doc.cree_le).getTime(),
+      version ? new Date(version.cree_le).getTime() : 0,
+    );
+    if (date > dateDerniere) {
+      dernier = doc;
+      dateDerniere = date;
+    }
+  }
+  if (!dernier) return null;
+  const version = dernier.versions[0];
+  return {
+    nom: version?.nom_fichier || `${dernier.nom}.${(dernier.type || "fichier").toLowerCase()}`,
+    type: version?.type || dernier.type,
+    url: `/api/v1/documents/${encodeURIComponent(dernier.id)}/versions/${dernier.version_courante}/fichier`,
+  };
 }
 
 function MenuPoints() {
@@ -115,6 +138,8 @@ function FolderTile({
     };
   }, []);
 
+  const apercu = apercuDernierFichier(folder);
+
   return (
     <li className="relative w-[108px] sm:w-[124px]">
       <button
@@ -162,9 +187,11 @@ function FolderTile({
             onMenu(folder, rect.left + rect.width / 2, rect.bottom);
           }
         }}
-        className="flex min-h-[44px] w-full max-w-[128px] touch-manipulation select-none flex-col items-center gap-2 rounded-lg p-1 text-center outline-none focus-visible:ring-2 focus-visible:ring-[#1B4B89] focus-visible:ring-offset-2"
+        className="group flex w-full touch-manipulation select-none flex-col items-center gap-1.5 rounded-[12px] text-center outline-none focus-visible:ring-2 focus-visible:ring-[#1B4B89] focus-visible:ring-offset-2"
       >
-        <IconeDossier />
+        <span className="flex h-[90px] w-full items-end justify-center rounded-[10px] border border-[#b9c6d8] bg-white px-2 pb-1.5 pt-4 transition-colors group-hover:border-[#8fa8c4] group-hover:bg-[#f8fbff] sm:h-[94px]">
+          <IconeDossier apercu={apercu} />
+        </span>
         <span className="w-full break-words text-center text-[13px] font-bold leading-tight text-[#16202b]">
           {folder.nom}
         </span>
@@ -178,7 +205,7 @@ function FolderTile({
           const rect = event.currentTarget.getBoundingClientRect();
           onMenu(folder, Math.max(8, rect.right - 220), rect.bottom + 4);
         }}
-        className="absolute right-0 top-0 flex h-7 w-7 items-center justify-center rounded-md text-[#26313d] hover:bg-[#EEF1F6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1B4B89]"
+        className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-md text-[#26313d] hover:bg-[#EEF1F6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1B4B89]"
       >
         <MenuPoints />
       </button>

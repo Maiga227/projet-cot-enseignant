@@ -12,28 +12,47 @@ import {
   IconeNotes,
   IconeProfil,
   IconeSupportDeCours,
+  IconeSurveillance,
   IconeTableauDeBord,
 } from "@/features/tiroir/icones";
 import { useTeacherMsgUnread } from "./teacher-unread";
 
 const LIENS: { href: string; label: string; Icone: ComponentType<{ size?: number }> }[] = [
   { href: "/enseignant", label: "Tableau de bord", Icone: IconeTableauDeBord },
-  { href: "/enseignant/profil", label: "Mon profil", Icone: IconeProfil },
   { href: "/enseignant/enseignements", label: "Mes enseignements", Icone: IconeEnseignements },
   { href: "/enseignant/emploi-du-temps", label: "Emploi du temps", Icone: IconeEmploiDuTemps },
-  { href: "/enseignant/notes", label: "Notes et évaluations", Icone: IconeNotes },
   { href: "/enseignant/support-de-cours", label: "Support de cours", Icone: IconeSupportDeCours },
+  { href: "/enseignant/notes", label: "Notes et évaluations", Icone: IconeNotes },
   { href: "/enseignant/encadres", label: "Mes encadrés", Icone: IconeEncadres },
   { href: "/enseignant/messages", label: "Messagerie", Icone: IconeMessagerie },
+  { href: "/enseignant/surveillances", label: "Surveillances", Icone: IconeSurveillance },
+  { href: "/enseignant/profil", label: "Mon profil", Icone: IconeProfil },
 ];
 
-export function TeacherSidebarNav({ msgUnread = 0 }: { msgUnread?: number }) {
+export function TeacherSidebarNav({
+  msgUnread = 0,
+  aSurveillances = false,
+  aEmploiDuTemps = true,
+}: {
+  msgUnread?: number;
+  aSurveillances?: boolean;
+  aEmploiDuTemps?: boolean;
+}) {
   const pathname = usePathname();
   const nonLus = useTeacherMsgUnread(msgUnread);
+  const liens = LIENS.filter(
+    (l) =>
+      (l.href !== "/enseignant/emploi-du-temps" || aEmploiDuTemps) &&
+      (l.href !== "/enseignant/surveillances" || aSurveillances),
+  );
   return (
-    <nav aria-label="Navigation enseignant" className="nav-list-nav relative z-10 flex min-h-0 flex-1 flex-col px-3 py-4">
+    <nav
+      aria-label="Navigation enseignant"
+      className="nav-list-nav zone-defile relative z-10 flex min-h-0 flex-1 flex-col px-3 py-4"
+      style={{ overflowY: "auto", overscrollBehavior: "contain" }}
+    >
       <ul className="flex w-full flex-col gap-1">
-        {LIENS.map((lien) => {
+        {liens.map((lien) => {
           const actif =
             lien.href === "/enseignant"
               ? pathname === "/enseignant"

@@ -73,6 +73,28 @@ const ALLOWED_ROUTES = new Set([
   "/profil",
   "/historique",
   "/cours",
+  "/support-de-cours",
+  "/messages",
+  "/ma-these",
+  "/ma-these/documents",
+  "/ma-these/reunions",
+  "/ma-these/jalons",
+]);
+
+/** Routes profondes autorisées (fil de message, dossier de support). */
+const ALLOWED_PATTERNS = [
+  /^\/messages\/fil\/[A-Za-z0-9_-]+$/,
+  /^\/support-de-cours\/[A-Za-z0-9_-]+$/,
+];
+
+const DOSSIERS_MAIL = new Set([
+  "reception",
+  "suivis",
+  "envoyes",
+  "brouillons",
+  "archives",
+  "corbeille",
+  "nouveau",
 ]);
 
 /**
@@ -90,8 +112,21 @@ export function validateHref(raw: string | null | undefined): string | null {
     return null;
   }
   if (url.origin !== "https://schoolapp.invalid") return null;
-  if (!ALLOWED_ROUTES.has(url.pathname)) return null;
+  if (!ALLOWED_ROUTES.has(url.pathname) && !ALLOWED_PATTERNS.some((re) => re.test(url.pathname))) {
+    return null;
+  }
   return `${url.pathname}${url.search}`;
+}
+
+/** Ancien lien « /messages/<filId> » → « /messages/fil/<filId> ». */
+function normaliserLienMessage(raw: string | null | undefined): string | null {
+  const link = validateHref(raw);
+  if (!link) return null;
+  const [path, ...reste] = link.split("?");
+  const query = reste.length ? `?${reste.join("?")}` : "";
+  const m = /^\/messages\/([A-Za-z0-9_-]+)$/.exec(path);
+  if (m && !DOSSIERS_MAIL.has(m[1])) return `/messages/fil/${m[1]}${query}`;
+  return link;
 }
 
 /** Construit le lien profond d'une notification selon son type et sa cible. */
@@ -102,7 +137,7 @@ export function hrefFor(n: {
   targetSemester: string | null;
 }): string | null {
   // Le lien stocké fait foi, mais seulement s'il passe la liste blanche.
-  const validated = validateHref(n.link);
+  const validated = n.type === "MESSAGE" ? normaliserLienMessage(n.link) : validateHref(n.link);
   if (validated) return validated;
 
   switch (n.type) {
@@ -127,9 +162,11 @@ export function hrefFor(n: {
     case "CHOIX_FILIERE":
       return "/choix-filiere";
     case "MESSAGE":
+      return "/messages";
     case "REUNION":
+      return "/ma-these/reunions";
     case "ENCADREMENT":
-      return null;
+      return "/ma-these";
     default:
       return null;
   }
@@ -160,6 +197,40 @@ function toView(n: {
   };
 }
 
+/**
+ * Anciennes notifications de message sans lien : retrouve le fil via
+ * dedupeKey « message:<idMessage> » pour ouvrir directement la conversation.
+ */
+async function resoudreFilsMessages(
+  studentId: string,
+  rows: { dedupeKey: string | null }[],
+  views: NotificationView[],
+): Promise<NotificationView[]> {
+  const ids = new Set<string>();
+  rows.forEach((r, i) => {
+    const v = views[i];
+    if (v.type !== "MESSAGE" || (v.href && v.href !== "/messages")) return;
+    const m = /^message:([A-Za-z0-9_-]+)/.exec(r.dedupeKey ?? "");
+    if (m) ids.add(m[1]);
+  });
+  if (ids.size === 0) return views;
+  const messages = await db.message.findMany({
+    where: { id: { in: [...ids] } },
+    select: { id: true, conversationId: true, conversation: { select: { studentId: true } } },
+  });
+  const parMessage = new Map(
+    messages
+      .filter((m) => m.conversation.studentId === studentId)
+      .map((m) => [m.id, m.conversationId]),
+  );
+  return views.map((v, i) => {
+    if (v.type !== "MESSAGE" || (v.href && v.href !== "/messages")) return v;
+    const m = /^message:([A-Za-z0-9_-]+)/.exec(rows[i].dedupeKey ?? "");
+    const convId = m ? parMessage.get(m[1]) : undefined;
+    return convId ? { ...v, href: `/messages/fil/${convId}` } : v;
+  });
+}
+
 export const NOTIFICATIONS_PAGE_SIZE = 30;
 
 /** Une page de notifications (curseur = id de la dernière ligne vue). */
@@ -176,7 +247,7 @@ export async function getNotificationsPage(
   const hasMore = rows.length > NOTIFICATIONS_PAGE_SIZE;
   const page = hasMore ? rows.slice(0, NOTIFICATIONS_PAGE_SIZE) : rows;
   return {
-    items: page.map(toView),
+    items: await resoudreFilsMessages(studentId, page, page.map(toView)),
     nextCursor: hasMore ? (page[page.length - 1]?.id ?? null) : null,
   };
 }
@@ -188,7 +259,7 @@ export async function getAllNotifications(studentId: string): Promise<Notificati
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: 500,
   });
-  return rows.map(toView);
+  return resoudreFilsMessages(studentId, rows, rows.map(toView));
 }
 
 /**

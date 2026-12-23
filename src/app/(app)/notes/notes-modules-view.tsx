@@ -46,7 +46,8 @@ function decisionAffiche(d: DecisionModule): { sigle: string; color: string; ari
   if (d === "VC") return { sigle: "VC", color: "#166534", aria: "Validé par compensation" };
   if (d === "NV") return { sigle: "NV", color: "#B91C1C", aria: "Non validé" };
   if (d === "DEF") return { sigle: "Absent", color: "#7F1D1D", aria: "Absent — rattrapage obligatoire" };
-  return { sigle: "…", color: "#5F7083", aria: "En attente" };
+  // Décision non prise : trois points. Les cellules de notes gardent le tiret.
+  return { sigle: "…", color: "#5F7083", aria: "Décision en attente" };
 }
 
 function Sigle({ d }: { d: DecisionModule }) {
@@ -425,20 +426,18 @@ export function NotesModulesView({ grades, year, semester, regles }: Props) {
         })}
       </TableScroller>
 
-      <footer className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6" style={{ marginTop: "auto" }}>
-        <p className="text-[0.75rem] text-[#26313d]">
+      <footer className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6" style={{ marginTop: "auto" }}>
+        <p className="text-[11px] leading-[15px] text-[#26313d]">
           Moyenne du semestre :{" "}
-          <strong className="text-[0.8125rem] text-[#16202b]">
+          <strong className="text-[12px] text-[#16202b]">
             {resume.moyenne === null ? "—" : resume.moyenne.toFixed(2)}
           </strong>{" "}
           / 20
           {resume.aDefaillant ? " (provisoire)" : ""}
+          {" · "}{resume.valides} / {resume.total} modules validés
+          {resume.creditsTotal > 0 ? ` · Crédits : ${resume.creditsValides} / ${resume.creditsTotal}` : ""}
         </p>
-        <p className="mt-0.5 text-[0.75rem] text-[#5f6b7a]">
-          {resume.valides} / {resume.total} modules validés
-          {resume.creditsTotal > 0 ? ` · Crédits validés : ${resume.creditsValides} / ${resume.creditsTotal}` : ""}
-        </p>
-        <p className="mt-1 text-[0.6875rem] leading-snug text-[#6b7b8c]" aria-label="Légende des statuts">
+        <p className="mt-0.5 text-[9.5px] leading-[13px] text-[#6b7b8c]" aria-label="Légende des statuts">
           {decisionsActivees.map((d, i) => (
             <span key={d.sigle}>
               {i > 0 ? " · " : ""}

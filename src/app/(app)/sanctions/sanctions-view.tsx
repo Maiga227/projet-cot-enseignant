@@ -611,10 +611,10 @@ export function SanctionsView({
       </section>
 
       {/* Barre de résumé */}
-      <div className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6" style={{ marginTop: "auto" }}>
-        <p className="text-[0.75rem] text-[#26313d]">
+      <div className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6" style={{ marginTop: "auto" }}>
+        <p className="text-[11px] text-[#26313d]">
           Total :{" "}
-          <strong className="text-[0.8125rem] text-[#16202b]">
+          <strong className="text-[12px] text-[#16202b]">
             {convocationCount} convocation{convocationCount > 1 ? "s" : ""}
           </strong>{" "}
           • {sanctionCount} sanction{sanctionCount > 1 ? "s" : ""}

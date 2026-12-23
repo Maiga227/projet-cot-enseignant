@@ -37,7 +37,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'avez pas accès à ce fichier.");
     }
     const mime = MIME[fichier.type.toUpperCase()] ?? "application/octet-stream";
-    const inline = request.url.includes("inline=1") && mime.startsWith("image/");
+    const inline =
+      request.url.includes("inline=1") &&
+      (mime.startsWith("image/") || mime === "application/pdf" || mime.startsWith("text/"));
     const nom = fichier.nom.replace(/["\r\n]/g, "_");
     const body = fichier.content ? new Uint8Array(fichier.content) : new Uint8Array();
     return new Response(body, {

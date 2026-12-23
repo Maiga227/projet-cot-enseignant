@@ -105,6 +105,7 @@ export type TeacherAffiliation = {
   faculte: string | null;
   departement: string | null;
   departements: string[];
+  departementLibelles: string[];
   label: string | null;
 };
 
@@ -129,7 +130,7 @@ export async function getTeacherAffiliation(
   profil: ProfilEtablissement,
   brandStructure?: BrandStructureLike | null,
 ): Promise<TeacherAffiliation> {
-  const vide: TeacherAffiliation = { faculte: null, departement: null, departements: [], label: null };
+  const vide: TeacherAffiliation = { faculte: null, departement: null, departements: [], departementLibelles: [], label: null };
   try {
     const now = new Date();
     const assignments = await db.teachingAssignment.findMany({
@@ -188,6 +189,7 @@ export async function getTeacherAffiliation(
       faculte,
       departement: departementNoms.length ? departementNoms.join(", ") : null,
       departements: departementNoms,
+      departementLibelles: [...departementLabels],
       label,
     };
   } catch {

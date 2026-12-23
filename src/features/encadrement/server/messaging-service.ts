@@ -439,6 +439,7 @@ export async function sendMessage(
         type: "MESSAGE",
         title: `Nouveau message de ${acteur.prenom} ${acteur.nom}`,
         body: apercu,
+        link: `/messages/fil/${conv.id}`,
         dedupeKey: `message:${message.id}`,
       });
     }

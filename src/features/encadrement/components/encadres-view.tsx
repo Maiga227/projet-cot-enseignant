@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TableScroller } from "@/components/table-scroller";
+import { UiSelect } from "@/components/ui-select";
 import styles from "@/app/enseignant/encadrement/encadrement.module.css";
 import { api } from "../api/client";
+import { formatReunionCourte } from "../domain/format";
 import {
   NIVEAUX,
   libelleNonLus,
@@ -23,7 +25,7 @@ import {
   TeacherFooter,
   Toast,
 } from "./ui";
-import { IconBack, IconChevronDown, IconSearch } from "./icons";
+import { IconBack, IconSearch } from "./icons";
 
 const BASE_PATH = "/enseignant/encadres";
 const TAILLE_PAGE = 20;
@@ -189,22 +191,16 @@ export function EncadresView({
                 />
               </div>
               <div className={styles.selectWrap}>
-                <select
-                  className={styles.selectNiveau}
+                <UiSelect
+                  variant="pill"
                   value={niveau}
-                  onChange={(event) => setNiveau(normaliserFiltre(event.target.value))}
-                  aria-label="Filtrer par niveau"
-                >
-                  <option value="tous">Tous les niveaux</option>
-                  {NIVEAUX.map((n) => (
-                    <option key={n.id} value={n.id}>
-                      {n.libelle}
-                    </option>
-                  ))}
-                </select>
-                <span className={styles.selectChevron} aria-hidden="true">
-                  <IconChevronDown size={14} />
-                </span>
+                  onChange={(v) => setNiveau(normaliserFiltre(v))}
+                  ariaLabel="Filtrer par niveau"
+                  options={[
+                    { value: "tous", label: "Tous les niveaux" },
+                    ...NIVEAUX.map((n) => ({ value: n.id, label: n.libelle })),
+                  ]}
+                />
               </div>
               <button
                 type="button"
@@ -278,7 +274,7 @@ export function EncadresView({
             ) : (
               <>
                 <TableScroller
-                  cols={["24%", "26%", "26%", "24%"]}
+                  cols={["30%", "24%", "20%", "26%"]}
                   className={styles.s1Table}
                   ariaLabel="Liste des encadrés"
                   tableClassName="notes-table"
@@ -314,7 +310,12 @@ export function EncadresView({
                       </td>
                       <td className={styles.s1CellPrenom}>{item.encadre.prenom}</td>
                       <td className={styles.s1CellNiveau}>
-                        {niveauAnneeCourt(item.niveau, item.annee)}
+                        <span className="inline-flex flex-wrap items-center gap-1.5">
+                          {niveauAnneeCourt(item.niveau, item.annee)}
+                          <span className="inline-flex items-center rounded-full bg-[#e8eef7] px-2 py-0.5 text-[11px] font-semibold text-[#1c3552]">
+                            {item.mon_role === "co_encadrant" ? "Co-encadrant" : "Directeur"}
+                          </span>
+                        </span>
                       </td>
                     </tr>
                   ))}
@@ -366,12 +367,7 @@ function EspaceEncadrement({
   backHref: string;
   onToast: (message: string) => void;
 }) {
-  const router = useRouter();
   const nomComplet = `${detail.encadre.prenom} ${detail.encadre.nom}`;
-
-  const ouvrirConversation = () => {
-    router.push(`/enseignant/messages/reception?encadrement=${encodeURIComponent(detail.id)}`);
-  };
 
   return (
     <div className={styles.s2Panel}>
@@ -385,12 +381,7 @@ function EspaceEncadrement({
             {detail.encadre.matricule} · {niveauAnneeCourt(detail.niveau, detail.annee)}
           </p>
         </div>
-        <Link
-          href={`/enseignant/encadres/${encodeURIComponent(detail.id)}/reunions/nouvelle`}
-          className={styles.s2HeaderAction}
-        >
-          Planifier une réunion
-        </Link>
+
       </header>
 
       <div className={styles.s2Scroll}>
@@ -401,6 +392,12 @@ function EspaceEncadrement({
                 <dt className={styles.keyValueLabel}>Niveau</dt>
                 <dd className={styles.keyValueValue}>
                   {niveauAnneeCourt(detail.niveau, detail.annee)}
+                </dd>
+              </div>
+              <div className={styles.keyValueRow}>
+                <dt className={styles.keyValueLabel}>Mon rôle</dt>
+                <dd className={styles.keyValueValue}>
+                  {detail.mon_role === "co_encadrant" ? "Co-encadrant" : "Directeur"}
                 </dd>
               </div>
               {detail.faculte && (
@@ -437,6 +434,83 @@ function EspaceEncadrement({
                   </StatusChip>
                 </dd>
               </div>
+
+            </dl>
+          </div>
+
+        </div>
+      </div>
+
+      <div className={styles.actionBar}>
+        <Link
+          href={`/enseignant/encadres/${encodeURIComponent(detail.id)}/jalons`}
+          className={styles.btnPrimary}
+        >
+          Voir les jalons
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+export function EncadrementJalonsView({
+  detail,
+  backHref,
+}: {
+  detail: EncadrementDetailView;
+  backHref: string;
+}) {
+  const router = useRouter();
+  const nomComplet = `${detail.encadre.prenom} ${detail.encadre.nom}`;
+  const [reponseEnCours, setReponseEnCours] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 6000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  const ouvrirConversation = () => {
+    router.push(`/enseignant/messages/reception?encadrement=${encodeURIComponent(detail.id)}`);
+  };
+
+  const repondreInvitation = async (reunionId: string, reponse: "confirmee" | "refusee") => {
+    setReponseEnCours(reunionId);
+    const res = await api.repondreInvitation(reunionId, reponse);
+    setReponseEnCours(null);
+    if (res.ok) {
+      setToast(reponse === "confirmee" ? "Réunion acceptée : elle apparaît dans votre emploi du temps." : "Invitation refusée.");
+      router.refresh();
+    } else {
+      setToast(res.message);
+    }
+  };
+
+  return (
+    <div className={styles.s2Panel}>
+      <header className={styles.s2Header}>
+        <Link href={backHref} className={styles.s2BackBtn} aria-label="Retour à l'encadré">
+          <IconBack size={22} />
+        </Link>
+        <div className={styles.s2HeaderMain}>
+          <h1 className={styles.s2Name}>{nomComplet}</h1>
+          <p className={styles.s2Subtitle}>
+            {detail.encadre.matricule} · {niveauAnneeCourt(detail.niveau, detail.annee)}
+          </p>
+        </div>
+        <Link
+          href={`/enseignant/encadres/${encodeURIComponent(detail.id)}/reunions/nouvelle`}
+          className={styles.s2HeaderAction}
+        >
+          Planifier une réunion
+        </Link>
+      </header>
+
+      <div className={styles.s2Scroll}>
+        <div className={styles.s2Grid}>
+          <div>
+            <dl className={styles.keyValueList}>
               <div className={styles.keyValueRow}>
                 <dt className={styles.keyValueLabel}>Prochaine réunion</dt>
                 <dd className={styles.keyValueValue}>
@@ -466,6 +540,41 @@ function EspaceEncadrement({
               </div>
             </dl>
           </div>
+
+          {detail.invitations.length > 0 && (
+            <section aria-labelledby={`invitations-${detail.id}`}>
+              <h2 id={`invitations-${detail.id}`} className={styles.sectionTitle}>
+                Invitations reçues
+              </h2>
+              <ul className={styles.jalonsList}>
+                {detail.invitations.map((inv) => (
+                  <li key={inv.id} className={styles.jalonRow}>
+                    <span className={styles.jalonIntitule}>
+                      {formatReunionCourte(inv.date)} · {inv.debut}–{inv.fin} · {inv.libelle}
+                    </span>
+                    <span className="inline-flex items-center gap-2">
+                      <button
+                        type="button"
+                        className={styles.btnPrimary}
+                        disabled={reponseEnCours === inv.id}
+                        onClick={() => void repondreInvitation(inv.id, "confirmee")}
+                      >
+                        Accepter
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.btnSecondary}
+                        disabled={reponseEnCours === inv.id}
+                        onClick={() => void repondreInvitation(inv.id, "refusee")}
+                      >
+                        Refuser
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <section aria-labelledby={`jalons-${detail.id}`}>
             <h2 id={`jalons-${detail.id}`} className={styles.sectionTitle}>
@@ -500,6 +609,8 @@ function EspaceEncadrement({
           Messages
         </button>
       </div>
+      {toast && <Toast message={toast} onClose={() => setToast(null)} />}
     </div>
   );
 }
+

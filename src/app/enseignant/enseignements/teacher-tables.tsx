@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { TableScroller } from "@/components/table-scroller";
+import { UiSelect } from "@/components/ui-select";
 import styles from "./teacher-tables.module.css";
 
 type Assignment = {
@@ -31,28 +32,28 @@ export function TeacherAssignmentsTable({ assignments }: { assignments: Assignme
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <div className="min-w-0">
             <h1 className="page-title text-[1.125rem] font-bold leading-tight sm:text-[1.25rem]">Mes enseignements</h1>
-            <p className="muted text-[12px] leading-snug sm:text-[13px]">Affectations actives attribuées à votre compte.</p>
+            <p className="muted text-[12px] leading-snug sm:text-[13px]">Vos enseignements actifs.</p>
           </div>
-          <label className="ml-auto flex items-center gap-2 text-sm font-medium text-[#26313d]">
-            <span className="sr-only">Filtrer par modalité</span>
-            <select
+          <div className="ml-auto flex items-center">
+            <UiSelect
+              variant="pill"
               value={modality}
-              onChange={(event) => setModality(event.target.value as (typeof MODALITIES)[number])}
-              aria-label="Filtrer par modalité"
-              className="h-9 rounded-lg border border-[var(--border)] bg-white px-2 text-[12px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand)]"
-            >
-              <option value="ALL">Toutes les modalités</option>
-              <option value="CM">Cours magistral</option>
-              <option value="TD">Travaux dirigés</option>
-              <option value="TP">Travaux pratiques</option>
-            </select>
-          </label>
+              onChange={(v) => setModality(v as (typeof MODALITIES)[number])}
+              ariaLabel="Filtrer par modalité"
+              options={[
+                { value: "ALL", label: "Toutes les modalités" },
+                { value: "CM", label: "Cours magistral" },
+                { value: "TD", label: "Travaux dirigés" },
+                { value: "TP", label: "Travaux pratiques" },
+              ]}
+            />
+          </div>
         </div>
       </header>
       <TableScroller
-        cols={["12%", "0px", "26%", "26%", "14%", "22%"]}
+        cols={["18%", "0px", "30%", "20%", "14%", "18%"]}
         className={`flex-1 min-h-0 ${styles.assignmentTable}`}
-        ariaLabel="Liste de mes affectations pédagogiques"
+        ariaLabel="Liste de mes enseignements"
         tableClassName="notes-table"
         tableStyle={{ width: "100%", tableLayout: "fixed" }}
         head={
@@ -94,8 +95,8 @@ export function TeacherAssignmentsTable({ assignments }: { assignments: Assignme
           </tr>
         ))}
       </TableScroller>
-      <footer className="page-foot flex flex-wrap items-center justify-center gap-2 border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6">
-        <p className="foot-note justify-center">Données fictives de développement · Périmètre issu des affectations.</p>
+      <footer className="page-foot flex flex-wrap items-center justify-center gap-2 border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6">
+        <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">U-Connect · Espace professionnel enseignant</p>
       </footer>
     </>
   );
@@ -246,8 +247,8 @@ export function TeacherGroupStudentsTable({ assignment, students }: { assignment
           {students.length === 0 ? "Aucun étudiant inscrit dans ce groupe." : "Aucun étudiant trouvé."}
         </div>
       )}
-      <footer className="page-foot flex flex-wrap items-center justify-center gap-2 border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6">
-        <p className="foot-note justify-center">{assignment?.groupCode ?? "Groupe"} · {filtered.length} sur {students.length} étudiant(s) · Données fictives de développement.</p>
+      <footer className="page-foot flex flex-wrap items-center justify-center gap-2 border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6">
+        <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">U-Connect · Espace professionnel enseignant</p>
       </footer>
     </>
   );

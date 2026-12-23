@@ -16,6 +16,9 @@ const YEAR = "2026/2027";
 const OLD_YEAR = "2025/2026";
 
 async function main() {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("Seed de démonstration interdit en production (NODE_ENV=production).");
+  }
   // Sélection par profil sans rechargement de code : le jeu UAM est séparé.
   if (process.env.PROFIL_ETABLISSEMENT === "UNIVERSITE_LMD") {
     const { seedUAM } = await import("./seed-uam.mjs");

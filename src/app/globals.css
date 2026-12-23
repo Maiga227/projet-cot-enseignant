@@ -1815,10 +1815,22 @@ th.entete-v {
 
 /* =====================================================================
    RESPONSIVE — ÉTAPE 4 : ACCUEIL (TABLEAU DE BORD)
-   Mobile < 768 px : aucun changement. Tablette et ordinateur : bandeau
-   d'accueil plus ample, six tuiles sur trois colonnes, barre « Aujourd'hui »,
-   moyenne et mention légale aux tailles de lecture.
+   Mobile < 768 px : grille fixe de 6 tuiles (2 colonnes × 3 lignes). Les
+   tuiles absentes laissent leur emplacement vide sans étirer les autres.
+   Tablette et ordinateur : bandeau d'accueil plus ample, six tuiles sur trois
+   colonnes, barre « Aujourd'hui », moyenne et mention légale aux tailles de
+   lecture.
    ===================================================================== */
+
+@media (max-width: 767.98px) {
+  /* Hauteur harmonisée sur les trois espaces : plafonnée à la taille idéale
+     et jamais supérieure à la place disponible (écrans courts). */
+  .dash-grid {
+    grid-template-rows: repeat(3, minmax(0, clamp(0px, calc((100vh - 390px) / 3), 160px)));
+    grid-template-rows: repeat(3, minmax(0, clamp(0px, calc((100dvh - 390px) / 3), 160px)));
+    align-content: start;
+  }
+}
 
 @media (min-width: 768px) {
   .dash-hero {
@@ -3264,6 +3276,54 @@ th.entete-v {
   padding-top: 8px !important;
   padding-bottom: 8px !important;
 }
+
+/* Absences (école et LMD) : lignes compactes pour limiter la hauteur
+   gaspillée dans le tableau. */
+.abs-sched tbody td,
+.abs-lmd-cols tbody td {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+.abs-lmd-head-txt,
+.mod-head-txt {
+  display: block;
+}
+.abs-sched tbody tr,
+.abs-sched tbody tr td,
+.abs-lmd-cols tbody tr,
+.abs-lmd-cols tbody tr td {
+  min-height: 0;
+  height: auto;
+}
+.abs-sched .abs-title-m,
+.abs-lmd-cols .abs-title-m {
+  margin-top: 1px;
+}
+.abs-lmd-cols tbody .col-module {
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+.abs-lmd-cols tbody .abs-lmd-cell-date .abs-lmd-chevron {
+  top: 0;
+  right: 0;
+}
+.abs-lmd-just-open,
+.abs-lmd-just-closed {
+  height: 28px;
+  font-size: 0.6875rem;
+  padding: 0 6px;
+}
+/* Sur mobile, le titre de la matière reste limité à deux lignes pour
+   garder des lignes d'absence compactes. */
+@media (max-width: 767.98px) {
+  .abs-sched .abs-title-m,
+  .abs-lmd-cols .abs-title-m {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
 .abs-lmd-note,
 .lmd-note-thin {
   padding-top: 4px !important;
@@ -3280,35 +3340,41 @@ th.entete-v {
   }
 }
 
-/* Profil enseignant et étudiant : variante compacte identique. */
+/* Profil enseignant, étudiant et doctorant : variante compacte identique. */
 .teacher-shell .prof-head h1,
-.student-shell .prof-head h1 {
+.student-shell .prof-head h1,
+.doctorant-shell .prof-head h1 {
   font-size: 1.3125rem !important;
   line-height: 1.2 !important;
 }
 .teacher-shell .prof-head p,
-.student-shell .prof-head p {
+.student-shell .prof-head p,
+.doctorant-shell .prof-head p {
   font-size: 0.75rem;
 }
 .teacher-shell .prof-avatar,
-.student-shell .prof-avatar {
+.student-shell .prof-avatar,
+.doctorant-shell .prof-avatar {
   width: 44px !important;
   height: 44px !important;
   font-size: 16px !important;
 }
 .teacher-shell .prof-row,
-.student-shell .prof-row {
+.student-shell .prof-row,
+.doctorant-shell .prof-row {
   min-height: 40px;
   padding-top: 6px !important;
   padding-bottom: 6px !important;
 }
 .teacher-shell .prof-cta-block,
-.student-shell .prof-cta-block {
+.student-shell .prof-cta-block,
+.doctorant-shell .prof-cta-block {
   padding-top: 8px;
   padding-bottom: 8px;
 }
 .teacher-shell .prof-mail,
-.student-shell .prof-mail {
+.student-shell .prof-mail,
+.doctorant-shell .prof-mail {
   height: 32px;
   min-height: 32px;
   font-size: 0.75rem;
@@ -3759,8 +3825,15 @@ th.entete-v {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
   border-top: 1px solid var(--mail-row-border);
   background: var(--blanc);
+}
+.mailListMore {
+  display: flex;
+  justify-content: center;
+  padding: 12px 16px 64px;
 }
 .mailRows {
   list-style: none;
@@ -3771,7 +3844,7 @@ th.entete-v {
   display: flex;
   align-items: stretch;
   position: relative;
-  min-height: 76px;
+  min-height: 64px;
   border-bottom: 1px solid var(--mail-row-border);
   background: var(--mail-row-read);
 }
@@ -3789,12 +3862,12 @@ th.entete-v {
   text-decoration: none;
 }
 .mailAvatar {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: var(--bleu-pale);
   color: var(--bleu-principal);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -3802,8 +3875,8 @@ th.entete-v {
   flex: none;
 }
 .mailAvatarLg {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
 }
 .mailAvatarSm {
   width: 36px;
@@ -3936,6 +4009,36 @@ th.entete-v {
 .mailRowStar:hover {
   background: var(--mail-hover);
 }
+.mailCorbeilleBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--mail-border);
+  flex-wrap: wrap;
+}
+.mailCorbeilleSelectAll {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.mailCorbeilleActions {
+  display: inline-flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mailCorbeilleInfo {
+  font-size: 13px;
+  color: var(--texte-secondaire);
+}
+.mailRowCheck {
+  display: inline-flex;
+  align-items: center;
+  padding-left: 4px;
+}
 .mailRowStarOn {
   color: var(--mail-star);
 }
@@ -3959,21 +4062,22 @@ th.entete-v {
 /* --------------------------- Fab / footer -------------------------- */
 .mailFab {
   position: absolute;
-  right: 20px;
-  bottom: 20px;
-  height: 56px;
-  padding: 0 22px;
+  right: 16px;
+  bottom: 14px;
+  height: 42px;
+  padding: 0 14px;
   border: 0;
   border-radius: 999px;
   background: var(--bleu-principal);
   color: var(--blanc);
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   text-decoration: none;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
   z-index: 5;
 }
 .mailFab:hover {
@@ -3982,14 +4086,62 @@ th.entete-v {
 .mailFabInContent {
   display: none;
 }
+.mailFabFolders {
+  bottom: 41px;
+}
 .mailMobileFolders {
   display: none;
+}
+.mailFoldersHead {
+  flex: 0 0 auto;
+  padding: 16px 16px 8px;
+  background: var(--blanc);
+}
+.mailFoldersHeadRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mailFoldersHeadRow .mailFolderPageTitle {
+  margin: 0;
+}
+.mailFolderSearchToggle {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--bleu-principal);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex: none;
+}
+.mailFolderSearchToggle.is-open {
+  background: var(--bleu-pale);
+}
+.mailFolderSearchClose {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--texte-secondaire);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  flex: none;
 }
 .mailFoldersScroll {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: 16px 0 80px;
+  overflow-x: hidden;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  padding: 8px 0 44px;
 }
 .mailFolderPageTitle {
   margin: 0 0 0;
@@ -4008,9 +4160,9 @@ th.entete-v {
 .mailFolderRow {
   display: flex;
   align-items: center;
-  gap: 16px;
-  min-height: 64px;
-  padding: 14px 16px;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 16px;
   border-bottom: 1px solid var(--mail-row-border);
   color: var(--texte);
   text-decoration: none;
@@ -4020,8 +4172,8 @@ th.entete-v {
   background: var(--mail-hover);
 }
 .mailFolderIcon {
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   background: var(--bleu-pale);
   color: var(--bleu-principal);
@@ -4053,8 +4205,8 @@ th.entete-v {
   flex: none;
 }
 .mailFolderSection {
-  margin: 14px 0 2px;
-  padding: 8px 16px 6px;
+  margin: 8px 0 2px;
+  padding: 6px 16px 4px;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -4068,16 +4220,17 @@ th.entete-v {
 }
 .mailMobileBar {
   flex: none;
-  height: 64px;
+  height: 56px;
   display: flex;
   align-items: center;
   gap: 4px;
   padding: 0 8px;
   color: var(--blanc);
+  overflow: visible;
 }
 .mailBarBtn {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border: 0;
   border-radius: 50%;
   background: transparent;
@@ -4155,12 +4308,18 @@ th.entete-v {
 .mailThreadScroll {
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: var(--blanc);
 }
 .mailThreadInner {
-  padding: 12px 24px 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 12px 24px 12px;
 }
 .mailSubjectRow {
   display: flex;
@@ -4231,6 +4390,8 @@ th.entete-v {
   text-decoration: underline;
 }
 .mailMsgList {
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -4274,10 +4435,22 @@ th.entete-v {
   white-space: nowrap;
 }
 .mailCard {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   border: 1px solid var(--bordure-fine);
   border-radius: 8px;
   padding: 14px 16px;
   background: var(--blanc);
+}
+.mailCardScroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
 }
 .mailCardHead {
   display: flex;
@@ -4372,6 +4545,76 @@ th.entete-v {
   border-left: 2px solid var(--bordure-fine);
   color: var(--texte-secondaire);
 }
+.mailMsgBody h1,
+.mailEditor h1 {
+  margin: 0 0 10px;
+  font-size: 22px;
+  line-height: 1.3;
+}
+.mailMsgBody h2,
+.mailEditor h2 {
+  margin: 0 0 8px;
+  font-size: 19px;
+  line-height: 1.3;
+}
+.mailMsgBody h3,
+.mailEditor h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  line-height: 1.35;
+}
+.mailMsgBody h4,
+.mailEditor h4,
+.mailMsgBody h5,
+.mailEditor h5,
+.mailMsgBody h6,
+.mailEditor h6 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.mailMsgBody hr,
+.mailEditor hr {
+  margin: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--bordure-fine);
+}
+.mailMsgBody table,
+.mailEditor table {
+  margin: 8px 0;
+  border-collapse: collapse;
+  font-size: 13px;
+  max-width: 100%;
+}
+.mailMsgBody th,
+.mailEditor th,
+.mailMsgBody td,
+.mailEditor td {
+  padding: 6px 8px;
+  border: 1px solid var(--bordure-fine);
+  text-align: left;
+  vertical-align: top;
+}
+.mailMsgBody th,
+.mailEditor th {
+  background: var(--gris-fond);
+  font-weight: 600;
+}
+.mailMsgBody pre,
+.mailEditor pre {
+  margin: 8px 0;
+  padding: 8px 10px;
+  background: var(--gris-fond);
+  border-radius: 6px;
+  font-size: 13px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+.mailMsgBody code,
+.mailEditor code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92em;
+}
 .mailMsgBody img {
   max-width: 100%;
   height: auto;
@@ -4410,6 +4653,28 @@ th.entete-v {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+.mailAttachPdf {
+  display: block;
+  width: 100%;
+  height: 64px;
+  object-fit: cover;
+  object-position: top center;
+  background: var(--gris-fond);
+  border-bottom: 1px solid var(--bordure-fine);
+}
+.mailAttachTextPreview {
+  display: block;
+  height: 64px;
+  padding: 6px 8px;
+  background: var(--gris-fond);
+  color: var(--texte-secondaire);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 9px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .mailAttachMeta {
   display: flex;
@@ -4779,6 +5044,41 @@ th.entete-v {
   color: var(--texte-secondaire);
   font-size: 16px;
   pointer-events: none;
+}
+.mailPasteMenu {
+  position: fixed;
+  z-index: 120;
+  width: 264px;
+  max-width: calc(100vw - 16px);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--bordure-champ);
+  border-radius: 10px;
+  background: var(--blanc);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+}
+.mailPasteBtn {
+  display: block;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--texte);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.mailPasteBtn:hover,
+.mailPasteBtn:focus-visible {
+  background: var(--gris-fond);
+}
+.mailPasteBtnPrimary {
+  color: var(--bleu-principal);
+  font-weight: 600;
 }
 .mailPieceList {
   flex: none;
@@ -5247,6 +5547,7 @@ th.entete-v {
     flex-direction: column;
     background: var(--blanc);
     position: relative;
+    overflow: hidden;
   }
   .mailRail {
     display: none;
@@ -5292,7 +5593,17 @@ th.entete-v {
     display: flex;
   }
   .mailThreadInner {
-    padding: 12px 16px 0;
+    padding: 12px 16px 12px;
+  }
+  .mailComposeMobileTitle {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--blanc);
+    white-space: nowrap;
+  }
+  .mailPillField {
+    flex: 1 1 40px;
+    min-width: 40px;
   }
   .mailSubject {
     font-size: 22px;
@@ -5410,5 +5721,855 @@ th.entete-v {
 @media (min-width: 768px) and (max-width: 1023px) {
   .mailSearchDesktop {
     width: 260px;
+  }
+}
+
+/* =====================================================================
+   HARMONISATION — sélecteurs, en-têtes messagerie, tableaux, affectations
+   ===================================================================== */
+
+/* Liste déroulante unique : même rendu sur tous les écrans (mobile et
+   ordinateur). Flèche dessinée, sans style système. */
+.ui-select {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 44px;
+  max-width: 100%;
+  padding: 0 36px 0 12px;
+  border: 1.5px solid #c5cfdc;
+  border-radius: 10px;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2326313d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  color: #111827;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.ui-select:focus-visible {
+  outline: none;
+  border-color: #1b4b82;
+  box-shadow: 0 0 0 3px rgba(27, 75, 130, 0.14);
+}
+.ui-select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+@media (min-width: 768px) {
+  .ui-select {
+    font-size: 14px;
+  }
+}
+
+/* Déclencheur du composant UiSelect : même cadre que .ui-select, mais la
+   flèche est dessinée dans le bouton (plus d'image de fond). */
+.ui-select-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background-image: none;
+  padding: 0 11px 0 12px;
+  text-align: left;
+}
+.ui-select-btn > span {
+  color: inherit;
+  font: inherit;
+}
+
+/* Tableaux : aucun texte ne déborde d'une cellule. */
+.notes-table td,
+.notes-table th,
+.data-table td,
+.data-table th {
+  overflow-wrap: break-word;
+}
+@media (max-width: 767px) {
+  .notes-table td.col-module,
+  .notes-cols .col-code {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+  .notes-table td.col-code,
+  .notes-table td.col-status,
+  .teacher-notes td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Messagerie : en-têtes alignés sur les autres écrans (mobile). */
+.mailFoldersHead {
+  padding: 10px 16px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.mailFoldersHeadRow .mailFolderPageTitle,
+.mailFolderPageTitle {
+  padding: 0;
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+.mailHeaderSearchBtn {
+  display: none;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--bleu-principal);
+  cursor: pointer;
+}
+.mailHeaderSearchBtn.is-open {
+  background: var(--bleu-pale);
+}
+.mailSearchMobileRow {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+.mailSearchMobileRow .mailSearchInput {
+  font-size: 16px;
+}
+.mailSearchCloseBtn {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--texte-secondaire);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+@media (max-width: 699px) {
+  .mailHeaderSearchBtn {
+    display: inline-flex;
+  }
+  .mailHeaderSearchBtn.is-open {
+    background: var(--bleu-pale);
+  }
+  .mailSearchMobileRow {
+    display: flex;
+  }
+  .mailContentHead {
+    position: relative;
+    padding: 10px 16px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  /* La recherche mobile se pose sur la ligne de titre sans changer la
+     hauteur de l'en-tête : rien ne bouge autour. */
+  .mailContentHead.is-searching .mailHeaderTop {
+    visibility: hidden;
+  }
+  .mailSearchMobileRow {
+    position: absolute;
+    top: 10px;
+    left: 16px;
+    right: 16px;
+    z-index: 3;
+    margin: 0;
+    height: 44px;
+  }
+  .mailPageTitle {
+    font-size: 1.25rem;
+    line-height: 1.25;
+  }
+  .mailSubtitle {
+    font-size: 13px;
+  }
+  .mailHeaderTop {
+    align-items: flex-start;
+  }
+}
+
+/* Affectations (doctorant) : tableau compact, 5 colonnes, scroll interne. */
+.aff-table .notes-table td {
+  padding: 3px 5px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.aff-table .notes-table thead th {
+  padding: 5px 5px;
+}
+.aff-table .notes-table tbody tr,
+.aff-table .notes-table tbody tr td {
+  min-height: 30px;
+  height: 32px;
+}
+.aff-table td.aff-cell-code,
+.aff-table td.aff-cell-type,
+.aff-table td.aff-cell-statut {
+  white-space: nowrap;
+}
+.aff-table td.aff-cell-matiere,
+.aff-table td.aff-cell-groupe {
+  white-space: normal;
+  word-break: break-word;
+}
+.aff-table td.aff-cell-code {
+  font-weight: 600;
+  color: #1b4a8a;
+}
+.aff-table td.aff-cell-matiere {
+  text-align: left;
+}
+@media (max-width: 767px) {
+  .aff-table col:nth-child(1) {
+    width: 16% !important;
+  }
+  .aff-table col:nth-child(2) {
+    width: 34% !important;
+  }
+  .aff-table col:nth-child(3) {
+    width: 11% !important;
+  }
+  .aff-table col:nth-child(4) {
+    width: 19% !important;
+  }
+  .aff-table col:nth-child(5) {
+    width: 20% !important;
+  }
+  .aff-table td.aff-cell-matiere {
+    padding-left: 4px;
+  }
+}
+@media (min-width: 768px) {
+  .aff-table col:nth-child(1) {
+    width: 15% !important;
+  }
+  .aff-table col:nth-child(2) {
+    width: 34% !important;
+  }
+  .aff-table col:nth-child(3) {
+    width: 11% !important;
+  }
+  .aff-table col:nth-child(4) {
+    width: 20% !important;
+  }
+  .aff-table col:nth-child(5) {
+    width: 20% !important;
+  }
+  .aff-table td.aff-cell-matiere {
+    padding-left: 10px;
+  }
+}
+
+/* =====================================================================
+   MESSAGERIE — optimisation : rail compact, en-têtes bas, recherche
+   harmonisée avec les autres écrans, menus et actions sans doublon.
+   ===================================================================== */
+.mailRail {
+  width: 208px;
+  padding: 8px 6px;
+  overflow: hidden;
+}
+.mailRailOpen {
+  width: 208px;
+}
+.mailRailCollapsed {
+  width: 56px;
+  padding: 8px 0;
+}
+.mailRailHead {
+  min-height: 32px;
+  margin: 0 0 4px 2px;
+}
+.mailRailTitle {
+  font-size: 15px;
+}
+.mailRail .mailIconBtn {
+  width: 32px;
+  height: 32px;
+}
+.mailRailCompose {
+  height: 38px;
+  margin: 2px 4px 8px;
+  padding: 0 12px;
+  gap: 8px;
+  font-size: 13.5px;
+}
+.mailRailCompose svg {
+  width: 16px;
+  height: 16px;
+}
+.mailRailComposeRound {
+  width: 38px;
+  height: 38px;
+  margin: 2px 0 6px;
+  padding: 0;
+}
+.mailRailNav {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: none;
+}
+.mailRailNav::-webkit-scrollbar {
+  display: none;
+}
+.mailRailList {
+  gap: 1px;
+  flex: none;
+}
+.mailRailItem {
+  min-height: 36px;
+  padding: 0 10px;
+  gap: 10px;
+  font-size: 14px;
+  border-radius: 8px;
+}
+.mailRailIcon {
+  width: 20px;
+  height: 20px;
+}
+.mailRailIcon svg {
+  width: 18px;
+  height: 18px;
+}
+.mailRailBadge {
+  font-size: 12px;
+}
+.mailRailBadgeDot {
+  top: -5px;
+  right: -6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  font-size: 10px;
+}
+.mailRailSection {
+  margin: 8px 0 2px;
+  padding: 0 10px;
+  font-size: 10.5px;
+}
+.mailRailCollapsed .mailRailList {
+  gap: 2px;
+}
+.mailRailCollapsed .mailRailItem {
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+  border-radius: 10px;
+}
+.mailRailCollapsed .mailRailSection {
+  width: 28px;
+  margin: 6px 0;
+}
+
+/* Barre de recherche : même cadre que les autres écrans (36 px, 10 px). */
+.mailSearchPill {
+  height: 36px;
+  padding: 0 10px 0 9px;
+  gap: 7px;
+  border: 1.5px solid #c5cfdc;
+  border-radius: 10px;
+  background: #fff;
+  color: #16202b;
+  font-size: 14px;
+}
+.mailSearchPill svg {
+  width: 16px;
+  height: 16px;
+  color: #7d8b99;
+}
+.mailSearchDesktop {
+  width: 260px;
+}
+.mailSearchInput {
+  font-size: 14px;
+}
+.mailSearchInput::placeholder {
+  color: #8d9aa8;
+}
+.mailSearchPill:focus-within {
+  border-color: #1b4b82;
+  box-shadow: 0 0 0 3px rgba(27, 75, 130, 0.14);
+}
+.mailButtonPrimary {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.mailFilterSelect {
+  width: 136px !important;
+  height: 36px !important;
+  min-height: 36px;
+  padding: 0 8px 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.mailFilterSelect > span {
+  flex: 1 1 auto;
+}
+
+@media (min-width: 700px) {
+  .mailContentHead {
+    padding: 8px 20px 6px;
+    border-bottom: 1px solid var(--bordure-fine);
+    background: #fff;
+  }
+  .mailHeaderTop {
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 2px;
+  }
+  .mailHeaderTools {
+    gap: 8px;
+  }
+  .mailBreadcrumb {
+    margin-bottom: 3px;
+    gap: 6px;
+    font-size: 12.5px;
+    line-height: 1.2;
+  }
+  .mailPageTitle {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.2;
+  }
+  .mailSubtitle {
+    margin-top: 1px;
+    font-size: 12.5px;
+  }
+  .mailDesktopTop {
+    padding: 6px 20px 0;
+  }
+  .mailDesktopTop .mailBreadcrumb {
+    margin-bottom: 0;
+  }
+  .mailToolbar {
+    min-height: 38px;
+    padding: 1px 0;
+  }
+  .mailToolbar .mailIconBtn {
+    width: 32px;
+    height: 32px;
+  }
+  .mailToolbar .mailIconBtn svg {
+    width: 17px;
+    height: 17px;
+  }
+  .mailToolbarSep {
+    height: 18px;
+  }
+}
+
+/* Lignes de liste plus denses. */
+.mailRowV2 {
+  min-height: 58px;
+}
+.mailRowLinkArea {
+  padding: 8px 14px;
+  gap: 10px;
+}
+.mailAvatar {
+  width: 36px;
+  height: 36px;
+  font-size: 13px;
+}
+.mailAvatarLg {
+  width: 38px;
+  height: 38px;
+}
+.mailRowName {
+  font-size: 15px;
+}
+.mailRowSubject {
+  font-size: 14px;
+}
+.mailRowPreview {
+  font-size: 13px;
+}
+.mailRowDate {
+  font-size: 12px;
+}
+.mailThreadRowActions {
+  padding: 6px 8px 6px 0;
+}
+.mailRowStar {
+  width: 32px;
+  height: 32px;
+}
+
+/* Conversation : contenu plus dense, une seule zone de réponse. */
+.mailThreadInner {
+  padding: 10px 20px 12px;
+}
+.mailSubjectRow {
+  margin-bottom: 4px;
+}
+.mailSubject {
+  font-size: 19px;
+}
+.mailStarBtn {
+  width: 34px;
+  height: 34px;
+}
+.mailStarBtn svg {
+  width: 18px;
+  height: 18px;
+}
+.mailMeta {
+  margin-bottom: 10px;
+}
+.mailFolderChip {
+  min-height: 26px;
+  padding: 1px 10px;
+  font-size: 12.5px;
+}
+.mailMsgCount {
+  font-size: 13px;
+}
+.mailMsgList {
+  gap: 8px;
+}
+.mailCardCollapsed {
+  min-height: 46px;
+  padding: 6px 12px;
+  gap: 10px;
+}
+.mailCard {
+  padding: 10px 12px;
+}
+.mailCardHead {
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.mailCardHead .mailAvatar {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+.mailCardWho strong {
+  font-size: 14px;
+}
+.mailCardWho {
+  gap: 0;
+}
+.mailMsgBody {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.mailReplyRow {
+  gap: 6px;
+  padding: 10px 0 12px;
+}
+.mailReplyBtn {
+  min-height: 32px;
+  padding: 0 12px;
+  gap: 6px;
+  border-color: #c5cfdc;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.mailReplyBtn svg {
+  width: 14px;
+  height: 14px;
+}
+.mailReplyBar {
+  gap: 6px;
+  padding: 8px 12px;
+}
+.mailReplyBarBtn {
+  min-height: 38px;
+  gap: 5px;
+  border-color: #c5cfdc;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.mailReplyBarBtn svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Menus : cadre blanc harmonisé (mêmes lignes que UiSelect). */
+.mailMenu {
+  z-index: 72;
+  min-width: 200px;
+  padding: 4px;
+  border-radius: 10px;
+}
+.mailMenuBackdrop {
+  z-index: 71;
+}
+.mailMenuItem,
+.mailMenuItemStatic {
+  min-height: 36px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  font-size: 13.5px;
+}
+.mailMenuHint {
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+@media (max-width: 699px) {
+  .mailSearchPill {
+    height: 40px;
+    font-size: 15px;
+  }
+  .mailSearchPill svg {
+    width: 17px;
+    height: 17px;
+  }
+  .mailSearchMobileRow {
+    height: 40px !important;
+  }
+  .mailSearchMobileRow .mailSearchInput {
+    font-size: 16px;
+  }
+  .mailHeaderSearchBtn {
+    width: 36px;
+    height: 36px;
+  }
+  .mailContentHead {
+    padding: 8px 16px 6px;
+  }
+  .mailFolderChip {
+    min-height: 30px;
+    padding: 2px 10px;
+    font-size: 13px;
+  }
+}
+
+/* --------------------------- Brouillons --------------------------- */
+.mailDraftSurface {
+  border-top: 0;
+  background: var(--blanc);
+}
+.mailDraftCleanup {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 16px;
+  background: var(--gris-fond);
+  border-bottom: 1px solid var(--bordure-fine);
+}
+.mailDraftCleanupCount {
+  font-size: 14px;
+  color: var(--texte);
+  min-width: 0;
+}
+.mailDraftCleanupBtn {
+  flex: none;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--bleu-principal);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.mailDraftCleanupBtn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.mailDraftOffline {
+  flex: none;
+  font-size: 12px;
+  color: var(--texte-secondaire);
+  text-align: right;
+}
+.mailDraftRows {
+  display: flex;
+  flex-direction: column;
+}
+.mailDraftRow {
+  display: flex;
+  align-items: stretch;
+  position: relative;
+  min-height: 76px;
+  border-bottom: 1px solid var(--bordure-fine);
+  background: var(--blanc);
+}
+.mailDraftLink {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 6px 12px 16px;
+  color: inherit;
+  text-decoration: none;
+}
+.mailDraftAvatar {
+  width: 40px;
+  height: 40px;
+  font-size: 14px;
+}
+.mailDraftBody {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mailDraftTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.mailDraftRecipient {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--texte);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mailDraftDate {
+  flex: none;
+  font-size: 12.5px;
+  color: var(--texte-secondaire);
+  white-space: nowrap;
+}
+.mailDraftSubject {
+  font-size: 14px;
+  color: var(--texte);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mailDraftPreview {
+  font-size: 13.5px;
+  color: var(--texte-secondaire);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mailDraftMuted {
+  color: var(--texte-secondaire);
+  font-weight: 400;
+}
+.mailDraftItalic {
+  font-style: italic;
+}
+.mailDraftActionWrap {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 0 2px 0 0;
+}
+.mailDraftMore {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--texte-secondaire);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.mailDraftMore:hover,
+.mailDraftMore:focus-visible {
+  background: var(--gris-fond);
+}
+.mailDraftMenuBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  border: 0;
+  background: transparent;
+}
+.mailDraftMenu {
+  padding: 4px;
+  border-radius: 12px;
+  min-width: 220px;
+  box-shadow: 0 10px 24px rgba(27, 79, 143, 0.18);
+}
+.mailDraftMenu .mailMenuItem {
+  min-height: 48px;
+  padding: 0 12px;
+  gap: 10px;
+  border-radius: 8px;
+  font-size: 15px;
+}
+.mailDraftMenu .mailMenuDanger {
+  color: var(--rouge-absent);
+}
+.mailDraftMenu .mailMenuDanger svg {
+  color: var(--rouge-absent);
+}
+.mailDraftMenu .mailMenuItem:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.mailDraftConfirmText {
+  margin: 0 0 4px;
+  font-size: 14px;
+  color: var(--texte-secondaire);
+}
+.mailDialogBtnDanger {
+  background: var(--rouge-absent);
+  border-color: var(--rouge-absent);
+  color: var(--blanc);
+}
+.mailDraftToast {
+  align-items: center;
+}
+.mailDraftToastActions {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.mailToastSimple .mailDraftToastAction {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #bfdbfe;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.mailToastSimple .mailDraftToastClose {
+  min-width: 32px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+}
+@media (min-width: 700px) {
+  .mailDraftCleanup {
+    padding: 8px 20px;
+  }
+  .mailDraftLink {
+    padding: 12px 10px 12px 20px;
+  }
+  .mailDraftMore {
+    margin-right: 6px;
   }
 }

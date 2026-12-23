@@ -124,7 +124,7 @@ export async function loginAction(
     path: "/",
     maxAge: remember ? 60 * 60 * 24 * 30 : 60 * 60 * 8,
   });
-  redirect("/tableau-de-bord");
+  redirect(/^doctorat/i.test(student.level.trim()) ? "/doctorant" : "/tableau-de-bord");
 }
 
 export async function logoutAction() {
@@ -447,6 +447,7 @@ export async function markNotificationReadAction(notificationId: string) {
   if (!student) return { success: false, unread: 0 };
   const unread = await markNotificationRead(student.id, notificationId);
   revalidatePath("/notifications");
+  revalidatePath("/doctorant/notifications");
   return { success: true, unread };
 }
 
@@ -459,6 +460,7 @@ export async function markAllNotificationsReadAction() {
   if (!student) return { success: false, ids: [] as string[], unread: 0 };
   const res = await markAllNotificationsRead(student.id);
   revalidatePath("/notifications");
+  revalidatePath("/doctorant/notifications");
   revalidatePath("/tableau-de-bord");
   return { success: true, ids: res.ids, unread: res.unread };
 }
@@ -469,6 +471,7 @@ export async function undoMarkAllReadAction(ids: string[]) {
   if (!student) return { success: false, unread: 0 };
   const unread = await restoreNotificationsRead(student.id, ids);
   revalidatePath("/notifications");
+  revalidatePath("/doctorant/notifications");
   revalidatePath("/tableau-de-bord");
   return { success: true, unread };
 }

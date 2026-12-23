@@ -14,6 +14,7 @@ import {
   IconeEmploiDuTemps,
   IconeNotes,
   IconeSupportDeCours,
+  IconeSurveillance,
   IconeEncadres,
   IconeMessagerie,
 } from "@/features/tiroir/icones";
@@ -23,33 +24,48 @@ import { useTeacherMsgUnread } from "./teacher-unread";
 
 const liens: { href: string; label: string; Icone: ComponentType<{ size?: number }> }[] = [
   { href: "/enseignant", label: "Tableau de bord", Icone: IconeTableauDeBord },
-  { href: "/enseignant/profil", label: "Mon profil", Icone: IconeProfil },
   { href: "/enseignant/enseignements", label: "Mes enseignements", Icone: IconeEnseignements },
   { href: "/enseignant/emploi-du-temps", label: "Emploi du temps", Icone: IconeEmploiDuTemps },
-  { href: "/enseignant/notes", label: "Notes et évaluations", Icone: IconeNotes },
   { href: "/enseignant/support-de-cours", label: "Support de cours", Icone: IconeSupportDeCours },
+  { href: "/enseignant/notes", label: "Notes et évaluations", Icone: IconeNotes },
   { href: "/enseignant/encadres", label: "Mes encadrés", Icone: IconeEncadres },
   { href: "/enseignant/messages", label: "Messagerie", Icone: IconeMessagerie },
+  { href: "/enseignant/surveillances", label: "Surveillances", Icone: IconeSurveillance },
+  { href: "/enseignant/profil", label: "Mon profil", Icone: IconeProfil },
 ];
 
 type Props = {
   affiliationLabel?: string | null;
   msgUnread?: number;
+  aSurveillances?: boolean;
+  aEmploiDuTemps?: boolean;
 };
 
-export function TeacherMobileMenu({ affiliationLabel = null, msgUnread = 0 }: Props) {
+export function TeacherMobileMenu({
+  affiliationLabel = null,
+  msgUnread = 0,
+  aSurveillances = false,
+  aEmploiDuTemps = true,
+}: Props) {
   const nonLus = useTeacherMsgUnread(msgUnread);
+  const liensAffiches = liens.filter(
+    (l) =>
+      (l.href !== "/enseignant/emploi-du-temps" || aEmploiDuTemps) &&
+      (l.href !== "/enseignant/surveillances" || aSurveillances),
+  );
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const brand = useBrand();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+  const phoneRef = useRef<HTMLElement | null>(null);
   const debutGlissement = useRef<number | null>(null);
 
   const fermer = useCallback(() => {
-    const phone = document.querySelector<HTMLElement>(".phone");
+    const phone = phoneRef.current ?? document.querySelector<HTMLElement>(".phone");
     phone?.removeAttribute("inert");
     phone?.removeAttribute("aria-hidden");
+    phoneRef.current = null;
     setOpen(false);
     triggerRef.current?.focus({ preventScroll: true });
   }, []);
@@ -71,6 +87,7 @@ export function TeacherMobileMenu({ affiliationLabel = null, msgUnread = 0 }: Pr
     if (!open) return;
 
     const phone = document.querySelector<HTMLElement>(".phone");
+    phoneRef.current = phone;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     if (phone) {
@@ -109,15 +126,17 @@ export function TeacherMobileMenu({ affiliationLabel = null, msgUnread = 0 }: Pr
       cancelAnimationFrame(raf1);
       cancelAnimationFrame(raf2);
       document.body.style.overflow = overflow;
-      if (phone) {
-        phone.removeAttribute("inert");
-        phone.removeAttribute("aria-hidden");
+      const p = phoneRef.current ?? phone;
+      if (p) {
+        p.removeAttribute("inert");
+        p.removeAttribute("aria-hidden");
       }
+      phoneRef.current = null;
       document.removeEventListener("keydown", onKey);
     };
   }, [open, fermer]);
 
-  const itemStyle = { height: "clamp(38px, calc((100dvh - 212px) / var(--n)), 50px)" };
+  const itemStyle = { height: "clamp(36px, calc((100dvh - 212px) / var(--n)), 50px)" };
 
   return (
     <>
@@ -170,7 +189,7 @@ export function TeacherMobileMenu({ affiliationLabel = null, msgUnread = 0 }: Pr
                 paddingBottom: "env(safe-area-inset-bottom)",
                 overflow: "hidden",
                 touchAction: "manipulation",
-                "--n": liens.length,
+                "--n": liensAffiches.length,
               } as React.CSSProperties}
               onTouchStart={(e) => {
                 debutGlissement.current = e.touches[0].clientX;
@@ -201,19 +220,18 @@ export function TeacherMobileMenu({ affiliationLabel = null, msgUnread = 0 }: Pr
                 </div>
               </div>
 
-              <p className="relative z-10 shrink-0 px-3 pt-[14px] text-center text-[13px] text-white/85">Espace enseignant</p>
-              {affiliationLabel && (
-                <p className="relative z-10 shrink-0 px-2 pt-1 text-center text-[13px] text-white/85">{affiliationLabel}</p>
-              )}
+              <p className="nav-list-program relative z-10 shrink-0 truncate px-2 pt-[14px] text-center text-[13px] text-white/85">
+                {affiliationLabel ? `Espace enseignant · ${affiliationLabel}` : "Espace enseignant"}
+              </p>
               <div className="relative z-10 mx-5 mt-4 h-px shrink-0 bg-white/20" />
 
               <nav
                 aria-label="Navigation enseignant"
-                className="nav-list-nav zone-defile relative z-10 flex min-h-0 flex-1 flex-col justify-evenly px-3 py-2"
+                className="nav-list-nav zone-defile relative z-10 flex min-h-0 flex-1 flex-col px-3 py-2"
                 style={{ overflowY: "auto", overscrollBehavior: "none", touchAction: "pan-y" }}
               >
-                <ul>
-                  {liens.map((lien) => {
+                <ul className="flex w-full flex-col justify-evenly" style={{ flex: "1 0 auto" }}>
+                  {liensAffiches.map((lien) => {
                     const actif = lien.href === "/enseignant" ? pathname === "/enseignant" : pathname === lien.href || pathname.startsWith(`${lien.href}/`);
                     const estMessagerie = lien.href === "/enseignant/messages";
                     const Icone = lien.Icone;
@@ -248,7 +266,7 @@ export function TeacherMobileMenu({ affiliationLabel = null, msgUnread = 0 }: Pr
               </nav>
 
               <div className="relative z-10 mx-5 h-px shrink-0 bg-white/20" />
-              <form action={logoutTeacherAction} className="nav-list-logout relative z-10 shrink-0 px-3 py-[10px]" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}>
+              <form action={logoutTeacherAction} suppressHydrationWarning className="nav-list-logout relative z-10 shrink-0 px-3 py-[10px]" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}>
                 <button
                   type="submit"
                   className="flex w-full items-center justify-center gap-3.5 rounded-[10px] px-3 text-[15px] font-medium text-white"

@@ -1,0 +1,29 @@
+import { requireTeacher } from "@/lib/teacher-session";
+import { getSurveillancesEnseignant } from "@/features/surveillances/server/surveillances";
+import { SurveillancesListeView } from "@/features/surveillances/components/surveillances-ui";
+import { TeacherAppShell } from "../teacher-app-shell";
+
+export const dynamic = "force-dynamic";
+
+export default async function TeacherSurveillancesPage() {
+  const teacher = await requireTeacher();
+  const liste = await getSurveillancesEnseignant(teacher.id);
+  return (
+    <TeacherAppShell teacher={teacher}>
+      <section className="page">
+        <SurveillancesListeView
+          basePath="/enseignant/surveillances"
+          titre="Surveillances"
+          sousTitre={`${liste.length} session${liste.length > 1 ? "s" : ""} affectée${liste.length > 1 ? "s" : ""}`}
+          liste={liste}
+          texteVide="Aucune surveillance affectée."
+        />
+        <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-2 text-center sm:px-6">
+          <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">
+            U-Connect · Espace professionnel enseignant
+          </p>
+        </footer>
+      </section>
+    </TeacherAppShell>
+  );
+}

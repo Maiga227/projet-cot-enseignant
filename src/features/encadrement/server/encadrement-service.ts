@@ -36,6 +36,36 @@ function normaliser(v: string): string {
     .trim();
 }
 
+function parseListeIds(brut: string | null | undefined): string[] {
+  try {
+    const v: unknown = JSON.parse(brut || "[]");
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function parseReponses(brut: string | null | undefined): Record<string, string> {
+  try {
+    const v: unknown = JSON.parse(brut || "{}");
+    return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Un enseignant voit une réunion confirmée dans son emploi du temps s'il l'a acceptée (directeur ou invité). */
+export function reunionConfirmeePourEnseignant(
+  r: { teacherId: string; statut: string; participants?: string | null; reponses?: string | null },
+  teacherId: string,
+): boolean {
+  if (r.statut !== "confirmee") return false;
+  if (r.teacherId === teacherId) return true;
+  const invites = parseListeIds(r.participants);
+  if (!invites.includes(teacherId)) return false;
+  return parseReponses(r.reponses)[teacherId] === "confirmee";
+}
+
 function parseProgramme(program: string): { faculte: string | null; departement: string | null } {
   const brut = program.trim();
   if (!brut) return { faculte: null, departement: null };
@@ -92,6 +122,19 @@ function prochaineReunionDe(
   return { iso, label: formatReunionCourte(iso), statut: r.statut };
 }
 
+export type RoleEncadrement = "directeur" | "co_encadrant";
+
+/** Rôle d'un enseignant sur un encadrement : directeur (Encadrement.teacherId)
+ *  ou co-encadrant (relation EncadrementMembre). */
+export function roleEncadrement(
+  teacherId: string,
+  enc: { teacherId: string; membres?: { teacherId: string }[] },
+): RoleEncadrement | null {
+  if (enc.teacherId === teacherId) return "directeur";
+  if (enc.membres?.some((m) => m.teacherId === teacherId)) return "co_encadrant";
+  return null;
+}
+
 export function getNiveauxReferentiel(): NiveauReferentiel[] {
   return NIVEAUX.map((n) => ({ ...n, jalons_types: [...n.jalons_types] }));
 }
@@ -104,6 +147,8 @@ export type ListEncadrementsOptions = {
   niveau?: string | null;
   q?: string | null;
   statut?: string | null;
+  /** Filtre sur le rôle de l'enseignant : directeur | co_encadrant. */
+  role?: string | null;
   page?: number;
   taille?: number;
 };
@@ -114,10 +159,17 @@ export async function listEncadrements(
 ): Promise<EncadrementListResponse> {
   const taille = Math.min(Math.max(options.taille ?? 20, 1), 50);
   const page = Math.max(options.page ?? 1, 1);
+  const whereRole =
+    options.role === "directeur"
+      ? { teacherId }
+      : options.role === "co_encadrant"
+        ? { membres: { some: { teacherId } } }
+        : { OR: [{ teacherId }, { membres: { some: { teacherId } } }] };
   const rows = await db.encadrement.findMany({
-    where: { teacherId },
+    where: whereRole,
     include: {
       student: true,
+      membres: true,
       conversation: {
         include: { messages: { orderBy: [{ creeLe: "desc" }, { id: "desc" }], take: 1 } },
       },
@@ -161,6 +213,7 @@ export async function listEncadrements(
       prochaine_reunion_label: reunion?.label ?? null,
       prochaine_reunion_statut: reunion?.statut ?? null,
       activite_le: activite.toISOString(),
+      mon_role: roleEncadrement(teacherId, r) ?? "directeur",
     };
   });
 
@@ -203,15 +256,18 @@ export async function getEncadrementDetail(
   encadrementId: string,
 ): Promise<EncadrementDetailView | null> {
   const r = await db.encadrement.findFirst({
-    where: { id: encadrementId, teacherId },
+    where: { id: encadrementId, OR: [{ teacherId }, { membres: { some: { teacherId } } }] },
     include: {
       student: true,
       conversation: true,
+      membres: { include: { teacher: { select: { id: true, firstName: true, lastName: true } } } },
       reunions: { orderBy: [{ date: "asc" }, { debut: "asc" }] },
       jalons: { orderBy: [{ ordre: "asc" }, { id: "asc" }] },
     },
   });
   if (!r) return null;
+  const membresCo = r.membres.map((m) => ({ id: m.teacher.id, nom: `Pr ${m.teacher.firstName} ${m.teacher.lastName}`.replace(/^Pr Pr\s+/i, "Pr ") }));
+  const coEncadrants = r.membres.length > 0 ? membresCo : parseCoEncadrants(r.coEncadrants);
 
   const ref = niveauReferentiel(r.niveau);
   const reunion = prochaineReunionDe(r.reunions);
@@ -251,7 +307,8 @@ export async function getEncadrementDetail(
     sujet: r.sujet,
     statut: r.statut,
     statut_label: statutLabel(r.statut),
-    co_encadrants: parseCoEncadrants(r.coEncadrants),
+    co_encadrants: coEncadrants,
+    mon_role: roleEncadrement(teacherId, r) ?? "directeur",
     prochaine_reunion: reunion?.iso ?? null,
     prochaine_reunion_label: reunion?.label ?? null,
     prochaine_reunion_statut: reunion?.statut ?? null,
@@ -259,6 +316,19 @@ export async function getEncadrementDetail(
     conversation_id: r.conversation?.id ?? null,
     jalons,
     jalons_total: jalons.length,
+    invitations: r.reunions
+      .filter((x) => {
+        if (x.statut === "annulee" || x.statut === "refusee") return false;
+        const invites = parseListeIds(x.participants);
+        return invites.includes(teacherId) && !parseReponses(x.reponses)[teacherId];
+      })
+      .map((x) => ({
+        id: x.id,
+        date: x.date,
+        debut: x.debut,
+        fin: x.fin,
+        libelle: x.lieuLibelle,
+      })),
   };
 }
 
@@ -283,6 +353,7 @@ function reunionVersView(r: {
   ordreDuJour: string;
   statut: string;
   motifAnnulation: string | null;
+  participants?: string | null;
   createdAt: Date;
 }): ReunionView {
   return {
@@ -296,6 +367,7 @@ function reunionVersView(r: {
     statut: r.statut,
     statut_label: statutReunionLabel(r.statut),
     motif_annulation: r.motifAnnulation,
+    participants: parseListeIds(r.participants),
     cree_le: r.createdAt.toISOString(),
   };
 }
@@ -405,8 +477,8 @@ export async function createReunion(
   idempotencyKey: string | null,
 ): Promise<ReunionView> {
   const enc = await db.encadrement.findFirst({
-    where: { id: encadrementId, teacherId },
-    include: { student: true, teacher: { select: { firstName: true, lastName: true } } },
+    where: { id: encadrementId, OR: [{ teacherId }, { membres: { some: { teacherId } } }] },
+    include: { student: true, membres: true, teacher: { select: { firstName: true, lastName: true } } },
   });
   if (!enc) throw new ErreurApi(404, "ENCADREMENT_INTROUVABLE", "Cet encadré n'existe plus.");
 
@@ -437,6 +509,10 @@ export async function createReunion(
     throw new ErreurApi(409, "CONFLIT_HORAIRE", conflit.message, { conflit });
   }
 
+  const invitesPossibles = enc.membres.map((m) => m.teacherId);
+  const participants = Array.isArray(raw.participants)
+    ? raw.participants.filter((x): x is string => typeof x === "string" && invitesPossibles.includes(x))
+    : invitesPossibles;
   const reunion = await db.reunionEncadrement.create({
     data: {
       encadrementId,
@@ -448,9 +524,23 @@ export async function createReunion(
       lieuLibelle: v.lieuLibelle,
       ordreDuJour: v.ordreDuJour,
       statut: "proposee",
+      participants: JSON.stringify(participants),
+      reponses: "{}",
       idempotencyKey,
     },
   });
+
+  for (const membre of enc.membres) {
+    if (!participants.includes(membre.teacherId)) continue;
+    await createTeacherNotification({
+      teacherId: membre.teacherId,
+      type: "REUNION",
+      title: `Invitation à une réunion — ${enc.student.firstName} ${enc.student.lastName}`,
+      body: `${enc.teacher.firstName} ${enc.teacher.lastName} propose une réunion le ${formatDateLongue(v.date)} de ${v.debut} à ${v.fin} · ${v.lieuLibelle}. Confirmez votre présence.`,
+      link: `/enseignant/encadres/${encadrementId}`,
+      dedupeKey: `reunion-invitation:${reunion.id}:${membre.teacherId}`,
+    });
+  }
 
   // Notification de l'encadré : la réunion est en attente de sa confirmation.
   await createNotification({
@@ -458,6 +548,7 @@ export async function createReunion(
     type: "REUNION",
     title: `Réunion proposée — ${enc.sujet}`,
     body: `${enc.teacher.firstName} ${enc.teacher.lastName} propose une réunion le ${formatDateLongue(v.date)} de ${v.debut} à ${v.fin} · ${v.lieuLibelle}. Confirmez votre présence.`,
+    link: "/ma-these/reunions",
     dedupeKey: `reunion-proposee:${reunion.id}`,
   });
 
@@ -472,11 +563,11 @@ export async function updateReunion(
   const reunion = await db.reunionEncadrement.findUnique({
     where: { id: reunionId },
     include: {
-      encadrement: { include: { student: true, teacher: { select: { firstName: true, lastName: true } } } },
+      encadrement: { include: { student: true, membres: true, teacher: { select: { firstName: true, lastName: true } } } },
     },
   });
   if (!reunion) throw new ErreurApi(404, "REUNION_INTROUVABLE", "Cette réunion n'existe plus.");
-  if (reunion.teacherId !== teacherId) throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'avez pas accès à cet espace.");
+  if (!roleEncadrement(teacherId, reunion.encadrement)) throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'avez pas accès à cet espace.");
   const enc = reunion.encadrement;
 
   if (raw.statut === "annulee") {
@@ -491,6 +582,7 @@ export async function updateReunion(
       type: "REUNION",
       title: `Réunion annulée — ${enc.sujet}`,
       body: `La réunion du ${formatDateLongue(reunion.date)} de ${reunion.debut} à ${reunion.fin} a été annulée${motif ? ` : ${motif}` : "."}`,
+      link: "/ma-these/reunions",
       dedupeKey: `reunion-annulee:${reunion.id}`,
     });
     return reunionVersView(updated);
@@ -528,6 +620,7 @@ export async function updateReunion(
     type: "REUNION",
     title: `Réunion modifiée — ${enc.sujet}`,
     body: `${enc.teacher.firstName} ${enc.teacher.lastName} propose une nouvelle date : le ${formatDateLongue(v.date)} de ${v.debut} à ${v.fin} · ${v.lieuLibelle}.`,
+    link: "/ma-these/reunions",
   });
   return reunionVersView(updated);
 }
@@ -572,8 +665,10 @@ export async function repondreReunion(
   return reunionVersView(updated);
 }
 
-export async function listerReunions(teacherId: string, encadrementId: string): Promise<ReunionView[]> {
-  const enc = await db.encadrement.findFirst({ where: { id: encadrementId, teacherId }, select: { id: true } });
+export async function listerReunions(teacherId: string, encadrementId: string): Promise<ReunionView[]> {  const enc = await db.encadrement.findFirst({
+    where: { id: encadrementId, OR: [{ teacherId }, { membres: { some: { teacherId } } }] },
+    select: { id: true },
+  });
   if (!enc) throw new ErreurApi(404, "ENCADREMENT_INTROUVABLE", "Cet encadré n'existe plus.");
   const rows = await db.reunionEncadrement.findMany({
     where: { encadrementId },
@@ -582,14 +677,39 @@ export async function listerReunions(teacherId: string, encadrementId: string): 
   return rows.map(reunionVersView);
 }
 
+/** Réponse d'un enseignant invité (co-encadrant) à une invitation à une réunion. */
+export async function repondreInvitationEnseignant(
+  teacherId: string,
+  reunionId: string,
+  reponse: string,
+): Promise<ReunionView> {
+  if (reponse !== "confirmee" && reponse !== "refusee") {
+    throw new ErreurApi(422, "VALIDATION", "La réponse doit être « confirmee » ou « refusee ».");
+  }
+  const reunion = await db.reunionEncadrement.findUnique({ where: { id: reunionId } });
+  if (!reunion) throw new ErreurApi(404, "REUNION_INTROUVABLE", "Cette réunion n'existe plus.");
+  if (!parseListeIds(reunion.participants).includes(teacherId)) {
+    throw new ErreurApi(403, "ACCES_REFUSE", "Vous n'êtes pas invité à cette réunion.");
+  }
+  if (reunion.statut === "annulee") {
+    throw new ErreurApi(409, "REUNION_ANNULEE", "Cette réunion a été annulée.");
+  }
+  const reponses = { ...parseReponses(reunion.reponses), [teacherId]: reponse };
+  const updated = await db.reunionEncadrement.update({
+    where: { id: reunionId },
+    data: { reponses: JSON.stringify(reponses) },
+  });
+  return reunionVersView(updated);
+}
+
 /** Réunions confirmées d'une semaine, pour l'emploi du temps enseignant. */
 export async function getConfirmedReunionsForWeek(teacherId: string, du: string, au: string) {
   const rows = await db.reunionEncadrement.findMany({
-    where: { teacherId, statut: "confirmee", date: { gte: du, lte: au } },
+    where: { statut: "confirmee", date: { gte: du, lte: au } },
     include: { encadrement: { include: { student: { select: { firstName: true, lastName: true } } } } },
     orderBy: [{ date: "asc" }, { debut: "asc" }],
   });
-  return rows.map((r) => ({
+  return rows.filter((r) => reunionConfirmeePourEnseignant(r, teacherId)).map((r) => ({
     id: r.id,
     date: r.date,
     debut: r.debut,
@@ -643,6 +763,7 @@ export async function getEncadrementEtudiant(studentId: string) {
     where: { studentId },
     include: {
       teacher: { select: { id: true, firstName: true, lastName: true, teacherNumber: true } },
+      membres: { include: { teacher: { select: { id: true, firstName: true, lastName: true } } } },
       reunions: { orderBy: [{ date: "asc" }, { debut: "asc" }] },
       jalons: { orderBy: [{ ordre: "asc" }] },
       conversation: { select: { id: true } },
@@ -662,7 +783,18 @@ export async function getEncadrementEtudiant(studentId: string) {
     sujet: row.sujet,
     statut: row.statut,
     statut_label: statutLabel(row.statut),
-    co_encadrants: parseCoEncadrants(row.coEncadrants),
+    directeur: {
+      id: row.teacher.id,
+      nom: `${row.teacher.firstName} ${row.teacher.lastName}`,
+    },
+    co_encadrants:
+      row.membres.length > 0
+        ? row.membres.map((m) => ({
+            id: m.teacher.id,
+            nom: `${m.teacher.firstName} ${m.teacher.lastName}`,
+            role: m.role,
+          }))
+        : parseCoEncadrants(row.coEncadrants).map((c) => ({ ...c, role: "co_encadrant" })),
     conversation_id: row.conversation?.id ?? null,
     reunions: row.reunions.map(reunionVersView),
     jalons: row.jalons.map((j) => ({

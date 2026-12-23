@@ -9,6 +9,11 @@ function mimeDepuisType(type: string): string {
   if (t === "PDF") return "application/pdf";
   if (t === "PNG") return "image/png";
   if (t === "JPG" || t === "JPEG") return "image/jpeg";
+  if (t === "GIF") return "image/gif";
+  if (t === "WEBP") return "image/webp";
+  if (t === "SVG") return "image/svg+xml";
+  if (t === "BMP") return "image/bmp";
+  if (t === "AVIF") return "image/avif";
   if (t === "TXT") return "text/plain; charset=utf-8";
   if (t === "CSV") return "text/csv; charset=utf-8";
   if (t === "ZIP") return "application/zip";

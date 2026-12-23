@@ -5,11 +5,13 @@ import {
   getDossiers,
   getThread,
   listCorrespondants,
-  listThreads,
+  listerBrouillons,
+  scopeBrouillon,
 } from "@/features/encadrement/server/mail-service";
 import { normaliserDossier, normaliserLibelle, normaliserFiltre } from "@/features/encadrement/domain/mail";
-import type { MailCorrespondantView, MailRowView } from "@/features/encadrement/domain/mail";
+import type { MailBrouillonsResponse, MailCorrespondantView } from "@/features/encadrement/domain/mail";
 import { MailCorrespondentsScreen } from "@/features/encadrement/components/mail-correspondents-screen";
+import { MailDraftsScreen } from "@/features/encadrement/components/mail-drafts-screen";
 import { TeacherAppShell } from "../../teacher-app-shell";
 
 export const dynamic = "force-dynamic";
@@ -60,23 +62,31 @@ export default async function TeacherMailDossierPage({
       : listCorrespondants(acteur, { dossier, libelle: libelle ?? undefined }),
   ]);
 
-  let brouillons: MailRowView[] | null = null;
+  let brouillons: MailBrouillonsResponse | null = null;
   if (dossier === "brouillons" && !libelle) {
-    const list = await listThreads(acteur, { dossier: "brouillons", libelle: libelle ?? undefined });
-    brouillons = list.donnees;
+    brouillons = await listerBrouillons(scopeBrouillon(acteur));
   }
 
   return (
     <TeacherAppShell teacher={teacher} shellClassName="mail-shell">
-      <MailCorrespondentsScreen
-        dossier={dossier}
-        libelle={libelle}
-        correspondants={(correspondants?.donnees ?? []) as MailCorrespondantView[]}
-        brouillons={brouillons}
-        counters={counters}
-        userId={teacher.id}
-        initialSearch={q}
-      />
+      {brouillons ? (
+        <MailDraftsScreen
+          brouillons={brouillons}
+          counters={counters}
+          userId={teacher.id}
+          initialSearch={q}
+        />
+      ) : (
+        <MailCorrespondentsScreen
+          dossier={dossier}
+          libelle={libelle}
+          correspondants={(correspondants?.donnees ?? []) as MailCorrespondantView[]}
+          brouillons={null}
+          counters={counters}
+          userId={teacher.id}
+          initialSearch={q}
+        />
+      )}
     </TeacherAppShell>
   );
 }

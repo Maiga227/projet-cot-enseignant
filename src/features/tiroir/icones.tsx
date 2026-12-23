@@ -167,6 +167,15 @@ export function IconeMessagerie(p: IconeProps) {
   );
 }
 
+export function IconeSurveillance(p: IconeProps) {
+  return (
+    <Svg {...p}>
+      <path d="M12 3.5l7 2.8v5.2c0 4.3-2.9 7.4-7 8.9-4.1-1.5-7-4.6-7-8.9V6.3z" />
+      <path d="M8.8 12l2.2 2.2 4.2-4.4" />
+    </Svg>
+  );
+}
+
 export function IconeDeconnexion(p: IconeProps) {
   return (
     <Svg {...p}>

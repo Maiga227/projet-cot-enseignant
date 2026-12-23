@@ -29,6 +29,7 @@ import {
   type SemaineResponse,
 } from "@/lib/horaires-grid";
 import styles from "@/app/enseignant/emploi-du-temps/teacher-edt.module.css";
+import { UiSelect } from "@/components/ui-select";
 
 const WEEKS = Array.from({ length: EDT_WEEKS_COUNT }, (_, i) => {
   const week = i + 1;
@@ -432,33 +433,14 @@ export function EmploiDuTempsView({
         <div className={styles.headRow}>
           <h1 className={styles.headTitle}>Emploi du temps</h1>
           <div className={styles.weekSelectWrap}>
-            <select
+            <UiSelect
+              variant="pill"
               id="edt-semaine"
-              value={week}
-              onChange={(event) => setWeek(Number(event.target.value))}
-              className={styles.weekSelect}
-              aria-label="Choisir la semaine"
-            >
-              {WEEKS.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-            <svg
-              className={styles.weekChevron}
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
+              value={String(week)}
+              onChange={(v) => setWeek(Number(v))}
+              ariaLabel="Choisir la semaine"
+              options={WEEKS.map((item) => ({ value: String(item.value), label: item.label }))}
+            />
           </div>
         </div>
         {grille?.changement_au ? (

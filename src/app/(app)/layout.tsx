@@ -1,5 +1,8 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { requireStudent } from "@/lib/session";
+import { getCurrentTeacher } from "@/lib/teacher-session";
+import { estDoctorant } from "@/features/doctorant/server/moi";
 import { getUnreadCount } from "@/lib/notifications";
 import { NavDrawer } from "./nav-drawer";
 import { NavList } from "./nav-list";
@@ -16,7 +19,12 @@ import { campagneActive } from "@/features/choix-filiere/server/repository";
 import { estConcerne, estOuverte } from "@/features/choix-filiere/domain/rules";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  // Isolation des espaces : ce layout est réservé aux étudiants simples.
+  // Un enseignant reconnecté ou un doctorant ne doit jamais voir le tiroir étudiant.
+  const teacher = await getCurrentTeacher();
+  if (teacher) redirect("/enseignant");
   const student = await requireStudent();
+  if (estDoctorant(student)) redirect("/doctorant");
 
   // Compteur DÉNORMALISÉ (étape 4) : lu sur l'étudiant, réconcilié au besoin.
   // Plus aucun COUNT à chaque navigation dans la barre du haut.

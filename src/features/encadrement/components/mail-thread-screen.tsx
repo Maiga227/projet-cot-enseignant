@@ -7,12 +7,9 @@ import {
   IconArchive,
   IconBack,
   IconChevronRight,
-  IconClose,
   IconForward,
   IconLabel,
   IconMail,
-  IconMore,
-  IconPieceJointe,
   IconReply,
   IconReplyAll,
   IconStar,
@@ -20,7 +17,8 @@ import {
 } from "./icons";
 import { MailRail } from "./mail-folder-nav";
 import { MailToastHost } from "./mail-toast-host";
-import { TeacherFooter } from "./ui";
+import { ApercuPieceJointe, estPdf, estTexte } from "./mail-attachment-preview";
+import { MailFooter } from "./ui";
 import { api } from "../api/client";
 import type {
   MailCounters,
@@ -74,6 +72,9 @@ export function MailThreadScreen({
   selection,
   userId,
   teacherName,
+  basePath = "/enseignant/messages",
+  side = "encadrant",
+  initialMessageId = null,
 }: {
   thread: MailThreadView;
   initialCounters: MailCounters;
@@ -86,22 +87,35 @@ export function MailThreadScreen({
   };
   userId: string;
   teacherName: string;
+  basePath?: string;
+  side?: "encadrant" | "encadre";
+  initialMessageId?: string | null;
 }) {
   const router = useRouter();
   const [thread, setThread] = useState(initialThread);
   const [counters, setCounters] = useState(initialCounters);
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [messageActif, setMessageActif] = useState<string | null>(initialMessageId);
   const [details, setDetails] = useState<Set<string>>(new Set());
   const [menuLibelles, setMenuLibelles] = useState(false);
-  const [menuPlus, setMenuPlus] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const marqueLuRef = useRef<string | null>(null);
 
   useEffect(() => {
     setThread(initialThread);
-    setExpanded(new Set());
-    setDetails(new Set());
   }, [initialThread]);
+
+  useEffect(() => {
+    // Le message demandé (ou le dernier de la conversation) est ouvert
+    // directement ; les autres messages restent masqués par défaut.
+    const messages = initialThread.messages;
+    const cible =
+      initialMessageId && messages.some((m) => m.id === initialMessageId)
+        ? initialMessageId
+        : messages[messages.length - 1]?.id ?? null;
+    setMessageActif(cible);
+    setDetails(new Set());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialThread.id, initialMessageId]);
 
   useEffect(() => {
     setCounters(initialCounters);
@@ -125,8 +139,8 @@ export function MailThreadScreen({
   };
 
   const retourCorrespondant = selection.libelle
-    ? `/enseignant/messages/reception/${encodeURIComponent(thread.correspondant_id)}?libelle=${selection.libelle}`
-    : `/enseignant/messages/${dossierActif}/${encodeURIComponent(thread.correspondant_id)}`;
+    ? `${basePath}/reception/${encodeURIComponent(thread.correspondant_id)}?libelle=${selection.libelle}`
+    : `${basePath}/${dossierActif}/${encodeURIComponent(thread.correspondant_id)}`;
 
   async function rafraichirCompteurs() {
     try {
@@ -198,7 +212,7 @@ export function MailThreadScreen({
     if (selection.filtre) p.set("filtre", selection.filtre);
     if (selection.q) p.set("q", selection.q);
     if (selection.encadrement) p.set("encadrement", selection.encadrement);
-    return `/enseignant/messages/fil/${encodeURIComponent(thread.id)}/repondre?${p.toString()}`;
+    return `${basePath}/fil/${encodeURIComponent(thread.id)}/repondre?${p.toString()}`;
   }
 
   async function toggleSuivi() {
@@ -252,16 +266,6 @@ export function MailThreadScreen({
     }
   }
 
-  async function marquerLu() {
-    try {
-      await api.actionFil(thread.id, "lu");
-      setThread((t) => ({ ...t, non_lus: 0 }));
-      await rafraichirCompteurs();
-    } catch {
-      setToast("Action impossible.");
-    }
-  }
-
   async function supprimerDefinitif() {
     if (!window.confirm("Supprimer définitivement ce message ?")) return;
     try {
@@ -274,27 +278,13 @@ export function MailThreadScreen({
   }
 
   const messages = thread.messages;
-  const lastId = messages.length ? messages[messages.length - 1].id : null;
+  const dernierMessage = messages.length ? messages[messages.length - 1] : null;
+  const messageOuvert = messages.find((m) => m.id === messageActif) ?? dernierMessage;
+  const messagesAffiches = messageOuvert ? [messageOuvert] : [];
   const prevId = thread.precedent ?? null;
   const nextId = thread.suivant ?? null;
   const dossierChip = FOLDER_LABEL[thread.dossier] ?? "Réception";
   const dossierLabel = FOLDER_LABEL[dossierActif] ?? "Réception";
-
-  function isExpanded(id: string): boolean {
-    if (messages.length <= 1) return true;
-    if (id === lastId) return !expanded.has(`collapse:${id}`);
-    return expanded.has(id);
-  }
-
-  function toggleExpand(id: string) {
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      const key = id === lastId ? `collapse:${id}` : id;
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  }
 
   function toggleDetails(id: string) {
     setDetails((prev) => {
@@ -306,82 +296,7 @@ export function MailThreadScreen({
   }
 
   function allerFil(id: string) {
-    router.push(urlFilMail(id, { ...paramsActuels, dossier: dossierActif }));
-  }
-
-  function MenuPlusContenu({ mobile = false }: { mobile?: boolean }) {
-    return (
-      <div className={`mailMenu mailMenuRight ${mobile ? "mailMenuMobile" : ""}`} role="menu">
-        <button
-          type="button"
-          className="mailMenuItem"
-          role="menuitem"
-          onClick={() => {
-            setMenuPlus(false);
-            if (thread.non_lus > 0) void marquerLu();
-            else void marquerNonLu();
-          }}
-        >
-          {thread.non_lus > 0 ? "Marquer comme lu" : "Marquer comme non lu"}
-        </button>
-        <button
-          type="button"
-          className="mailMenuItem"
-          role="menuitem"
-          onClick={() => {
-            setMenuPlus(false);
-            void toggleSuivi();
-          }}
-        >
-          {thread.suivis ? "Ne plus suivre" : "Suivre"}
-        </button>
-        {thread.dossier === "corbeille" ? (
-          <>
-            <button
-              type="button"
-              className="mailMenuItem"
-              role="menuitem"
-              onClick={() => {
-                setMenuPlus(false);
-                void restaurer();
-              }}
-            >
-              Restaurer
-            </button>
-            <button
-              type="button"
-              className="mailMenuItem mailMenuDanger"
-              role="menuitem"
-              onClick={() => {
-                setMenuPlus(false);
-                void supprimerDefinitif();
-              }}
-            >
-              Supprimer définitivement
-            </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            className="mailMenuItem"
-            role="menuitem"
-            onClick={() => {
-              setMenuPlus(false);
-              void archiver();
-            }}
-          >
-            Archiver
-          </button>
-        )}
-        <span className="mailMenuSep" aria-hidden="true" />
-        <Link href={urlListeMail({ libelle: "encadres" })} className="mailMenuItem" role="menuitem" onClick={() => setMenuPlus(false)}>
-          Voir les messages « Encadrés »
-        </Link>
-        <Link href={urlListeMail({ libelle: "administration" })} className="mailMenuItem" role="menuitem" onClick={() => setMenuPlus(false)}>
-          Voir les messages « Administration »
-        </Link>
-      </div>
-    );
+    router.push(urlFilMail(id, { ...paramsActuels, dossier: dossierActif }, basePath));
   }
 
   return (
@@ -393,43 +308,53 @@ export function MailThreadScreen({
           libelleActif={selection.libelle ?? null}
           mode="thread"
           userId={userId}
+          basePath={basePath}
         />
 
         <main className="mailContent mailThreadContent" aria-label={`Message : ${thread.objet}`}>
           <div className="mailMobileBar brand-head mailMobileOnly">
             <button type="button" className="mailBarBtn" aria-label="Retour" onClick={() => router.push(retourCorrespondant)}>
-              <IconBack size={22} />
+              <IconBack size={20} />
             </button>
             <span className="mailBarSpacer" />
-            <button type="button" className="mailBarBtn" aria-label="Archiver" onClick={() => void archiver()}>
-              <IconArchive size={20} />
-            </button>
-            <button type="button" className="mailBarBtn" aria-label="Supprimer" onClick={() => void corbeille()}>
-              <IconTrash size={20} />
-            </button>
+            {thread.dossier === "corbeille" ? (
+              <>
+                <button type="button" className="mailBarBtn" aria-label="Restaurer" onClick={() => void restaurer()}>
+                  <IconArchive size={20} />
+                </button>
+                <button type="button" className="mailBarBtn" aria-label="Supprimer définitivement" onClick={() => void supprimerDefinitif()}>
+                  <IconTrash size={20} />
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" className="mailBarBtn" aria-label="Archiver" onClick={() => void archiver()}>
+                  <IconArchive size={20} />
+                </button>
+                <button type="button" className="mailBarBtn" aria-label="Supprimer" onClick={() => void corbeille()}>
+                  <IconTrash size={20} />
+                </button>
+              </>
+            )}
             <button type="button" className="mailBarBtn" aria-label="Marquer comme non lu" onClick={() => void marquerNonLu()}>
               <IconMail size={20} />
             </button>
-            <div className="mailMenuWrap">
-              <button
-                type="button"
-                className="mailBarBtn"
-                aria-label="Plus d'actions"
-                aria-haspopup="menu"
-                aria-expanded={menuPlus}
-                onClick={() => setMenuPlus((v) => !v)}
-              >
-                <IconMore size={20} />
-              </button>
-              {menuPlus ? <MenuPlusContenu mobile /> : null}
-            </div>
+            <button
+              type="button"
+              className={`mailBarBtn ${thread.suivis ? "mailBarBtnOn" : ""}`}
+              aria-label={thread.suivis ? "Ne plus suivre" : "Suivre"}
+              aria-pressed={thread.suivis}
+              onClick={() => void toggleSuivi()}
+            >
+              <IconStar size={20} filled={thread.suivis} />
+            </button>
           </div>
 
           <div className="mailDesktopTop mailDesktopOnly">
             <nav className="mailBreadcrumb" aria-label="Fil d'Ariane">
-              <Link href="/enseignant/messages/reception">Messagerie</Link>
+              <Link href={`${basePath}/reception`}>Messagerie</Link>
               <span aria-hidden="true">›</span>
-              <Link href={selection.libelle ? urlListeMail({ libelle: selection.libelle }) : urlListeMail({ dossier: dossierActif })}>
+              <Link href={selection.libelle ? urlListeMail({ libelle: selection.libelle }, "", basePath) : urlListeMail({ dossier: dossierActif }, "", basePath)}>
                 {dossierLabel}
               </Link>
               <span aria-hidden="true">›</span>
@@ -438,12 +363,25 @@ export function MailThreadScreen({
               <b>{thread.objet}</b>
             </nav>
             <div className="mailToolbar" role="toolbar" aria-label="Actions du message">
-              <button type="button" className="mailIconBtn" aria-label="Archiver" title="Archiver" onClick={() => void archiver()}>
-                <IconArchive size={19} />
-              </button>
-              <button type="button" className="mailIconBtn" aria-label="Supprimer" title="Supprimer" onClick={() => void corbeille()}>
-                <IconTrash size={19} />
-              </button>
+              {thread.dossier === "corbeille" ? (
+                <>
+                  <button type="button" className="mailIconBtn" aria-label="Restaurer" title="Restaurer" onClick={() => void restaurer()}>
+                    <IconArchive size={19} />
+                  </button>
+                  <button type="button" className="mailIconBtn" aria-label="Supprimer définitivement" title="Supprimer définitivement" onClick={() => void supprimerDefinitif()}>
+                    <IconTrash size={19} />
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button type="button" className="mailIconBtn" aria-label="Archiver" title="Archiver" onClick={() => void archiver()}>
+                    <IconArchive size={19} />
+                  </button>
+                  <button type="button" className="mailIconBtn" aria-label="Supprimer" title="Supprimer" onClick={() => void corbeille()}>
+                    <IconTrash size={19} />
+                  </button>
+                </>
+              )}
               <button type="button" className="mailIconBtn" aria-label="Marquer comme non lu" title="Marquer comme non lu" onClick={() => void marquerNonLu()}>
                 <IconMail size={19} />
               </button>
@@ -468,29 +406,25 @@ export function MailThreadScreen({
                         <IconLabel size={14} /> {FOLDER_LABEL[l]}
                       </span>
                     ))}
-                    <Link href={urlListeMail({ libelle: "encadres" })} className="mailMenuItem" role="menuitem" onClick={() => setMenuLibelles(false)}>
+                    <Link href={urlListeMail({ libelle: "encadres" }, "", basePath)} className="mailMenuItem" role="menuitem" onClick={() => setMenuLibelles(false)}>
                       Voir les messages « Encadrés »
                     </Link>
-                    <Link href={urlListeMail({ libelle: "administration" })} className="mailMenuItem" role="menuitem" onClick={() => setMenuLibelles(false)}>
+                    <Link href={urlListeMail({ libelle: "administration" }, "", basePath)} className="mailMenuItem" role="menuitem" onClick={() => setMenuLibelles(false)}>
                       Voir les messages « Administration »
                     </Link>
                   </div>
                 ) : null}
               </div>
-              <div className="mailMenuWrap">
-                <button
-                  type="button"
-                  className="mailIconBtn"
-                  aria-label="Plus d'actions"
-                  title="Plus d'actions"
-                  aria-haspopup="menu"
-                  aria-expanded={menuPlus}
-                  onClick={() => setMenuPlus((v) => !v)}
-                >
-                  <IconMore size={19} />
-                </button>
-                {menuPlus ? <MenuPlusContenu /> : null}
-              </div>
+              <button
+                type="button"
+                className={`mailIconBtn ${thread.suivis ? "mailIconBtnOn" : ""}`}
+                aria-label={thread.suivis ? "Ne plus suivre" : "Suivre"}
+                aria-pressed={thread.suivis}
+                title={thread.suivis ? "Ne plus suivre" : "Suivre"}
+                onClick={() => void toggleSuivi()}
+              >
+                <IconStar size={19} filled={thread.suivis} />
+              </button>
               <span className="mailToolbarSpacer" />
               {thread.position ? (
                 <span className="mailToolbarPos">
@@ -520,7 +454,7 @@ export function MailThreadScreen({
             </div>
           </div>
 
-          {menuLibelles || menuPlus ? (
+          {menuLibelles ? (
             <button
               type="button"
               className="mailMenuBackdrop"
@@ -528,7 +462,6 @@ export function MailThreadScreen({
               tabIndex={-1}
               onClick={() => {
                 setMenuLibelles(false);
-                setMenuPlus(false);
               }}
             />
           ) : null}
@@ -549,15 +482,14 @@ export function MailThreadScreen({
               </div>
 
               <div className="mailMeta">
-                <Link href={urlListeMail({ dossier: thread.dossier })} className="mailFolderChip">
+                <Link href={urlListeMail({ dossier: thread.dossier }, "", basePath)} className="mailFolderChip">
                   {dossierChip}
-                  <IconClose size={13} />
                 </Link>
                 {thread.niveau_label ? <span className="mailLevelTag">{thread.niveau_label}</span> : null}
                 <span className="mailMsgCount">
                   {thread.nombre_messages} message{thread.nombre_messages > 1 ? "s" : ""}
                 </span>
-                {thread.encadrement_id ? (
+                {thread.encadrement_id && side === "encadrant" ? (
                   <Link href={`/enseignant/encadres/${encodeURIComponent(thread.encadrement_id)}`} className="mailContextLink">
                     Espace d&apos;encadrement
                   </Link>
@@ -565,28 +497,9 @@ export function MailThreadScreen({
               </div>
 
               <div className="mailMsgList">
-                {messages.map((m) => {
+                {messagesAffiches.map((m) => {
                   const nomAffiche = m.de.moi ? "Moi" : m.de.nom;
                   const initiales = m.de.moi ? initialeDe(teacherName) : initialeDe(m.de.nom);
-                  if (!isExpanded(m.id)) {
-                    return (
-                      <button
-                        type="button"
-                        key={m.id}
-                        className="mailCardCollapsed"
-                        aria-expanded={false}
-                        title="Ouvrir ce message"
-                        onClick={() => toggleExpand(m.id)}
-                      >
-                        <span className="mailAvatar mailAvatarSm" aria-hidden="true">
-                          {initiales}
-                        </span>
-                        <span className="mailCollapsedName">{nomAffiche}</span>
-                        <span className="mailCollapsedPreview">{m.apercu}</span>
-                        <span className="mailCollapsedTime">{m.heure_label}</span>
-                      </button>
-                    );
-                  }
                   const detailsOuverts = details.has(m.id);
                   const ccTxt = m.cc.length ? ` · Cc : ${nomsParticipants(m.cc)}` : "";
                   const resumeDest = m.de.moi
@@ -610,17 +523,9 @@ export function MailThreadScreen({
                           </button>
                         </div>
                         <span className="mailCardTime">{m.heure_label}</span>
-                        <button
-                          type="button"
-                          className="mailIconBtn"
-                          aria-label="Répondre à ce message"
-                          title="Répondre"
-                          onClick={() => router.push(lienReponse("repondre"))}
-                        >
-                          <IconReply size={18} />
-                        </button>
                       </header>
 
+                      <div className="mailCardScroll">
                       {detailsOuverts ? (
                         <dl className="mailDestDetails">
                           <div>
@@ -660,13 +565,14 @@ export function MailThreadScreen({
                         <div className="mailAttachGrid">
                           {m.pieces_jointes.map((p: PieceJointeView) => {
                             const image = estImage(p.nom);
+                            const apercu = image || estPdf(p.nom) || estTexte(p.nom);
                             const url = `/api/v1/fichiers/${encodeURIComponent(p.id)}/contenu`;
                             return (
                               <a
                                 key={p.id}
                                 className="mailAttachCard"
-                                href={image ? `${url}?inline=1` : url}
-                                {...(image
+                                href={apercu ? `${url}?inline=1` : url}
+                                {...(apercu
                                   ? { target: "_blank", rel: "noopener noreferrer" }
                                   : { download: p.nom })}
                               >
@@ -678,9 +584,7 @@ export function MailThreadScreen({
                                     alt={`Aperçu de ${p.nom}`}
                                   />
                                 ) : (
-                                  <span className="mailAttachIcon">
-                                    <IconPieceJointe nom={p.nom} grand />
-                                  </span>
+                                  <ApercuPieceJointe nom={p.nom} url={url} />
                                 )}
                                 <span className="mailAttachMeta">
                                   <span className="mailAttachName" title={p.nom}>
@@ -694,14 +598,9 @@ export function MailThreadScreen({
                               </a>
                             );
                           })}
-                        </div>
+                                                </div>
                       ) : null}
-
-                      {messages.length > 1 && m.id !== lastId ? (
-                        <button type="button" className="mailCollapseLink" onClick={() => toggleExpand(m.id)}>
-                          Réduire
-                        </button>
-                      ) : null}
+                      </div>
                     </article>
                   );
                 })}
@@ -742,7 +641,7 @@ export function MailThreadScreen({
       </div>
 
       <div className="mailFoot mailFootDesktop">
-        <TeacherFooter />
+        <MailFooter basePath={basePath} />
       </div>
       <MailToastHost />
       {toast ? (

@@ -136,7 +136,7 @@ export default async function DashboardPage() {
       <div className="dash-body flex min-h-0 flex-1 flex-col px-3 pt-2.5">
         {/* 6 tuiles : hauteurs fluides, jamais de défilement */}
         <div className="dash-grid grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2">
-          {cardsWithBrand.map((card) => (
+          {cardsWithBrand.slice(0, 6).map((card) => (
             <Link
               key={card.href}
               href={card.href}
@@ -182,8 +182,8 @@ export default async function DashboardPage() {
         </Link>
 
       </div>
-      <footer className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-3 text-center sm:px-6" style={{ marginTop: "auto" }}>
-        <p className="foot-note justify-center text-xs text-[#6b7b8c]">
+      <footer className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6" style={{ marginTop: "auto" }}>
+        <p className="foot-note justify-center text-[11px] text-[#6b7b8c]">
           {brand.appName} {brand.schoolName} © {new Date().getFullYear()}
         </p>
       </footer>

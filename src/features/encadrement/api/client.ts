@@ -15,6 +15,7 @@ import type {
   TeacherNotificationView,
 } from "../domain/types";
 import type {
+  MailBrouillonsResponse,
   MailComposeView,
   MailCorrespondantsResponse,
   MailCounters,
@@ -155,6 +156,12 @@ export const api = {
       body: JSON.stringify(body),
     });
   },
+  repondreInvitation(reunionId: string, reponse: "confirmee" | "refusee") {
+    return appelApi<ReunionView>(`/reunions/${encodeURIComponent(reunionId)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ reponse }),
+    });
+  },
   salles(date: string, debut: string, fin: string) {
     return appelApi<{ donnees: { libelle: string; type: "salle" | "visio"; disponible: boolean }[] }>(
       `/salles/disponibilites?date=${encodeURIComponent(date)}&debut=${encodeURIComponent(debut)}&fin=${encodeURIComponent(fin)}`,
@@ -252,6 +259,9 @@ export const api = {
   dossiers() {
     return appelApi<MailCounters>("/messages/dossiers");
   },
+  brouillons() {
+    return appelApi<MailBrouillonsResponse>("/messages/brouillons");
+  },
   brouillon(id: string) {
     return appelApi<MailComposeView>(`/messages/brouillons/${encodeURIComponent(id)}`);
   },
@@ -262,7 +272,18 @@ export const api = {
     });
   },
   supprimerBrouillon(id: string) {
-    return appelApi<{ id: string }>(`/messages/brouillons/${encodeURIComponent(id)}`, { method: "DELETE" });
+    return appelApi<null>(`/messages/brouillons/${encodeURIComponent(id)}`, { method: "DELETE" });
+  },
+  restaurerBrouillon(id: string) {
+    return appelApi<null>(`/messages/brouillons/${encodeURIComponent(id)}/restaurer`, {
+      method: "POST",
+    });
+  },
+  supprimerBrouillons(body: { vides?: boolean; ids?: string[] }) {
+    return appelApi<{ supprimes: number }>("/messages/brouillons/suppression", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
   },
   programmerEnvoi(body: MailEnvoiBody & { envoyer_le: string; fil_id?: string | null }) {
     return appelApi<{ id: string; envoyer_le: string }>("/messages/envois-programmes", {

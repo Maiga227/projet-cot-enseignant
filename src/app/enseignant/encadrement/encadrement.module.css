@@ -679,7 +679,7 @@
 }
 
 .s1CellMatricule {
-  padding: 0 8px !important;
+  padding: 0 6px !important;
   font-size: 12px !important;
   color: var(--texte-secondaire);
   font-variant-numeric: tabular-nums;
@@ -736,7 +736,7 @@
 }
 
 .s1CellNiveau {
-  padding: 0 8px !important;
+  padding: 0 4px !important;
   font-size: 12px;
   font-weight: 600;
   line-height: 1.2;

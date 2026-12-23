@@ -34,6 +34,7 @@ import type {
   StatutAbsenceLmd,
 } from "@/lib/absences-rules";
 import { TableScroller } from "@/components/table-scroller";
+import { UiSelect } from "@/components/ui-select";
 import { JustificatifsField, type Justificatif } from "./justificatifs";
 import { deposerJustificatifLmdAction } from "@/app/actions-lmd";
 
@@ -711,23 +712,23 @@ export function AbsencesLmdView({
       <div
         role="status"
         aria-live="polite"
-        className="page-foot mt-auto alertd abs-lmd-alert flex flex-col items-center justify-center gap-1 px-4 py-3 text-center"
+        className="page-foot mt-auto alertd abs-lmd-alert flex items-center justify-center gap-2.5 px-3 py-1"
         style={{
           marginTop: "auto",
           backgroundColor: alerte.bg,
           color: alerte.text,
         }}
       >
-        <span className="flex items-start justify-center gap-2">
-          <span className="mt-px shrink-0">
+        <span className="flex min-w-0 items-start gap-2 text-left">
+          <span className="mt-[1px] shrink-0 translate-x-[1px]">
             <IconeAlerte />
           </span>
-          <span className="min-w-0">
-            <span className="block text-[13px] font-bold leading-[18px]">{alerte.titre}</span>
-            <span className="block text-[13px] leading-[18px]">{alerte.detail}</span>
+          <span className="min-w-0 text-[11px] leading-[15px]">
+            <span className="font-bold">{alerte.titre}</span>{" "}
+            <span>{alerte.detail}</span>
           </span>
         </span>
-        <span className="whitespace-nowrap text-[0.75rem] font-bold tabular-nums">
+        <span className="shrink-0 whitespace-nowrap text-[10px] font-bold tabular-nums">
           {compteurs.filter((c) => c.niveau === "ROUGE").length} /{" "}
           {compteurs.filter((c) => c.consequence).length}
         </span>
@@ -798,17 +799,14 @@ export function AbsencesLmdView({
                     <label htmlFor="motif-lmd" className="mb-1 block text-[13px] font-semibold text-[#26313d]">
                       Motif
                     </label>
-                    <select
+                    <UiSelect
                       id="motif-lmd"
                       value={justMotif}
                       disabled={justSending}
-                      onChange={(e) => setJustMotif(e.target.value as (typeof MOTIFS_LMD)[number]["code"])}
-                      className="h-[48px] w-full rounded-[10px] border-[1.5px] border-[#C5CFDC] bg-white px-3 text-[14px] text-[#111827]"
-                    >
-                      {MOTIFS_LMD.map((m) => (
-                        <option key={m.code} value={m.code}>{m.label}</option>
-                      ))}
-                    </select>
+                      onChange={(v) => setJustMotif(v as (typeof MOTIFS_LMD)[number]["code"])}
+                      ariaLabel="Motif de l'absence"
+                      options={MOTIFS_LMD.map((m) => ({ value: m.code, label: m.label }))}
+                    />
                   </div>
 
                   <div>

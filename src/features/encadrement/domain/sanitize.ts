@@ -22,6 +22,24 @@ const BALISES_AUTORISEES = new Set([
   "a",
   "span",
   "img",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "hr",
+  "table",
+  "thead",
+  "tbody",
+  "tfoot",
+  "tr",
+  "td",
+  "th",
+  "pre",
+  "code",
+  "sub",
+  "sup",
 ]);
 
 /** Balises dont le contenu est ignoré (pas seulement la balise). */
@@ -42,18 +60,84 @@ const BALISES_A_CONTENU_INTERDIT = new Set([
   "select",
 ]);
 
-const BALISES_VIDES = new Set(["br", "img"]);
+const BALISES_VIDES = new Set(["br", "img", "hr"]);
 
 const IMG_SRC_RE = /^\/api\/v1\/fichiers\/[A-Za-z0-9_-]+\/contenu(\?inline=1)?$/;
-const COULEUR_RE = /(?:^|;)\s*color\s*:\s*(#[0-9a-f]{3}|#[0-9a-f]{6}|rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\))\s*(?:;|$)/i;
-const ALIGNEMENT_RE = /(?:^|;)\s*text-align\s*:\s*(left|center|right|justify)\s*(?:;|$)/i;
 
-function couleurPropre(v: string): string {
-  if (v.startsWith("#")) return v.toLowerCase();
-  const m = /rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)/i.exec(v);
-  if (!m) return "#111827";
-  const n = (x: string) => Math.min(255, Number(x));
-  return `rgb(${n(m[1])}, ${n(m[2])}, ${n(m[3])})`;
+/** Couleur CSS sûre : hexadécimal, rgb()/rgba() ou nom simple. */
+function couleurPropre(v: string): string | null {
+  const t = v.trim().toLowerCase();
+  if (/^#[0-9a-f]{3}$/.test(t) || /^#[0-9a-f]{6}$/.test(t)) return t;
+  const m = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*(0|1|0?\.\d{1,3}))?\s*\)$/.exec(t);
+  if (m) {
+    const n = (x: string) => Math.min(255, Number(x));
+    if (m[4] !== undefined && m[4] !== "") return `rgba(${n(m[1])}, ${n(m[2])}, ${n(m[3])}, ${Number(m[4])})`;
+    return `rgb(${n(m[1])}, ${n(m[2])}, ${n(m[3])})`;
+  }
+  if (/^[a-z]{3,20}$/.test(t)) return t;
+  return null;
+}
+
+/** Taille de police bornée pour rester lisible dans le message. */
+function taillePropre(v: string): string | null {
+  const m = /^(\d{1,3}(?:\.\d{1,2})?)(px|pt|em|rem|%)$/.exec(v.trim().toLowerCase());
+  if (!m) return null;
+  const n = Number(m[1]);
+  const u = m[2];
+  const bornes: Record<string, [number, number]> = {
+    px: [9, 32],
+    pt: [7, 24],
+    em: [0.7, 2],
+    rem: [0.7, 2],
+    "%": [70, 200],
+  };
+  const [min, max] = bornes[u];
+  const borne = Math.min(max, Math.max(min, n));
+  return `${borne}${u}`;
+}
+
+/**
+ * Filtre un attribut style : ne garde que des propriétés de mise en forme
+ * sûres (couleurs, gras, italique, alignement, taille…). Aucune URL ni
+ * positionnement arbitraire.
+ */
+function stylePropre(style: string): string {
+  const sortie: string[] = [];
+  for (const brut of style.split(";")) {
+    const idx = brut.indexOf(":");
+    if (idx === -1) continue;
+    const prop = brut.slice(0, idx).trim().toLowerCase();
+    const val = brut.slice(idx + 1).trim();
+    if (!val) continue;
+    let propre: string | null = null;
+    if (prop === "color" || prop === "background-color") {
+      const c = couleurPropre(val);
+      if (c) propre = `${prop}:${c}`;
+    } else if (prop === "font-weight") {
+      const v = val.toLowerCase();
+      if (/^(bold|bolder|normal|[1-9]00)$/.test(v)) propre = `font-weight:${v}`;
+    } else if (prop === "font-style") {
+      const v = val.toLowerCase();
+      if (/^(italic|oblique|normal)$/.test(v)) propre = `font-style:${v}`;
+    } else if (prop === "text-decoration" || prop === "text-decoration-line") {
+      const parts = val.toLowerCase().split(/\s+/).filter((p) => /^(underline|line-through|none)$/.test(p));
+      if (parts.length) propre = `text-decoration:${parts.join(" ")}`;
+    } else if (prop === "text-align") {
+      const v = val.toLowerCase();
+      if (/^(left|center|right|justify)$/.test(v)) propre = `text-align:${v}`;
+    } else if (prop === "font-size") {
+      const t = taillePropre(val);
+      if (t) propre = `font-size:${t}`;
+    } else if (prop === "font-family") {
+      if (/^[a-zA-Z0-9 ,'"_-]{1,80}$/.test(val)) propre = `font-family:${val}`;
+    } else if (prop === "vertical-align") {
+      const v = val.toLowerCase();
+      if (/^(top|middle|bottom|baseline)$/.test(v)) propre = `vertical-align:${v}`;
+    }
+    if (propre && !sortie.includes(propre)) sortie.push(propre);
+  }
+  const res = sortie.join(";");
+  return res.length > 300 ? res.slice(0, 300).replace(/;$/, "") : res;
 }
 
 function echapperAttribut(v: string): string {
@@ -153,6 +237,10 @@ export function sanitizeHtml(input: string): string {
       out += "<br>";
       continue;
     }
+    if (nom === "hr") {
+      out += "<hr>";
+      continue;
+    }
     if (nom === "img") {
       const src = extraireAttribut(attrs, "src");
       const alt = extraireAttribut(attrs, "alt") ?? "";
@@ -167,17 +255,21 @@ export function sanitizeHtml(input: string): string {
       const href = extraireAttribut(attrs, "href");
       const sur = href ? hrefSur(href) : null;
       if (sur) {
-        attributs = ` href="${echapperAttribut(sur)}" target="_blank" rel="noopener noreferrer"`;
+        attributs += ` href="${echapperAttribut(sur)}" target="_blank" rel="noopener noreferrer"`;
       }
-    } else if (nom === "span") {
-      const style = extraireAttribut(attrs, "style");
-      const c = style ? COULEUR_RE.exec(style) : null;
-      if (c) attributs = ` style="color:${couleurPropre(c[1])}"`;
-    } else if (nom === "p" || nom === "div") {
-      const style = extraireAttribut(attrs, "style");
-      const a = style ? ALIGNEMENT_RE.exec(style) : null;
-      if (a) attributs = ` style="text-align:${a[1].toLowerCase()}"`;
     }
+    if (nom === "td" || nom === "th") {
+      for (const span of ["colspan", "rowspan"]) {
+        const v = extraireAttribut(attrs, span);
+        if (v && /^\d{1,2}$/.test(v.trim())) {
+          const n = Math.min(20, Math.max(1, Number(v.trim())));
+          attributs += ` ${span}="${n}"`;
+        }
+      }
+    }
+    const styleBrut = extraireAttribut(attrs, "style");
+    const style = styleBrut ? stylePropre(styleBrut) : "";
+    if (style) attributs += ` style="${echapperAttribut(style)}"`;
 
     if (BALISES_VIDES.has(nom)) continue;
     out += `<${nom}${attributs}>`;
@@ -210,7 +302,7 @@ export function htmlVersTexte(html: string): string {
   if (!html) return "";
   const avecEspaces = html
     .replace(/<br\s*\/?>/gi, " ")
-    .replace(/<\/(p|div|li|tr|h[1-6]|blockquote)>/gi, " ")
+    .replace(/<\/(p|div|li|tr|td|th|h[1-6]|blockquote|pre)>/gi, " ")
     .replace(/<[^>]*>/g, "");
   return decoderEntites(avecEspaces).replace(/\s+/g, " ").trim();
 }

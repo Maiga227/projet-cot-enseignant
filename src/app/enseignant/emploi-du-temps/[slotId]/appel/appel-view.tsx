@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useMemo, useRef, useState } from "react";
 import { TableScroller } from "@/components/table-scroller";
+import { UiSelect } from "@/components/ui-select";
 import { dateOfSlot, modaliteCourte, shortDayDate, timeRange } from "@/lib/teacher-schedule";
 import type { EdtSlotView } from "@/lib/teacher-schedule";
 import type { EdtStudentRow } from "@/lib/teacher-schedule-server";
@@ -214,34 +215,21 @@ export function AppelView({
                   </td>
                   <td className={styles.cellPresence}>
                     <span className={styles.presenceWrap}>
-                      <select
+                      <UiSelect
                         value={value}
-                        onChange={(event) =>
+                        onChange={(next) =>
                           setStatuses((previous) => ({
                             ...previous,
-                            [student.id]: event.target.value === "ABSENT" ? "ABSENT" : "PRESENT",
+                            [student.id]: next === "ABSENT" ? "ABSENT" : "PRESENT",
                           }))
                         }
-                        aria-label={`Présence de ${student.firstName} ${student.lastName}`}
-                        className={`${styles.presenceSelect} ${absent ? styles.presenceSelectAbsent : ""}`}
-                      >
-                        <option value="PRESENT">Présent</option>
-                        <option value="ABSENT">Absent</option>
-                      </select>
-                      <svg
-                        className={`${styles.presenceChevron} ${absent ? styles.presenceChevronAbsent : ""}`}
-                        width="11"
-                        height="11"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.4"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <polyline points="6 9 12 15 18 9" />
-                      </svg>
+                        ariaLabel={`Présence de ${student.firstName} ${student.lastName}`}
+                        className={absent ? styles.presenceSelectAbsent : ""}
+                        options={[
+                          { value: "PRESENT", label: "Présent" },
+                          { value: "ABSENT", label: "Absent" },
+                        ]}
+                      />
                     </span>
                   </td>
                 </tr>

@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
+import { getAffectationsMoi } from "@/features/doctorant/server/moi";
 import {
   SUPPORT_ALREADY_DELETED_MESSAGE,
   SUPPORT_FOREIGN_DELETE_MESSAGE,
@@ -155,6 +156,44 @@ export async function getTeacherSupportCourses(teacherId: string): Promise<Suppo
     .sort((a, b) => collator.compare(a.displayCode, b.displayCode) || collator.compare(a.title, b.title));
 }
 
+function dernierFichierSousDossier(
+  folderId: string,
+  rows: {
+    id: string;
+    parentId: string | null;
+    kind: string;
+    name: string;
+    mimeType: string | null;
+    createdAt: Date;
+  }[],
+): SupportFolderItem["dernierFichier"] {
+  const parId = new Map(rows.map((row) => [row.id, row] as const));
+  let meilleur: (typeof rows)[number] | null = null;
+  for (const row of rows) {
+    if (row.kind !== "FILE") continue;
+    let courant = row.parentId;
+    const vus = new Set<string>();
+    let dedans = false;
+    while (courant && !vus.has(courant)) {
+      vus.add(courant);
+      if (courant === folderId) {
+        dedans = true;
+        break;
+      }
+      courant = parId.get(courant)?.parentId ?? null;
+    }
+    if (!dedans) continue;
+    if (
+      !meilleur ||
+      row.createdAt.getTime() > meilleur.createdAt.getTime() ||
+      (row.createdAt.getTime() === meilleur.createdAt.getTime() && row.id > meilleur.id)
+    ) {
+      meilleur = row;
+    }
+  }
+  return meilleur ? { id: meilleur.id, name: meilleur.name, mimeType: meilleur.mimeType } : null;
+}
+
 async function buildSupportCourseView(
   course: { id: string; code: string; title: string },
   labels: string[],
@@ -230,6 +269,7 @@ async function buildSupportCourseView(
         dateTimeLabel: formatDateHeureNiamey(row.createdAt),
         descendantCount: analyse.count,
         containsForeign: analyse.containsForeign,
+        dernierFichier: dernierFichierSousDossier(row.id, rows),
       };
     });
 
@@ -669,4 +709,223 @@ export function destinationForUpload(courseTitle: string, folderPath: readonly {
     courseTitle,
     folderPath.map((f) => f.name),
   );
+}
+
+
+
+// ---------------------------------------------------------------------------
+// Support de cours — Espace doctorant (chargé de TP/TD)
+// ---------------------------------------------------------------------------
+
+async function getDoctorantAffectationUes(studentId: string): Promise<Set<string>> {
+  const affs = await getAffectationsMoi({ id: studentId });
+  const ues = new Set<string>();
+  for (const a of affs) {
+    if (a.statut !== "active" && a.statut !== "a_venir") continue;
+    ues.add(a.ue.trim().toUpperCase());
+  }
+  return ues;
+}
+
+async function assertDoctorantCourseAccess(client: any, studentId: string, courseId: string): Promise<string[]> {
+  const course = await client.course.findUnique({ where: { id: courseId }, select: { code: true } });
+  if (!course) throw invalidCourse();
+  const ues = await getDoctorantAffectationUes(studentId);
+  if (!ues.has(course.code.trim().toUpperCase())) throw invalidCourse();
+  const affs = await getAffectationsMoi({ id: studentId });
+  const modalites = [
+    ...new Set(
+      affs
+        .filter((a) => a.statut === "active" || a.statut === "a_venir")
+        .filter((a) => a.ue.trim().toUpperCase() === course.code.trim().toUpperCase())
+        .map((a) => a.type),
+    ),
+  ];
+  return modalites.length > 0 ? modalites : ["TP"];
+}
+
+export async function getDoctorantSupportCourses(studentId: string): Promise<SupportTeacherCourse[]> {
+  const affs = await getAffectationsMoi({ id: studentId });
+  const actives = affs.filter((a) => a.statut === "active" || a.statut === "a_venir");
+  const parUe = new Map<string, { ue: string; titre: string; types: Set<string> }>();
+  for (const a of actives) {
+    const entree = parUe.get(a.ue) ?? { ue: a.ue, titre: a.ueTitre, types: new Set() };
+    entree.types.add(a.type);
+    parUe.set(a.ue, entree);
+  }
+  const result: SupportTeacherCourse[] = [];
+  for (const { ue, titre, types } of parUe.values()) {
+    const course = await db.course.findFirst({ where: { code: ue }, select: { id: true, code: true, title: true } });
+    if (!course) continue;
+    result.push({
+      id: course.id,
+      code: course.code,
+      displayCode: formatCodeMatiere(course.code),
+      title: course.title || titre,
+      labels: libellesRole([...types]),
+    });
+  }
+  return result.sort((a, b) => collator.compare(a.displayCode, b.displayCode) || collator.compare(a.title, b.title));
+}
+
+export async function getDoctorantSupportCourseView(
+  studentId: string,
+  courseId: string,
+  folderId?: string | null,
+): Promise<SupportCourseView | null> {
+  const course = await db.course.findUnique({ where: { id: courseId }, select: { id: true, code: true, title: true } });
+  if (!course) return null;
+  const affs = await getAffectationsMoi({ id: studentId });
+  const activeForCourse = affs.filter(
+    (a) => (a.statut === "active" || a.statut === "a_venir") && a.ue.trim().toUpperCase() === course.code.trim().toUpperCase(),
+  );
+  if (activeForCourse.length === 0) return null;
+  const modalites = [...new Set(activeForCourse.map((a) => a.type))];
+  return buildSupportCourseView(course, libellesRole(modalites), folderId ?? null, studentId);
+}
+
+export async function createFolderDoctorant(studentId: string, input: { courseId: string; parentId?: string | null; name: string }) {
+  const validation = validateSupportName(input.name, "FOLDER");
+  if (!validation.ok) throw new SupportError(422, "NOM_INVALIDE", "Nom invalide", validation.error);
+  const parentId = input.parentId ?? null;
+  try {
+    return await db.$transaction(async (tx) => {
+      await assertDoctorantCourseAccess(tx, studentId, input.courseId);
+      await verifyParentFolder(tx, input.courseId, parentId);
+      const doublon = await tx.supportItem.findFirst({
+        where: { courseId: input.courseId, parentId, kind: "FOLDER", nameKey: validation.nameKey },
+        select: { id: true },
+      });
+      if (doublon) throw new SupportError(409, "DOUBLON", "Doublon", duplicateNameMessage("FOLDER", validation.name));
+      const item = await tx.supportItem.create({
+        data: {
+          courseId: input.courseId,
+          parentId,
+          parentKey: parentId ?? "ROOT",
+          kind: "FOLDER",
+          name: validation.name,
+          nameKey: validation.nameKey,
+          createdById: studentId,
+        },
+        select: { id: true, name: true },
+      });
+      return { id: item.id, name: item.name, kind: "FOLDER" as const };
+    });
+  } catch (error) {
+    if (error instanceof SupportError) throw error;
+    if (isUniqueConstraint(error)) throw new SupportError(409, "DOUBLON", "Doublon", duplicateNameMessage("FOLDER", validation.name));
+    throw error;
+  }
+}
+
+export async function renameFolderDoctorant(studentId: string, folderId: string, name: string) {
+  return renameItemDoctorant(studentId, folderId, "FOLDER", name);
+}
+
+export async function renameFileDoctorant(studentId: string, fileId: string, name: string) {
+  return renameItemDoctorant(studentId, fileId, "FILE", name);
+}
+
+async function renameItemDoctorant(studentId: string, itemId: string, kind: SupportItemKind, rawName: string) {
+  const validation = validateSupportName(rawName, kind);
+  if (!validation.ok) throw new SupportError(422, "NOM_INVALIDE", "Nom invalide", validation.error);
+  try {
+    return await db.$transaction(async (tx) => {
+      const item = await tx.supportItem.findUnique({
+        where: { id: itemId },
+        select: { id: true, courseId: true, parentId: true, kind: true, name: true, nameKey: true, createdById: true },
+      });
+      if (!item || item.kind !== kind) throw invalidElement();
+      await assertDoctorantCourseAccess(tx, studentId, item.courseId);
+      if (!canModifyItem(studentId, item)) {
+        throw new SupportError(403, "ELEMENT_PROTEGE", "Action interdite", "Seul l'utilisateur qui a ajouté cet élément peut le modifier.");
+      }
+      if (item.name === validation.name && item.nameKey === validation.nameKey) return { id: item.id, name: item.name, kind };
+      const doublon = await tx.supportItem.findFirst({
+        where: { courseId: item.courseId, parentId: item.parentId, kind, nameKey: validation.nameKey, NOT: { id: item.id } },
+        select: { id: true },
+      });
+      if (doublon) throw new SupportError(409, "DOUBLON", "Doublon", duplicateNameMessage(kind, validation.name));
+      const updated = await tx.supportItem.update({ where: { id: item.id }, data: { name: validation.name, nameKey: validation.nameKey }, select: { id: true, name: true } });
+      return { id: updated.id, name: updated.name, kind };
+    });
+  } catch (error) {
+    if (error instanceof SupportError) throw error;
+    if (isUniqueConstraint(error)) throw new SupportError(409, "DOUBLON", "Doublon", duplicateNameMessage(kind, validation.name));
+    throw error;
+  }
+}
+
+export async function deleteFolderDoctorant(studentId: string, folderId: string) {
+  return db.$transaction(async (tx) => {
+    const folder = await tx.supportItem.findUnique({ where: { id: folderId }, select: { id: true, courseId: true, kind: true, createdById: true } });
+    if (!folder || folder.kind !== "FOLDER") throw invalidElement();
+    await assertDoctorantCourseAccess(tx, studentId, folder.courseId);
+    if (!canModifyItem(studentId, folder)) throw new SupportError(403, "ELEMENT_PROTEGE", "Action interdite", "Seul l'utilisateur qui a ajouté cet élément peut le supprimer.");
+    const rows = await tx.supportItem.findMany({ where: { courseId: folder.courseId }, select: { id: true, parentId: true, kind: true, name: true, createdById: true } });
+    const metaRows: SupportItemMeta[] = rows.map((row) => ({ id: row.id, parentId: row.parentId, kind: row.kind as SupportItemKind, name: row.name, createdById: row.createdById }));
+    const analyse = analyserSuppressionDossier(studentId, folderId, metaRows);
+    if (!analyse.allowed || analyse.containsForeign) throw new SupportError(409, "SUPPRESSION_IMPOSSIBLE", "Suppression impossible", SUPPORT_FOREIGN_DELETE_MESSAGE);
+    await tx.supportItem.delete({ where: { id: folderId } });
+    return { ok: true as const, deletedCount: analyse.count + 1, summary: accordElement(analyse.count) };
+  });
+}
+
+export async function deleteFileDoctorant(studentId: string, fileId: string) {
+  return db.$transaction(async (tx) => {
+    const file = await tx.supportItem.findUnique({ where: { id: fileId }, select: { id: true, courseId: true, kind: true, createdById: true } });
+    if (!file || file.kind !== "FILE") throw invalidElement();
+    await assertDoctorantCourseAccess(tx, studentId, file.courseId);
+    if (!canModifyItem(studentId, file)) throw new SupportError(403, "ELEMENT_PROTEGE", "Action interdite", "Seul l'utilisateur qui a ajouté cet élément peut le supprimer.");
+    await tx.supportItem.delete({ where: { id: file.id } });
+    return { ok: true as const, deletedCount: 1 };
+  });
+}
+
+export async function uploadFileDoctorant(studentId: string, input: { courseId: string; parentId?: string | null; fileName: string; mimeType?: string | null; content: Uint8Array }) {
+  const validation = validateUploadedFileName(input.fileName);
+  if (!validation.ok) throw new SupportError(422, "NOM_INVALIDE", "Nom invalide", validation.error);
+  const size = input.content.byteLength;
+  if (size > SUPPORT_MAX_UPLOAD_BYTES) throw new SupportError(413, "FICHIER_TROP_LOURD", "Fichier trop lourd", "Le fichier dépasse 50 Mo.");
+  const parentId = input.parentId ?? null;
+  const mimeType = (input.mimeType ?? "").trim() || "application/octet-stream";
+  try {
+    return await db.$transaction(async (tx) => {
+      await assertDoctorantCourseAccess(tx, studentId, input.courseId);
+      await verifyParentFolder(tx, input.courseId, parentId);
+      const doublon = await tx.supportItem.findFirst({ where: { courseId: input.courseId, parentId, kind: "FILE", nameKey: validation.nameKey }, select: { id: true } });
+      if (doublon) throw new SupportError(409, "DOUBLON", "Doublon", duplicateNameMessage("FILE", validation.name));
+      const item = await tx.supportItem.create({
+        data: {
+          courseId: input.courseId,
+          parentId,
+          parentKey: parentId ?? "ROOT",
+          kind: "FILE",
+          name: validation.name,
+          nameKey: validation.nameKey,
+          mimeType,
+          sizeBytes: size,
+          content: new Uint8Array(input.content),
+          createdById: studentId,
+        },
+        select: { id: true, name: true, sizeBytes: true },
+      });
+      return { id: item.id, name: item.name, kind: "FILE" as const, sizeBytes: item.sizeBytes ?? size };
+    });
+  } catch (error) {
+    if (error instanceof SupportError) throw error;
+    if (isUniqueConstraint(error)) throw new SupportError(409, "DOUBLON", "Doublon", duplicateNameMessage("FILE", validation.name));
+    throw error;
+  }
+}
+
+export async function getFileForDoctorantDownload(studentId: string, fileId: string) {
+  const file = await db.supportItem.findUnique({ where: { id: fileId }, select: { id: true, courseId: true, kind: true, name: true, mimeType: true, sizeBytes: true, content: true } });
+  if (!file || file.kind !== "FILE") throw invalidElement();
+  const affs = await getAffectationsMoi({ id: studentId });
+  const activeUes = new Set(affs.filter((a) => a.statut === "active" || a.statut === "a_venir").map((a) => a.ue.trim().toUpperCase()));
+  const course = await db.course.findUnique({ where: { id: file.courseId }, select: { code: true } });
+  if (!course || !activeUes.has(course.code.trim().toUpperCase())) throw invalidElement();
+  if (!file.content) throw invalidElement();
+  return file;
 }

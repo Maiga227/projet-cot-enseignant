@@ -18,7 +18,7 @@ import type { SupportCourseView, SupportFileItem, SupportFolderItem } from "../t
 import { ActionMenu, type SupportMenuItem } from "./action-menu";
 import { AddFileDialog } from "./add-file-dialog";
 import { DeleteDialog, InfoDialog, ItemNameDialog } from "./dialogs";
-import { IconeDossier } from "./icone-dossier";
+import { IconeDossier, type ApercuDossier } from "./icone-dossier";
 import { IconeFichier } from "./icone-fichier";
 
 type ApiResult =
@@ -121,11 +121,13 @@ function FolderTile({
   onOpen,
   onMenu,
   readOnly = false,
+  downloadBase = "/api/enseignant/support-de-cours",
 }: {
   folder: SupportFolderItem;
   onOpen: (folder: SupportFolderItem) => void;
   onMenu?: (folder: SupportFolderItem, x: number, y: number) => void;
   readOnly?: boolean;
+  downloadBase?: string;
 }) {
   const timerRef = useRef<number | null>(null);
   const departRef = useRef<{ x: number; y: number } | null>(null);
@@ -145,6 +147,14 @@ function FolderTile({
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
     };
   }, []);
+
+  const apercu: ApercuDossier | null = folder.dernierFichier
+    ? {
+        nom: folder.dernierFichier.name,
+        mime: folder.dernierFichier.mimeType,
+        url: `${downloadBase}/fichiers/${encodeURIComponent(folder.dernierFichier.id)}/download`,
+      }
+    : null;
 
   return (
     <li className="relative w-[108px] sm:w-[124px]">
@@ -195,9 +205,11 @@ function FolderTile({
             onMenu(folder, rect.left + rect.width / 2, rect.bottom);
           }
         }}
-        className="flex min-h-[44px] w-full max-w-[128px] touch-manipulation select-none flex-col items-center gap-2 rounded-lg p-1 text-center outline-none focus-visible:ring-2 focus-visible:ring-[#1B4B89] focus-visible:ring-offset-2"
+        className="group flex w-full touch-manipulation select-none flex-col items-center gap-1.5 rounded-[12px] text-center outline-none focus-visible:ring-2 focus-visible:ring-[#1B4B89] focus-visible:ring-offset-2"
       >
-        <IconeDossier />
+        <span className="flex h-[90px] w-full items-end justify-center rounded-[10px] border border-[#b9c6d8] bg-white px-2 pb-1.5 pt-4 transition-colors group-hover:border-[#8fa8c4] group-hover:bg-[#f8fbff] sm:h-[94px]">
+          <IconeDossier apercu={apercu} />
+        </span>
         <span className="w-full break-words text-center text-[13px] font-bold leading-tight text-[#16202b]">
           {folder.name}
         </span>
@@ -212,7 +224,7 @@ function FolderTile({
             const rect = event.currentTarget.getBoundingClientRect();
             onMenu(folder, Math.max(8, rect.right - 220), rect.bottom + 4);
           }}
-          className="absolute right-0 top-0 flex h-7 w-7 items-center justify-center rounded-md text-[#26313d] hover:bg-[#EEF1F6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1B4B89]"
+          className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-md text-[#26313d] hover:bg-[#EEF1F6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1B4B89]"
         >
           <MenuPoints />
         </button>
@@ -301,6 +313,7 @@ export function TeacherCourseView({
   readOnly = false,
   basePath = "/enseignant/support-de-cours",
   downloadBase = "/api/enseignant/support-de-cours",
+  apiBase = "/api/enseignant/support-de-cours",
   footerText = "U-Connect · Espace professionnel enseignant",
   helpText,
 }: {
@@ -308,6 +321,7 @@ export function TeacherCourseView({
   readOnly?: boolean;
   basePath?: string;
   downloadBase?: string;
+  apiBase?: string;
   footerText?: string;
   helpText?: string;
 }) {
@@ -378,7 +392,7 @@ export function TeacherCourseView({
 
   const ouvrirMenuFichier = (file: SupportFileItem, x: number, y: number) => {
     const items: SupportMenuItem[] = [
-      { label: "Télécharger", href: `/api/enseignant/support-de-cours/fichiers/${file.id}/download` },
+      { label: "Télécharger", href: `${apiBase}/fichiers/${file.id}/download` },
     ];
     if (file.owned) {
       items.push({
@@ -421,10 +435,10 @@ export function TeacherCourseView({
     const creation = dialogue.mode === "create";
     const estDossier = dialogue.kind === "FOLDER";
     const url = creation
-      ? "/api/enseignant/support-de-cours/dossiers"
+      ? `${apiBase}/dossiers`
       : estDossier
-        ? `/api/enseignant/support-de-cours/dossiers/${dialogue.itemId}`
-        : `/api/enseignant/support-de-cours/fichiers/${dialogue.itemId}`;
+        ? `${apiBase}/dossiers/${dialogue.itemId}`
+        : `${apiBase}/fichiers/${dialogue.itemId}`;
     const resultat = await callApi(url, {
       method: creation ? "POST" : "PATCH",
       body: JSON.stringify(creation ? { courseId: course.id, parentId: dialogue.parentId, name } : { name }),
@@ -454,8 +468,8 @@ export function TeacherCourseView({
     if (!cible) return null;
     const url =
       cible.kind === "FOLDER"
-        ? `/api/enseignant/support-de-cours/dossiers/${cible.id}`
-        : `/api/enseignant/support-de-cours/fichiers/${cible.id}`;
+        ? `${apiBase}/dossiers/${cible.id}`
+        : `${apiBase}/fichiers/${cible.id}`;
     const resultat = await callApi(url, { method: "DELETE" });
     if (resultat.ok) {
       setDeleteTarget(null);
@@ -649,6 +663,7 @@ export function TeacherCourseView({
                       onOpen={ouvrirDossier}
                       onMenu={readOnly ? undefined : ouvrirMenuDossier}
                       readOnly={readOnly}
+                      downloadBase={downloadBase}
                     />
                   ))}
                 </ul>
@@ -728,6 +743,7 @@ export function TeacherCourseView({
           courseId={course.id}
           parentId={addDialog.parentId}
           destination={addDialog.destination}
+          uploadUrl={`${apiBase}/fichiers`}
           onCancel={() => setAddDialog(null)}
           onUploaded={() => {
             setAddDialog(null);

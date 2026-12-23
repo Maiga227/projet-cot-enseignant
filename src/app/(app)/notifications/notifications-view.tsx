@@ -125,17 +125,58 @@ function relativeLabel(iso: string, now: Date | null): string {
 
 type ToastState = { ids: string[] } | null;
 
+const ROUTES_DOCTORANT: Record<string, string> = {
+  "/tableau-de-bord": "/doctorant",
+  "/profil": "/doctorant/profil",
+  "/emploi-du-temps": "/doctorant/emploi-du-temps",
+  "/notes": "/doctorant/notes",
+  "/support-de-cours": "/doctorant/support-de-cours",
+  "/documents": "/doctorant/ma-these/documents",
+  "/choix-filiere": "/doctorant",
+};
+
+/** Un lien de notification est ramené dans l'espace qui affiche l'écran. */
+function hrefPourEspace(href: string | null, space: "etudiant" | "doctorant"): string | null {
+  if (!href) return null;
+  const [path, ...reste] = href.split("?");
+  const query = reste.length ? `?${reste.join("?")}` : "";
+  let cible: string;
+  if (space === "doctorant") {
+    if (path === "/messages" || path.startsWith("/messages/")) {
+      cible = path.replace(/^\/messages/, "/doctorant/messages");
+    } else if (path === "/ma-these" || path.startsWith("/ma-these/")) {
+      cible = path.replace(/^\/ma-these/, "/doctorant/ma-these");
+    } else {
+      cible = ROUTES_DOCTORANT[path] ?? "/doctorant";
+    }
+  } else if (
+    path === "/messages" ||
+    path.startsWith("/messages/") ||
+    path === "/ma-these" ||
+    path.startsWith("/ma-these/")
+  ) {
+    // L'étudiant simple n'a ni messagerie ni page de thèse.
+    cible = "/tableau-de-bord";
+  } else {
+    cible = path;
+  }
+  return `${cible}${query}`;
+}
+
 export function NotificationsView({
   initial,
   initialNextCursor,
   initialTotal,
   initialUnreadTotal,
+  space = "etudiant",
 }: {
   initial: NotificationView[];
   initialNextCursor: string | null;
   /** Totaux réels en base : corrects même avant le chargement des pages suivantes. */
   initialTotal: number;
   initialUnreadTotal: number;
+  /** Espace qui affiche l'écran : les liens restent dans le même espace. */
+  space?: "etudiant" | "doctorant";
 }) {
   const router = useRouter();
   const [items, setItems] = useState<NotificationView[]>(initial);
@@ -230,7 +271,8 @@ export function NotificationsView({
         }
       });
     }
-    if (n.href) router.push(n.href);
+    const cible = hrefPourEspace(n.href, space);
+    if (cible) router.push(cible);
   };
 
   /** « Lire › » de la bande rouge : filtre sur le type, déplie vers la ligne. */
@@ -476,10 +518,10 @@ export function NotificationsView({
 
       {/* Bas de page fixe : barre de résumé */}
       <div
-        className="page-foot mt-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-[var(--border)] bg-[#eef2f7] px-4 py-2.5 text-center sm:px-6"
+        className="page-foot mt-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6"
         style={{ marginTop: "auto" }}
       >
-        <p className="text-[12px] text-[#26313d]">
+        <p className="text-[11px] text-[#26313d]">
           Total : {total} notification{total > 1 ? "s" : ""} • {unreadTotal} non lue
           {unreadTotal === 1 ? "" : "s"}
         </p>

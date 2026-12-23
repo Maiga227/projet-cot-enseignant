@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { IconBack, IconCompose, IconMail, IconSearch } from "./icons";
+import { IconBack, IconCompose, IconMail, IconSearch, IconTrash } from "./icons";
+import { UiSelect } from "@/components/ui-select";
 import { MailRail } from "./mail-folder-nav";
 import { MailToastHost } from "./mail-toast-host";
-import { TeacherFooter } from "./ui";
+import { MailFooter } from "./ui";
 import type {
   MailCorrespondantView,
   MailCounters,
@@ -14,6 +16,7 @@ import type {
   MailRowView,
 } from "../domain/mail";
 import { urlCorrespondantMail } from "../domain/mail";
+import { api } from "../api/client";
 
 const DOSSIER_LABEL: Record<MailDossierId, string> = {
   reception: "Réception",
@@ -43,6 +46,7 @@ export function MailCorrespondentsScreen({
   counters,
   userId,
   initialSearch = "",
+  basePath = "/enseignant/messages",
 }: {
   dossier: MailDossierId;
   libelle: MailLibelleId | null;
@@ -51,9 +55,13 @@ export function MailCorrespondentsScreen({
   counters: MailCounters;
   userId: string;
   initialSearch?: string;
+  basePath?: string;
 }) {
+  const router = useRouter();
   const [search, setSearch] = useState(initialSearch);
   const [type, setType] = useState<TypeFiltre>("tous");
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [viderEnCours, setViderEnCours] = useState(false);
 
   const estBrouillons = dossier === "brouillons" && !libelle;
   const titre = libelle ? LIBELLE_LABEL[libelle] : DOSSIER_LABEL[dossier];
@@ -86,7 +94,28 @@ export function MailCorrespondentsScreen({
       ? `${pluriel(correspondants.length, "correspondant", "correspondants")} · ${totalNonLus} non lu${totalNonLus > 1 ? "s" : ""}`
       : pluriel(correspondants.length, "correspondant", "correspondants");
 
-  const retourMessagerie = `/enseignant/messages/${dossier}${libelle ? `?libelle=${libelle}` : ""}`;
+  const retourMessagerie = `${basePath}/${dossier}${libelle ? `?libelle=${libelle}` : ""}`;
+
+  async function viderCorbeille() {
+    if (!window.confirm("Vider la corbeille ?")) return;
+    setViderEnCours(true);
+    try {
+      const r = await api.fils({ dossier: "corbeille", limite: 500 });
+      if (r.ok) {
+        const ids = [...new Set(r.data.donnees.map((t) => t.id))];
+        for (const id of ids) {
+          try {
+            await api.actionFil(id, "supprimer");
+          } catch {
+            /* ignore */
+          }
+        }
+      }
+    } finally {
+      setViderEnCours(false);
+      router.refresh();
+    }
+  }
 
   return (
     <div className="mailPage">
@@ -97,18 +126,19 @@ export function MailCorrespondentsScreen({
           libelleActif={libelle}
           mode="list"
           userId={userId}
+          basePath={basePath}
         />
 
         <main className="mailContent">
-          <header className="mailContentHead">
+          <header className={`mailContentHead ${mobileSearchOpen ? "is-searching" : ""}`}>
             <div className="mailHeaderTop">
               <div className="mailHeaderTitleWrap">
-                <Link href={libelle ? `/enseignant/messages/reception?libelle=${libelle}` : "/enseignant/messages"} className="mailBackLink mailMobileOnly">
+                <Link href={libelle ? `${basePath}/reception?libelle=${libelle}` : basePath} className="mailBackLink mailMobileOnly">
                   <IconBack size={18} />
                   <span>{libelle ? LIBELLE_LABEL[libelle] : "Messagerie"}</span>
                 </Link>
                 <nav className="mailBreadcrumb mailDesktopOnly" aria-label="Fil d'Ariane">
-                  <Link href="/enseignant/messages/reception">Messagerie</Link>
+                  <Link href={`${basePath}/reception`}>Messagerie</Link>
                   <span aria-hidden="true">›</span>
                   <b>{titre}</b>
                 </nav>
@@ -116,7 +146,30 @@ export function MailCorrespondentsScreen({
                 <p className="mailSubtitle">{sousTitre}</p>
               </div>
 
+              <button
+                type="button"
+                className={`mailHeaderSearchBtn mailMobileOnly ${mobileSearchOpen ? "is-open" : ""}`}
+                onClick={() => setMobileSearchOpen((v) => !v)}
+                aria-label={mobileSearchOpen ? "Fermer la recherche" : "Rechercher dans ce dossier"}
+                aria-expanded={mobileSearchOpen}
+              >
+                <IconSearch size={20} />
+              </button>
+
               <div className="mailHeaderTools mailDesktopOnly">
+                {!estBrouillons ? (
+                  <UiSelect
+                    className="mailFilterSelect"
+                    value={type}
+                    onChange={(next) => setType(next as TypeFiltre)}
+                    ariaLabel="Filtrer les correspondants"
+                    options={[
+                      { value: "tous", label: "Tous" },
+                      { value: "administration", label: "Administration" },
+                      { value: "encadres", label: "Encadrés" },
+                    ]}
+                  />
+                ) : null}
                 <div className="mailSearchPill mailSearchDesktop" role="search">
                   <IconSearch size={19} />
                   <input
@@ -131,30 +184,49 @@ export function MailCorrespondentsScreen({
               </div>
             </div>
 
-            {!estBrouillons ? (
-              <div className="mailSegmented" role="group" aria-label="Filtrer les correspondants">
-                {(
-                  [
-                    { id: "tous", label: "Tous" },
-                    { id: "administration", label: "Administration" },
-                    { id: "encadres", label: "Encadrés" },
-                  ] as const
-                ).map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    className={type === f.id ? "mailSegmentedActive" : ""}
-                    aria-pressed={type === f.id}
-                    onClick={() => setType(f.id)}
-                  >
-                    {f.label}
-                  </button>
-                ))}
+            {mobileSearchOpen ? (
+              <div className="mailSearchPill mailSearchMobileRow" role="search">
+                <IconSearch size={19} />
+                <input
+                  type="search"
+                  className="mailSearchInput"
+                  placeholder="Rechercher dans ce dossier"
+                  aria-label="Rechercher dans ce dossier"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  autoFocus
+                />
+                <button
+                  type="button"
+                  className="mailSearchCloseBtn"
+                  aria-label="Fermer la recherche"
+                  onClick={() => {
+                    setMobileSearchOpen(false);
+                    setSearch("");
+                  }}
+                >
+                  ×
+                </button>
               </div>
             ) : null}
+
           </header>
 
           <div className="mailListSurface">
+            {dossier === "corbeille" ? (
+              <div className="mailCorbeilleBar">
+                <span className="mailCorbeilleInfo">Corbeille</span>
+                <button
+                  type="button"
+                  className="mailReplyBtn"
+                  disabled={viderEnCours}
+                  onClick={() => void viderCorbeille()}
+                >
+                  <IconTrash size={17} />
+                  <span>Vider la corbeille</span>
+                </button>
+              </div>
+            ) : null}
             {estBrouillons ? (
               brouillonsFiltres.length === 0 ? (
                 <div className="mailEmpty">
@@ -166,7 +238,7 @@ export function MailCorrespondentsScreen({
                   {brouillonsFiltres.map((b) => (
                     <li key={b.id} className="mailRowV2 mailRowRead">
                       <Link
-                        href={`/enseignant/messages/nouveau?brouillon=${encodeURIComponent(b.id)}`}
+                        href={`${basePath}/nouveau?brouillon=${encodeURIComponent(b.id)}`}
                         className="mailRowLinkArea"
                       >
                         <span className="mailAvatar" aria-hidden="true">
@@ -200,7 +272,7 @@ export function MailCorrespondentsScreen({
                   return (
                     <li key={c.id} className={`mailRowV2 ${nonLu ? "mailRowUnread" : "mailRowRead"}`}>
                       <Link
-                        href={urlCorrespondantMail(dossier, c.id, { libelle })}
+                        href={urlCorrespondantMail(dossier, c.id, { libelle }, basePath)}
                         className="mailRowLinkArea"
                       >
                         <span className="mailAvatar mailAvatarLg" aria-hidden="true">
@@ -232,7 +304,7 @@ export function MailCorrespondentsScreen({
             )}
           </div>
 
-          <Link href="/enseignant/messages/nouveau" className="mailFab mailFabInContent" aria-label="Nouveau message">
+          <Link href={`${basePath}/nouveau`} className="mailFab mailFabInContent" aria-label="Nouveau message">
             <IconCompose size={20} />
             <span>Nouveau message</span>
           </Link>
@@ -240,7 +312,7 @@ export function MailCorrespondentsScreen({
       </div>
 
       <div className="mailFoot">
-        <TeacherFooter />
+        <MailFooter basePath={basePath} />
       </div>
       <MailToastHost />
       <span className="mailSrOnly">{retourMessagerie}</span>
