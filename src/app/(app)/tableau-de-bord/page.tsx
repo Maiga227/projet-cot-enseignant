@@ -133,7 +133,7 @@ export default async function DashboardPage() {
         </p>
       </section>
 
-      <div className="dash-body flex min-h-0 flex-1 flex-col px-3 pt-2.5">
+      <div className="dash-body flex min-h-0 flex-1 flex-col px-3 pb-3 pt-2.5">
         {/* 6 tuiles : hauteurs fluides, jamais de défilement */}
         <div className="dash-grid grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2">
           {cardsWithBrand.slice(0, 6).map((card) => (
