@@ -148,7 +148,7 @@ export default async function DashboardPage() {
             <Link
               key={card.href}
               href={card.href}
-              className="dash-card flex min-h-0 flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
+              className="dash-card flex min-h-0 flex-col justify-center overflow-hidden rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
             >
               <svg
                 width="20"
