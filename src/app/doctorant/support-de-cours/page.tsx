@@ -44,23 +44,21 @@ export default async function DoctorantSupportPage() {
                     <span className="whitespace-nowrap text-[14px] font-semibold leading-snug tabular-nums text-[#1B4B89] md:text-[16px]">
                       {course.displayCode}
                     </span>
-                    <span className="col-start-2 min-w-0 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 md:contents">
-                      <span className="min-w-0 break-words text-[15px] font-bold leading-snug text-[#16202b] md:col-start-2 md:text-[17px]">
-                        {course.title}
-                      </span>
-                      {course.labels.length > 0 && (
-                        <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 md:col-start-3 md:row-start-1 md:flex-col md:items-start md:gap-1">
-                          {course.labels.map((label) => (
-                            <span
-                              key={label}
-                              className="whitespace-nowrap text-[13px] font-semibold leading-snug text-[#1B4B89] md:text-[14px]"
-                            >
-                              {label}
-                            </span>
-                          ))}
-                        </span>
-                      )}
+                    <span className="col-start-2 min-w-0 break-words text-[15px] font-bold leading-snug text-[#16202b] md:text-[17px]">
+                      {course.title}
                     </span>
+                    {course.labels.length > 0 && (
+                      <span className="col-start-2 row-start-2 flex min-w-0 flex-col items-start gap-0.5 md:col-start-3 md:row-start-1 md:gap-1">
+                        {course.labels.map((label) => (
+                          <span
+                            key={label}
+                            className="whitespace-nowrap text-[13px] font-semibold leading-snug text-[#1B4B89] md:text-[14px]"
+                          >
+                            {label}
+                          </span>
+                        ))}
+                      </span>
+                    )}
                     <svg
                       width="16"
                       height="16"
