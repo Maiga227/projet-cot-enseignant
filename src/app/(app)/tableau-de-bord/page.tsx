@@ -79,6 +79,29 @@ const cards = [
       </>
     ),
   },
+  {
+    href: "/annonces",
+    title: "Annonces & avis",
+    subtitle: "Communiqués & informations",
+    icon: (
+      <>
+        <path d="M4 10h3l9-4v12l-9-4H4z" />
+        <path d="M7 14l1.5 4.5" />
+      </>
+    ),
+  },
+  {
+    href: "/historique",
+    title: "Historique",
+    subtitle: "Activité du compte",
+    icon: (
+      <>
+        <path d="M4 12a8 8 0 1 0 2.3-5.6" />
+        <path d="M4 5v4h4" />
+        <path d="M12 8v4l3 2" />
+      </>
+    ),
+  },
 ];
 
 export default async function DashboardPage() {
@@ -106,6 +129,10 @@ export default async function DashboardPage() {
     schedule.find((s) => s.day === todayIndex + 1 && toMinutes(s.end) > nowMinutes) ??
     schedule.find((s) => s.day > todayIndex + 1) ??
     schedule[0];
+
+  const cartes = cards
+    .filter((card) => card.href !== "/emploi-du-temps" || schedule.length > 0)
+    .slice(0, 6);
 
   const semester = grades[0]?.semester ?? "S3";
   const announcements = await getStudentAnnouncements(student);
@@ -143,8 +170,8 @@ export default async function DashboardPage() {
 
       <div className="dash-body flex min-h-0 flex-1 flex-col px-3 pb-3 pt-2.5">
         {/* 6 tuiles : hauteurs fluides, jamais de défilement */}
-        <div className="dash-grid grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2">
-          {cards.slice(0, 6).map((card) => (
+        <div className="dash-grid grid min-h-0 grid-cols-2 gap-2">
+          {cartes.map((card) => (
             <Link
               key={card.href}
               href={card.href}
@@ -174,10 +201,13 @@ export default async function DashboardPage() {
           ))}
         </div>
 
+        {(latestAnnonce || nextSlot) && (
+          <div className="dash-bottom">
+            <div className="dash-bottom-list">
         {latestAnnonce && (
           <Link
             href={`/annonces/${latestAnnonce.id}`}
-            className="dash-annonce mt-2 flex shrink-0 items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
+            className="dash-annonce flex items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
           >
             <span
               className="block w-[3px] shrink-0 self-stretch rounded-full"
@@ -203,7 +233,7 @@ export default async function DashboardPage() {
         {nextSlot && (
           <Link
             href="/emploi-du-temps"
-            className="dash-today mt-2 flex shrink-0 items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
+            className="dash-today flex items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
           >
             <span className="block w-[3px] shrink-0 self-stretch rounded-full bg-[var(--brand)]" />
             <span className="min-w-0">
@@ -213,6 +243,9 @@ export default async function DashboardPage() {
               </span>
             </span>
           </Link>
+        )}
+            </div>
+          </div>
         )}
 
       </div>

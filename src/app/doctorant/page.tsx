@@ -4,10 +4,13 @@ import { requireStudent } from "@/lib/session";
 import { peut } from "@/features/doctorant/domain/capacites";
 import { getMaThese, getMoi, getSeancesMoi } from "@/features/doctorant/server/moi";
 import {
+  IconeAnnonces,
   IconeEmploiDuTemps,
   IconeEncadres,
+  IconeEnseignements,
   IconeMessagerie,
   IconeNotes,
+  IconeProfil,
   IconeSupportDeCours,
   IconeSurveillance,
 } from "@/features/tiroir/icones";
@@ -75,6 +78,28 @@ export default async function DoctorantHomePage() {
     Icone: IconeMessagerie,
     pastille: msgUnread > 0 ? msgUnread : undefined,
   });
+  // Entrées de remplacement prises dans le menu, en priorité après les six
+  // tuiles par défaut.
+  if (aAffectation) {
+    cartes.push({
+      href: "/doctorant/affectations",
+      titre: "Mes affectations",
+      sousTitre: "TD, TP et responsabilités",
+      Icone: IconeEnseignements,
+    });
+  }
+  cartes.push({
+    href: "/doctorant/annonces",
+    titre: "Annonces & avis",
+    sousTitre: "Communiqués & informations",
+    Icone: IconeAnnonces,
+  });
+  cartes.push({
+    href: "/doctorant/profil",
+    titre: "Mon profil",
+    sousTitre: "Informations & scolarité",
+    Icone: IconeProfil,
+  });
 
   const prochaineSeance = aAffectation
     ? seances.find((s) => s.role === "charge_tp" || s.role === "charge_td") ?? null
@@ -107,7 +132,7 @@ export default async function DoctorantHomePage() {
         </header>
 
         <div className="dash-body flex min-h-0 flex-1 flex-col px-3 pb-3 pt-2.5">
-          <div className="dash-grid grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2">
+          <div className="dash-grid grid min-h-0 grid-cols-2 gap-2">
             {cartes.slice(0, 6).map((c) => (
               <Link
                 key={c.href}
@@ -135,18 +160,22 @@ export default async function DoctorantHomePage() {
             ))}
           </div>
 
-          <Link
-            href={hrefAujourdhui}
-            className="dash-today mt-2 flex shrink-0 items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
-          >
-            <span className="block w-[3px] shrink-0 self-stretch rounded-full bg-[var(--brand)]" />
-            <span className="min-w-0">
-              <span className="dash-today-title block text-[0.8125rem] font-bold text-[#16202b]">Aujourd&apos;hui</span>
-              <span className="dash-today-sub mt-0.5 line-clamp-2 block text-[0.75rem] leading-snug text-[#3b4a59]">
-                {aujourdhui}
-              </span>
-            </span>
-          </Link>
+          <div className="dash-bottom">
+            <div className="dash-bottom-list">
+              <Link
+                href={hrefAujourdhui}
+                className="dash-today flex items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
+              >
+                <span className="block w-[3px] shrink-0 self-stretch rounded-full bg-[var(--brand)]" />
+                <span className="min-w-0">
+                  <span className="dash-today-title block text-[0.8125rem] font-bold text-[#16202b]">Aujourd&apos;hui</span>
+                  <span className="dash-today-sub mt-0.5 line-clamp-2 block text-[0.75rem] leading-snug text-[#3b4a59]">
+                    {aujourdhui}
+                  </span>
+                </span>
+              </Link>
+            </div>
+          </div>
         </div>
 
         <DoctorantFooter />

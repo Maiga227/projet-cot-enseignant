@@ -5,6 +5,7 @@ import { TeacherAppShell } from "./teacher-app-shell";
 import { getBrand } from "@/lib/brand";
 import { formatYearLabel } from "@/lib/format";
 import { getTeacherDashboardData } from "@/lib/teacher-dashboard";
+import { getSurveillancesEnseignant } from "@/features/surveillances/server/surveillances";
 
 export const dynamic = "force-dynamic";
 
@@ -77,22 +78,61 @@ const cards = [
       </>
     ),
   },
+  {
+    href: "/enseignant/surveillances",
+    title: "Surveillances",
+    subtitle: "Examens à surveiller",
+    icon: (
+      <>
+        <path d="M12 3 4 6v6c0 4.4 3.2 7.5 8 9 4.8-1.5 8-4.6 8-9V6l-8-3Z" />
+        <path d="M9 12l2 2 4-4" />
+      </>
+    ),
+  },
+  {
+    href: "/enseignant/annonces",
+    title: "Annonces & avis",
+    subtitle: "Communiqués & informations",
+    icon: (
+      <>
+        <path d="M4 10h3l9-4v12l-9-4H4z" />
+        <path d="M7 14l1.5 4.5" />
+      </>
+    ),
+  },
+  {
+    href: "/enseignant/profil",
+    title: "Mon profil",
+    subtitle: "Informations professionnelles",
+    icon: (
+      <>
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <circle cx="9" cy="11" r="2" />
+        <path d="M6 16c.4-1.6 1.6-2.4 3-2.4s2.6.8 3 2.4M15 10h3M15 13h3" />
+      </>
+    ),
+  },
 ];
 
 export default async function TeacherHomePage() {
   const teacher = await requireTeacher();
   const brand = await getBrand();
-  const data = await getTeacherDashboardData(
-    teacher.id,
-    brand.profilEtablissement,
-    brand.extra?.structure as never,
-  );
+  const [data, surveillances] = await Promise.all([
+    getTeacherDashboardData(
+      teacher.id,
+      brand.profilEtablissement,
+      brand.extra?.structure as never,
+    ),
+    getSurveillancesEnseignant(teacher.id),
+  ]);
 
   const titre = titreEnseignant(teacher.gradeCode);
   const next = data.nextCourse;
   const aEmploiDuTemps = data.assignments.length > 0;
+  const aSurveillances = surveillances.length > 0;
   const cartes = cards
     .filter((card) => card.href !== "/enseignant/emploi-du-temps" || aEmploiDuTemps)
+    .filter((card) => card.href !== "/enseignant/surveillances" || aSurveillances)
     .slice(0, 6);
 
   const firstAssignment = data.assignments[0];
@@ -120,7 +160,7 @@ export default async function TeacherHomePage() {
         </section>
 
         <div className="dash-body flex min-h-0 flex-1 flex-col px-3 pb-3 pt-2.5">
-          <div className="dash-grid grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2">
+          <div className="dash-grid grid min-h-0 grid-cols-2 gap-2">
             {cartes.map((card) => (
               <Link
                 key={card.href}
@@ -151,13 +191,13 @@ export default async function TeacherHomePage() {
             ))}
           </div>
 
-          <div className="mt-2 flex flex-col gap-2 md:flex-row">
+          <div className="dash-bottom">
+            <div className="dash-bottom-list">
             {/* Aujourd'hui : masqué s'il n'y a aucun cours à venir. */}
             {aEmploiDuTemps && next && (
               <Link
                 href="/enseignant/emploi-du-temps"
-                className="dash-today flex min-w-0 flex-1 items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
-                style={{ marginTop: 0 }}
+                className="dash-today flex min-w-0 items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
               >
                 <span className="block w-[3px] shrink-0 self-stretch rounded-full bg-[var(--brand)]" />
                 <span className="min-w-0">
@@ -170,7 +210,7 @@ export default async function TeacherHomePage() {
             )}
 
             {/* À faire */}
-            <div className="flex min-w-0 flex-1 flex-col gap-2 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]">
+            <div className="dash-bottom-card flex min-w-0 flex-1 flex-col gap-2 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]">
               <span className="dash-today-title block text-[0.8125rem] font-bold text-[#16202b]">À faire</span>
               <div className="grid grid-cols-3 gap-2">
                 <Link
@@ -192,6 +232,7 @@ export default async function TeacherHomePage() {
                   <span className="text-[0.625rem] leading-tight text-[#5f7083]">Messages non lus</span>
                 </Link>
               </div>
+            </div>
             </div>
           </div>
         </div>
