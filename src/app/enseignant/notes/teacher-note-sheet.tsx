@@ -785,7 +785,7 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
                       ref={(el) => { inputRefs.current[student.number] = el; }}
                       type="text"
                       inputMode="decimal"
-                      disabled={locked}
+                      disabled={locked || savedDraft}
                       value={grades[student.number]}
                       onChange={(e) =>
                         setGrades((g) => ({ ...g, [student.number]: e.target.value }))

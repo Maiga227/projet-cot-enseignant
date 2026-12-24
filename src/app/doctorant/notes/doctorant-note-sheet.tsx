@@ -788,7 +788,7 @@ export function DoctorantNoteSheet({ ev, ok, soumis, erreur }: { ev: Ev; ok?: bo
                     ref={(el) => { inputRefs.current[student.id] = el; }}
                     type="text"
                     inputMode="decimal"
-                    disabled={locked}
+                    disabled={locked || savedDraft}
                     name={`note_${student.id}`}
                     value={grades[student.id]}
                     onChange={(e) => setGrades((g) => ({ ...g, [student.id]: e.target.value }))}
