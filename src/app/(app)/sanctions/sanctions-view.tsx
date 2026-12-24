@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { DisciplineEvent } from "@/lib/adapter";
 
@@ -19,14 +19,6 @@ function badgeStyle(statut: DisciplineEvent["statut"]): { color: string; backgro
   return { color: "#566579", backgroundColor: "#eef2f7" };
 }
 
-function dateStr(iso: string): string {
-  const d = new Date(iso);
-  const dd = String(d.getUTCDate()).padStart(2, "0");
-  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
-  const yyyy = d.getUTCFullYear();
-  return `${dd}/${mm}/${yyyy}`;
-}
-
 function dayAndMonth(iso: string): { day: string; month: string } {
   const d = new Date(iso);
   return {
@@ -35,9 +27,12 @@ function dayAndMonth(iso: string): { day: string; month: string } {
   };
 }
 
-function timeStr(iso: string): string {
+function dateStr(iso: string): string {
   const d = new Date(iso);
-  return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+  const dd = String(d.getUTCDate()).padStart(2, "0");
+  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const yyyy = d.getUTCFullYear();
+  return `${dd}/${mm}/${yyyy}`;
 }
 
 export function SanctionsView({
@@ -65,7 +60,6 @@ export function SanctionsView({
   const [showTopFade, setShowTopFade] = useState(false);
   const [showBottomFade, setShowBottomFade] = useState(false);
   const listRef = useRef<HTMLUListElement>(null);
-  const [openKeys, setOpenKeys] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -156,15 +150,6 @@ export function SanctionsView({
       : filter === "SANCTIONS"
       ? "Aucune sanction pour ce filtre."
       : "Aucune sanction ni convocation.";
-
-  const toggle = (key: string) => {
-    setOpenKeys((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  };
 
   const alertText = activeSanction
     ? (() => {
@@ -312,15 +297,13 @@ export function SanctionsView({
         </div>
       </div>
 
-      {/* Liste des éléments */}
+      {/* Liste des éléments : lignes cliquables, couleurs alternées comme les annonces */}
       <div className="page-scroll flex-1">
         {filtered.length === 0 ? (
           <p className="px-4 py-10 text-center text-[14px] text-[#566579]">{emptyMessage}</p>
         ) : (
           <ul>
-            {filtered.map((e) => {
-              const key = `${e.kind.toLowerCase()}:${e.id}`;
-              const open = openKeys.has(key);
+            {filtered.map((e, idx) => {
               const isConvocation = e.kind === "CONVOCATION";
               const badge = badgeStyle(e.statut);
               const { day, month } = dayAndMonth(e.date);
@@ -328,187 +311,77 @@ export function SanctionsView({
               const parts = isConvocation ? null : e.titre.split(/\s+—\s+/);
               const objet = parts ? parts[0] : e.titre;
               const matiere = parts && parts.length > 1 ? parts.slice(1).join(" — ") : null;
+              const bg = idx % 2 === 1 ? "#FAF8F3" : "#FFFFFF";
               return (
-                <Fragment key={key}>
-                  <li className="border-b border-[#E9EEF4]">
-                    <button
-                      type="button"
-                      onClick={() => toggle(key)}
-                      aria-expanded={open}
-                      className="flex w-full items-start gap-3 px-4 py-3 text-left"
-                    >
-                      <span className="w-10 shrink-0 text-center">
-                        <span className="block text-[18px] font-bold leading-tight text-[#16202b] tabular-nums">
-                          {day}
+                <li
+                  key={`${e.kind.toLowerCase()}:${e.id}`}
+                  style={{ backgroundColor: bg }}
+                  className="border-b border-[#E5EAF1] last:border-b-0"
+                >
+                  <Link
+                    href={`/sanctions/${e.id}`}
+                    className="flex w-full items-start gap-3 px-4 py-3 text-left"
+                  >
+                    <span className="w-10 shrink-0 text-center">
+                      <span className="block text-[18px] font-bold leading-tight text-[#16202b] tabular-nums">
+                        {day}
+                      </span>
+                      <span className="block text-[12px] leading-tight text-[#566579]">{month}</span>
+                    </span>
+
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center justify-between gap-2">
+                        <span
+                          className="text-[12px] font-semibold"
+                          style={{ color: isConvocation ? "#566579" : "#b01c1c" }}
+                        >
+                          {isConvocation ? "Convocation" : "Sanction"}
                         </span>
-                        <span className="block text-[12px] leading-tight text-[#566579]">{month}</span>
+                        <span
+                          className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                          style={{
+                            color: badge.color,
+                            backgroundColor: badge.backgroundColor,
+                            textDecoration: e.statut === "Annulée" ? "line-through" : "none",
+                          }}
+                        >
+                          {e.statut}
+                        </span>
                       </span>
 
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center justify-between gap-2">
-                          <span
-                            className="text-[12px] font-semibold"
-                            style={{ color: isConvocation ? "#566579" : "#b01c1c" }}
-                          >
-                            {isConvocation ? "Convocation" : "Sanction"}
-                          </span>
-                          <span
-                            className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                            style={{
-                              color: badge.color,
-                              backgroundColor: badge.backgroundColor,
-                              textDecoration: e.statut === "Annulée" ? "line-through" : "none",
-                            }}
-                          >
-                            {e.statut}
-                          </span>
-                        </span>
+                      <span className="mt-1 block break-words text-[15px] font-bold leading-snug text-[#16202b]">
+                        {objet}
+                      </span>
 
-                        <span className="mt-1 block break-words text-[15px] font-bold leading-snug text-[#16202b]">
-                          {objet}
+                      {isConvocation ? (
+                        <span className="mt-0.5 block break-words text-[13px] leading-snug text-[#566579]">
+                          {e.heure} · {e.lieu}
                         </span>
-
-                        {isConvocation ? (
-                          <span className="mt-0.5 block break-words text-[13px] leading-snug text-[#566579]">
-                            {e.heure} · {e.lieu}
-                          </span>
-                        ) : (
-                          <>
-                            {matiere && (
-                              <span className="mt-0.5 block break-words text-[13px] leading-snug text-[#566579]">
-                                {matiere}
-                              </span>
-                            )}
-                            <span
-                              className="mt-0.5 block truncate text-[13px] font-medium leading-snug text-[#b01c1c]"
-                              title={e.decision}
-                            >
-                              {e.decision}
+                      ) : (
+                        <>
+                          {matiere && (
+                            <span className="mt-0.5 block break-words text-[13px] leading-snug text-[#566579]">
+                              {matiere}
                             </span>
-                          </>
-                        )}
-                      </span>
+                          )}
+                          <span
+                            className="mt-0.5 block truncate text-[13px] font-medium leading-snug text-[#b01c1c]"
+                            title={e.decision}
+                          >
+                            {e.decision}
+                          </span>
+                        </>
+                      )}
+                    </span>
 
-                      <span
-                        className="mt-1 shrink-0 text-[18px] leading-none text-[#8d9aa8]"
-                        style={{
-                          transition: "transform 150ms ease",
-                          transform: open ? "rotate(90deg)" : "rotate(0deg)",
-                        }}
-                        aria-hidden="true"
-                      >
-                        ›
-                      </span>
-                    </button>
-
-                    {open && (
-                      <div
-                        data-panel={key}
-                        className="border-t border-[#D6DDE6] px-4 py-3 text-[13px] leading-relaxed text-[#26313d]"
-                        style={{ backgroundColor: "#F1F6FB" }}
-                      >
-                        {e.ref && (
-                          <p className="mb-1">
-                            <span className="font-semibold">Référence : </span>
-                            {e.ref}
-                          </p>
-                        )}
-                        {e.kind === "CONVOCATION" ? (
-                          <>
-                            {e.origine && (
-                              <p className="mb-1">
-                                <span className="font-semibold">Origine : </span>
-                                {e.origine}
-                                {e.autoFromAbsences && (
-                                  <>
-                                    {" "}
-                                    <Link href="/absences" className="font-semibold text-[#1B4F8F]">
-                                      Voir mes absences ›
-                                    </Link>
-                                  </>
-                                )}
-                              </p>
-                            )}
-                            {e.convenedBy && (
-                              <p className="mb-1">
-                                <span className="font-semibold">Convoqué(e) par : </span>
-                                {e.convenedBy}
-                              </p>
-                            )}
-                            {e.notifiedAt && (
-                              <p className="mb-1">
-                                <span className="font-semibold">Notifiée le : </span>
-                                {dateStr(e.notifiedAt)}
-                              </p>
-                            )}
-                            {(e.statut === "Programmée" || e.statut === "Reportée") && (
-                              <p className="mb-2 font-semibold" style={{ color: "#991B1B" }}>
-                                Votre présence est obligatoire. En cas d&apos;empêchement, contactez la
-                                scolarité avant le {e.deadline ? dateStr(e.deadline) : "la date indiquée"}.
-                              </p>
-                            )}
-                            <div className="flex items-center gap-2">
-                              <span className="font-semibold">Convocation officielle :</span>
-                              <a
-                                href={`/api/convocations/${e.id}/pdf`}
-                                className="inline-flex items-center justify-center gap-1 rounded-[8px] border-[1.5px] border-[#1B4F8F] bg-white px-2 py-1 text-[0.78125rem] font-semibold text-[#1B4F8F]"
-                                style={{ minHeight: 32, minWidth: 44 }}
-                              >
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                                  <polyline points="7 10 12 15 17 10" />
-                                  <line x1="12" y1="15" x2="12" y2="3" />
-                                </svg>
-                                PDF
-                              </a>
-                            </div>
-                          </>
-                        ) : (
-                          <>
-                            {e.detailedMotif && (
-                              <p className="mb-1">
-                                <span className="font-semibold">Motif détaillé : </span>
-                                {e.detailedMotif}
-                              </p>
-                            )}
-                            <p className="mb-1">
-                              <span className="font-semibold">Décision : </span>
-                              {e.decision}
-                            </p>
-                            {(e.startDate || e.endDate) && (
-                              <p className="mb-1">
-                                <span className="font-semibold">Période : </span>
-                                {e.startDate ? dateStr(e.startDate) : "—"}
-                                {e.endDate ? ` au ${dateStr(e.endDate)}` : ""}
-                              </p>
-                            )}
-                            {e.appealDelay && (
-                              <p className="mb-2">
-                                <span className="font-semibold">Délai de recours : </span>
-                                {e.appealDelay}
-                              </p>
-                            )}
-                            <div className="flex items-center gap-2">
-                              <span className="font-semibold">Décision officielle :</span>
-                              <a
-                                href={`/api/sanctions/${e.id}/pdf`}
-                                className="inline-flex items-center justify-center gap-1 rounded-[8px] border-[1.5px] border-[#1B4F8F] bg-white px-2 py-1 text-[0.78125rem] font-semibold text-[#1B4F8F]"
-                                style={{ minHeight: 32, minWidth: 44 }}
-                              >
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                                  <polyline points="7 10 12 15 17 10" />
-                                  <line x1="12" y1="15" x2="12" y2="3" />
-                                </svg>
-                                PDF
-                              </a>
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    )}
-                  </li>
-                </Fragment>
+                    <span
+                      className="mt-1 shrink-0 text-[18px] leading-none text-[#8d9aa8]"
+                      aria-hidden="true"
+                    >
+                      ›
+                    </span>
+                  </Link>
+                </li>
               );
             })}
           </ul>
