@@ -3,15 +3,15 @@ import type { AnnouncementView } from "@/lib/announcements";
 import { ANNONCE_ACCENT, HighlightedBody } from "./annonce-style";
 
 /**
- * Détail d'une annonce : cadre blanc arrondi, un fin filet de couleur à
- * gauche selon la criticité, mots clés et dates dans cette même couleur.
+ * Détail d'une annonce : cadre blanc à angles droits, un fin filet de
+ * couleur à gauche selon la criticité, mots clés et dates dans cette même couleur.
  * Pièce jointe téléchargeable en bas, puis action éventuelle.
  */
 export function AnnonceDetailCard({ a, downloadHref }: { a: AnnouncementView; downloadHref: string }) {
   const p = ANNONCE_ACCENT[a.category];
   return (
     <article
-      className="relative overflow-hidden rounded-[18px] border border-[#E1E7EE] bg-white shadow-[0_2px_10px_rgba(27,79,143,0.06)]"
+      className="relative overflow-hidden border border-[#E1E7EE] bg-white shadow-[0_1px_4px_rgba(27,79,143,0.05)]"
     >
       <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px]" style={{ backgroundColor: p.line }} />
 
@@ -20,9 +20,9 @@ export function AnnonceDetailCard({ a, downloadHref }: { a: AnnouncementView; do
       </div>
 
       {a.attachment && (
-        <div className="mx-3 mb-3 flex items-center gap-3 rounded-[12px] border border-[#E5EAF1] bg-[#F7FAFD] px-3 py-3">
+        <div className="flex items-center gap-3 border-t border-[#E5EAF1] bg-[#F7FAFD] px-5 py-3">
           <span
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#E6EEF8] text-[#1B4F8F]"
+            className="flex h-10 w-10 shrink-0 items-center justify-center bg-[#E6EEF8] text-[#1B4F8F]"
             aria-hidden="true"
           >
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -41,7 +41,7 @@ export function AnnonceDetailCard({ a, downloadHref }: { a: AnnouncementView; do
             download
             aria-label={`Télécharger ${a.attachment.name}`}
             title="Télécharger"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#1B4F8F] text-white shadow-[0_1px_4px_rgba(27,79,143,0.25)]"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center bg-[#1B4F8F] text-white"
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M12 3v12" />
