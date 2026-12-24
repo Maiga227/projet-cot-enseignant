@@ -5,6 +5,8 @@ import { DAYS_SHORT, formatYearLabel } from "@/lib/format";
 import { getBrand } from "@/lib/brand";
 import { vocabulaire } from "@/lib/vocabulaire";
 import { structureEtudiant } from "@/lib/structure";
+import { getStudentAnnouncements } from "@/lib/announcements";
+import { ANNONCE_ACCENT, ANNONCE_CATEGORY_LABEL } from "../annonces/annonce-style";
 
 export const dynamic = "force-dynamic";
 
@@ -54,13 +56,14 @@ const cards = [
       </>
     ),
   },
-    {
-    href: "/annonces",
-    title: "Annonces & avis",
-        icon: (
+  {
+    href: "/support-de-cours",
+    title: "Support de cours",
+    subtitle: "Documents & ressources",
+    icon: (
       <>
-        <path d="M4 9.5h3.5L15 5.5v13L7.5 14.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Z" />
-        <path d="M17.5 9a4.5 4.5 0 0 1 0 6" />
+        <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+        <path d="M3 9h18" />
       </>
     ),
   },
@@ -80,10 +83,6 @@ const cards = [
 
 export default async function DashboardPage() {
   const brand = await getBrand();
-  // Libellé de la carte Annonces : le nom de l'école vient de la marque.
-  const cardsWithBrand = cards.map((card) =>
-    card.href === "/annonces" ? { ...card, subtitle: `Actualités de ${brand.schoolName}` } : card,
-  );
   const student = await requireStudent();
   const voc = vocabulaire(brand.profilEtablissement);
   const structureDash = structureEtudiant(
@@ -109,6 +108,15 @@ export default async function DashboardPage() {
     schedule[0];
 
   const semester = grades[0]?.semester ?? "S3";
+  const announcements = await getStudentAnnouncements(student);
+  const latestAnnonce = announcements.reduce<(typeof announcements)[number] | null>(
+    (latest, a) => (!latest || a.publishedAt > latest.publishedAt ? a : latest),
+    null,
+  );
+  const shortDate = (iso: string) => {
+    const d = new Date(iso);
+    return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
+  };
 
   return (
     <div className="page bg-white">
@@ -136,7 +144,7 @@ export default async function DashboardPage() {
       <div className="dash-body flex min-h-0 flex-1 flex-col px-3 pb-3 pt-2.5">
         {/* 6 tuiles : hauteurs fluides, jamais de défilement */}
         <div className="dash-grid grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2">
-          {cardsWithBrand.slice(0, 6).map((card) => (
+          {cards.slice(0, 6).map((card) => (
             <Link
               key={card.href}
               href={card.href}
@@ -165,6 +173,32 @@ export default async function DashboardPage() {
             </Link>
           ))}
         </div>
+
+        {latestAnnonce && (
+          <Link
+            href={`/annonces/${latestAnnonce.id}`}
+            className="dash-annonce mt-2 flex shrink-0 items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
+          >
+            <span
+              className="block w-[3px] shrink-0 self-stretch rounded-full"
+              style={{ backgroundColor: ANNONCE_ACCENT[latestAnnonce.category].line }}
+            />
+            <span className="min-w-0 flex-1">
+              <span
+                className="block text-[0.6875rem] font-semibold leading-snug"
+                style={{ color: ANNONCE_ACCENT[latestAnnonce.category].accent }}
+              >
+                Dernière annonce · {ANNONCE_CATEGORY_LABEL[latestAnnonce.category]} · {shortDate(latestAnnonce.publishedAt)}
+              </span>
+              <span className="dash-today-title mt-0.5 line-clamp-1 block text-[0.8125rem] font-bold leading-snug text-[#16202b]">
+                {latestAnnonce.title}
+              </span>
+            </span>
+            <span className="mt-0.5 shrink-0 text-[18px] leading-none text-[#8d9aa8]" aria-hidden="true">
+              ›
+            </span>
+          </Link>
+        )}
 
         <Link
           href="/emploi-du-temps"

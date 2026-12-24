@@ -1895,9 +1895,18 @@ th.entete-v {
     transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
   }
   .dash-card:hover,
-  .dash-today:hover {
+  .dash-today:hover,
+  .dash-annonce:hover {
     border-color: #b8c6d9;
     box-shadow: 0 4px 12px rgba(20, 40, 70, 0.1);
+  }
+
+  .dash-annonce {
+    margin-top: 12px;
+    gap: 14px;
+    padding: 12px 18px;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(20, 40, 70, 0.08);
   }
 
   .dash-today {
