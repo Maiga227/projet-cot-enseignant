@@ -8,14 +8,15 @@ import { getStudentAnnouncements, markAnnouncementRead } from "@/lib/announcemen
 
 export const dynamic = "force-dynamic";
 
-export default async function AnnonceDetailPage({ params }: { params: { id: string } }) {
+export default async function AnnonceDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const student = await requireStudent();
   const brand = await getBrand();
   const years = await adapter.getYears(student.id);
   const academicYear = formatYearLabel(years[0] ?? "2026/2027");
+  const { id } = await params;
 
   const items = await getStudentAnnouncements(student);
-  const a = items.find((x) => x.id === params.id);
+  const a = items.find((x) => x.id === id);
   if (!a) notFound();
 
   await markAnnouncementRead(student, a.id);

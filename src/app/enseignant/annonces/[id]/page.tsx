@@ -6,10 +6,11 @@ import { TeacherAppShell } from "../../teacher-app-shell";
 
 export const dynamic = "force-dynamic";
 
-export default async function TeacherAnnonceDetailPage({ params }: { params: { id: string } }) {
+export default async function TeacherAnnonceDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const teacher = await requireTeacher();
+  const { id } = await params;
   const items = await getTeacherAnnouncements(teacher);
-  const a = items.find((x) => x.id === params.id);
+  const a = items.find((x) => x.id === id);
   if (!a) notFound();
   await markTeacherAnnouncementRead(teacher.id, a.id);
 

@@ -7,13 +7,14 @@ import { DoctorantAppShell } from "../../doctorant-shell";
 
 export const dynamic = "force-dynamic";
 
-export default async function DoctorantAnnonceDetailPage({ params }: { params: { id: string } }) {
+export default async function DoctorantAnnonceDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const student = await requireStudent();
   if (!estDoctorant(student)) {
     // fallback
   }
+  const { id } = await params;
   const items = await getDoctorantAnnouncements(student);
-  const a = items.find((x) => x.id === params.id);
+  const a = items.find((x) => x.id === id);
   if (!a) notFound();
   await markDoctorantAnnouncementRead(student.id, a.id);
 
