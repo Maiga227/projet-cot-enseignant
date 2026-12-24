@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireTeacher } from "@/lib/teacher-session";
 import { getTeacherAnnouncements, markTeacherAnnouncementRead } from "@/lib/announcements";
 import { AnnonceDetailCard } from "@/app/(app)/annonces/annonce-detail-card";
+import { CategoryPill } from "@/app/(app)/annonces/annonce-style";
 import { TeacherAppShell } from "../../teacher-app-shell";
 
 export const dynamic = "force-dynamic";
@@ -15,8 +16,6 @@ export default async function TeacherAnnonceDetailPage({ params }: { params: Pro
   if (!a) notFound();
   await markTeacherAnnouncementRead(teacher.id, a.id);
 
-  const CATEGORY_LABEL: Record<string, string> = { URGENT: "Urgent", EXAMENS: "Examens", INFORMATION: "Information" };
-
   function shortDateTime(iso: string): string {
     const d = new Date(iso);
     return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
@@ -28,7 +27,10 @@ export default async function TeacherAnnonceDetailPage({ params }: { params: Pro
         <header className="page-head pl-3 pr-4 pb-2 pt-3 md:px-8">
           <Link href="/enseignant/annonces" className="text-[13px] font-semibold text-[#1B4F8F]">‹ Retour aux annonces</Link>
           <h1 className="page-title mt-2 text-[1.375rem] font-bold leading-tight text-[#16202b] md:text-[1.5rem]">{a.title}</h1>
-          <p className="muted mt-0.5 text-[13px] text-[#5f7083]">{CATEGORY_LABEL[a.category]} · {shortDateTime(a.publishedAt)}</p>
+          <p className="muted mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-[#5f7083]">
+            <CategoryPill category={a.category} />
+            <span>{shortDateTime(a.publishedAt)}</span>
+          </p>
         </header>
         <div className="page-scroll min-h-0 flex-1 overflow-y-auto px-3 py-3 md:px-8">
           <AnnonceDetailCard a={a} downloadHref={a.attachment ? `/api/annonces/${a.id}/pdf` : ""} />

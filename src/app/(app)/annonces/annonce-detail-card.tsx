@@ -1,22 +1,34 @@
 import Link from "next/link";
 import type { AnnouncementView } from "@/lib/announcements";
+import { ANNONCE_PALETTE, HighlightedBody } from "./annonce-style";
 
 /**
- * Détail d'une annonce : texte dans un cadre, pièce jointe téléchargeable en
- * bas du cadre, puis action éventuelle. L'en-tête (titre, catégorie, date)
- * reste hors du cadre, au-dessus.
+ * Détail d'une annonce : cadre arrondi teinté selon la criticité
+ * (rouge doux = urgent, ambre = examens, bleu doux = information), liseré
+ * coloré à gauche, texte avec mots clés en couleur, pièce jointe
+ * téléchargeable en bas du cadre, puis action éventuelle.
  */
 export function AnnonceDetailCard({ a, downloadHref }: { a: AnnouncementView; downloadHref: string }) {
+  const p = ANNONCE_PALETTE[a.category];
   return (
-    <article className="overflow-hidden rounded-[14px] border border-[#D6DDE6] bg-white shadow-[0_1px_3px_rgba(27,79,143,0.06)]">
-      <div className="px-4 py-4">
-        <p className="whitespace-pre-line break-words text-[15px] leading-[22px] text-[#26313d]">{a.body}</p>
+    <article
+      className="relative overflow-hidden rounded-[18px] border shadow-[0_2px_10px_rgba(27,79,143,0.07)]"
+      style={{ backgroundColor: p.surface, borderColor: p.border }}
+    >
+      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[4px]" style={{ backgroundColor: p.line }} />
+
+      <div className="px-5 py-5">
+        <HighlightedBody text={a.body} category={a.category} />
       </div>
 
       {a.attachment && (
-        <div className="flex items-center gap-3 border-t border-[#E5EAF1] bg-[#F7FAFD] px-4 py-3">
+        <div
+          className="mx-3 mb-3 flex items-center gap-3 rounded-[12px] border bg-white/80 px-3 py-3"
+          style={{ borderColor: p.border }}
+        >
           <span
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[9px] bg-[#E6EEF8] text-[#1B4F8F]"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px]"
+            style={{ backgroundColor: p.chipBg, color: p.chipText }}
             aria-hidden="true"
           >
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -35,7 +47,8 @@ export function AnnonceDetailCard({ a, downloadHref }: { a: AnnouncementView; do
             download
             aria-label={`Télécharger ${a.attachment.name}`}
             title="Télécharger"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#1B4F8F] text-white"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-white shadow-[0_2px_6px_rgba(0,0,0,0.12)]"
+            style={{ backgroundColor: p.accent }}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M12 3v12" />
@@ -47,8 +60,8 @@ export function AnnonceDetailCard({ a, downloadHref }: { a: AnnouncementView; do
       )}
 
       {a.action && (
-        <div className="border-t border-[#E5EAF1] px-4 py-3">
-          <Link href={a.action.url} className="inline-flex items-center gap-1 text-[14px] font-semibold text-[#1B4F8F]">
+        <div className="border-t px-5 py-3" style={{ borderColor: p.border }}>
+          <Link href={a.action.url} className="inline-flex items-center gap-1 text-[14px] font-semibold" style={{ color: p.accent }}>
             {a.action.label} <span aria-hidden="true">›</span>
           </Link>
         </div>
