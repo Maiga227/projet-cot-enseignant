@@ -67,10 +67,18 @@ export default async function SanctionsPage() {
 
   const events = await adapter.getDisciplineEvents(student.id);
 
+  // En-tête sur deux lignes depuis le libellé du profil :
+  // filière / niveau d'un côté, année / semestre de l'autre.
+  const parts = voc.entetePage(enteteArgs(student, st, year, "S3")).split(" • ");
+  const yearLine =
+    parts.length >= 2 ? parts.slice(-2).join(" · ") : parts.join(" · ");
+  const programLine = parts.length >= 2 ? parts.slice(0, -2).join(" · ") : "";
+
   return (
     <SanctionsView
       studentId={student.id}
-      program={voc.entetePage(enteteArgs(student, st, year, "S3"))}
+      program={programLine}
+      yearLine={yearLine}
       year={year}
       semester="S3"
       events={events}
