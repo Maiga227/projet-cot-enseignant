@@ -6,7 +6,7 @@ import { adapter } from "@/lib/adapter";
 import { formatYearLabel } from "@/lib/format";
 import { getStudentAnnouncements, markAnnouncementRead } from "@/lib/announcements";
 import { AnnonceDetailCard } from "../annonce-detail-card";
-import { CategoryPill } from "../annonce-style";
+import { ANNONCE_CATEGORY_LABEL } from "../annonce-style";
 
 export const dynamic = "force-dynamic";
 
@@ -39,11 +39,8 @@ export default async function AnnonceDetailPage({ params }: { params: Promise<{ 
         <h1 className="page-title mt-2 text-[1.375rem] font-bold leading-tight text-[#16202b] md:text-[1.5rem]">
           {a.title}
         </h1>
-        <p className="muted mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-[#5f7083]">
-          <CategoryPill category={a.category} />
-          <span>
-            {shortDateTime(a.publishedAt)} · {brand.schoolName} • {academicYear}
-          </span>
+        <p className="muted mt-0.5 text-[13px] text-[#5f7083]">
+          {ANNONCE_CATEGORY_LABEL[a.category]} · {shortDateTime(a.publishedAt)} · {brand.schoolName} • {academicYear}
         </p>
       </header>
 

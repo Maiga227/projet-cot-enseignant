@@ -7,7 +7,6 @@ import {
   markAnnouncementReadAction,
 } from "@/app/actions";
 import type { AnnouncementCategory, AnnouncementView } from "@/lib/announcements";
-import { ANNONCE_PALETTE, CategoryPill } from "./annonce-style";
 
 type Filter = "ALL" | "UNREAD" | "URGENT" | "EXAMENS" | "INFORMATION" | "ARCHIVES";
 
@@ -19,6 +18,18 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "INFORMATION", label: "Information" },
   { id: "ARCHIVES", label: "Archives" },
 ];
+
+const CATEGORY_LABEL: Record<AnnouncementCategory, string> = {
+  URGENT: "Urgent",
+  EXAMENS: "Examens",
+  INFORMATION: "Information",
+};
+
+const CATEGORY_COLOR: Record<AnnouncementCategory, string> = {
+  URGENT: "#B91C1C",
+  EXAMENS: "#92400E",
+  INFORMATION: "#4B5563",
+};
 
 function shortDateTime(iso: string): string {
   const d = new Date(iso);
@@ -247,8 +258,8 @@ export function AnnoncesView({
           </p>
         ) : (
           <ul className="ann-list">
-            {visible.map((a) => {
-              const p = ANNONCE_PALETTE[a.category];
+            {visible.map((a, idx) => {
+              const bg = idx % 2 === 1 ? "#FAF8F3" : "#FFFFFF";
               return (
                 <li
                   key={a.id}
@@ -256,7 +267,7 @@ export function AnnoncesView({
                     if (el) rowRefs.current.set(a.id, el);
                     else rowRefs.current.delete(a.id);
                   }}
-                  style={{ backgroundColor: p.surface, borderLeft: `3px solid ${p.line}` }}
+                  style={{ backgroundColor: bg }}
                   className="border-b border-[#E5EAF1] last:border-b-0"
                 >
                   <Link
@@ -272,18 +283,20 @@ export function AnnoncesView({
                   >
                     <span className="mt-[7px] flex justify-center">
                       {!a.read ? (
-                        <span className="block h-[9px] w-[9px] rounded-full" style={{ backgroundColor: p.line }} aria-hidden="true" />
+                        <span className="block h-[9px] w-[9px] rounded-full bg-[#1B4F8F]" aria-hidden="true" />
                       ) : (
                         <span className="block h-[9px] w-[9px]" aria-hidden="true" />
                       )}
                     </span>
                     <span className="min-w-0">
-                      <span className="cat-line flex flex-wrap items-center gap-x-1.5 text-[12px] leading-[16px]">
-                        <CategoryPill category={a.category} />
-                        <span className="text-[#8d9aa8]">{shortDateTime(a.publishedAt)}</span>
+                      <span className="cat-line block text-[12px] leading-[16px]">
+                        <span className="font-bold" style={{ color: CATEGORY_COLOR[a.category] }}>
+                          {CATEGORY_LABEL[a.category]}
+                        </span>
+                        <span className="text-[#8d9aa8]"> · {shortDateTime(a.publishedAt)}</span>
                       </span>
                       <span
-                        className="ann-title mt-1 block text-[15px] leading-[20px] text-[#16202b]"
+                        className="ann-title mt-0.5 block text-[15px] leading-[20px] text-[#16202b]"
                         style={{ fontWeight: a.read ? 500 : 700 }}
                       >
                         {a.title}
