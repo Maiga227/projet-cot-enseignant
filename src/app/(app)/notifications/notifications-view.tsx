@@ -348,7 +348,7 @@ export function NotificationsView({
   return (
     <div className="page bg-white">
       {/* En-tête fixe : titre + pastille de filtre à droite */}
-      <div className="page-head notif-head px-4 pb-2 pt-3">
+      <div className="page-head notif-head pl-2 pr-4 pb-2 pt-3">
         <div className="flex items-center justify-between gap-3">
           <h1 className="page-title whitespace-nowrap">Notifications</h1>
           <div className="relative shrink-0">
@@ -460,7 +460,7 @@ export function NotificationsView({
             <p className="text-[14px] text-[#4B5563]">Aucune notification.</p>
           </div>
         ) : visible.length === 0 ? (
-          <p className="px-4 py-10 text-center text-[14px] text-[#4B5563]">
+          <p className="px-3 py-10 text-center text-[14px] text-[#4B5563]">
             Aucune notification pour ce filtre.
           </p>
         ) : (
@@ -483,7 +483,7 @@ export function NotificationsView({
                     type="button"
                     onClick={() => openItem(n)}
                     aria-label={n.read ? undefined : `${n.title}, non lue`}
-                    className="notif-row-btn grid w-full grid-cols-[26px_34px_1fr_28px] items-start px-4 py-3 text-left"
+                    className="notif-row-btn grid w-full grid-cols-[18px_28px_1fr_22px] items-start pl-2 pr-4 py-3 text-left"
                   >
                     <span className="mt-[7px] flex justify-center">
                       {!n.read ? (

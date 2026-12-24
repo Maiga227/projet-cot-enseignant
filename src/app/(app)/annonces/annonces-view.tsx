@@ -106,6 +106,21 @@ export function AnnoncesView({
   const urgentUnread = items.filter((a) => !a.read && a.category === "URGENT");
   const firstUrgent = urgentUnread[0] ?? null;
 
+  // Filtres dynamiques : on n'affiche qu'un filtre dont la catégorie est présente.
+  const filtresVisibles = useMemo(() => {
+    const cats = new Set(items.map((a) => a.category));
+    const hasRead = items.some((a) => a.read);
+    return FILTERS.filter((f) => {
+      if (f.id === "ALL" || f.id === "UNREAD") return true;
+      if (f.id === "ARCHIVES") return hasRead;
+      return cats.has(f.id as AnnouncementCategory);
+    });
+  }, [items]);
+
+  useEffect(() => {
+    if (!filtresVisibles.some((f) => f.id === filter)) setFilter("ALL");
+  }, [filtresVisibles, filter]);
+
   const markAll = async () => {
     const res = markAllReadAction ? await markAllReadAction() : await markAllAnnouncementsReadAction();
     if (res.success) {
@@ -132,7 +147,7 @@ export function AnnoncesView({
   return (
     <div className="page bg-white">
       {/* En-tête fixe : titre + pastille de filtre à droite */}
-      <div className="page-head px-4 pb-2 pt-3 ann-head">
+      <div className="page-head pl-2 pr-4 pb-2 pt-3 ann-head">
         <div className="flex items-center justify-between gap-3">
           <h1 className="page-title whitespace-nowrap">Annonces &amp; avis</h1>
           <div className="relative shrink-0">
@@ -145,7 +160,7 @@ export function AnnoncesView({
               className="flex min-h-[44px] items-center justify-center"
             >
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-white px-3 py-1 text-[0.75rem] font-semibold text-[#26313d]">
-                {FILTERS.find((f) => f.id === filter)?.label}
+                {filtresVisibles.find((f) => f.id === filter)?.label ?? "Toutes"}
                 <svg
                   width="16"
                   height="16"
@@ -187,7 +202,7 @@ export function AnnoncesView({
                   }}
                 >
                   <ul role="listbox" aria-label="Filtrer les annonces" className="w-full">
-                    {FILTERS.map((f) => {
+                    {filtresVisibles.map((f) => {
                       const selected = f.id === filter;
                       return (
                         <li
@@ -238,7 +253,7 @@ export function AnnoncesView({
       {/* Liste native : seule zone défilante, aucun cadre */}
       <div ref={listRef} className="page-scroll border-y border-[var(--border)]">
         {visible.length === 0 ? (
-          <p className="px-4 py-10 text-center text-[14px] text-[#4B5563]">
+          <p className="px-3 py-10 text-center text-[14px] text-[#4B5563]">
             Aucune annonce pour le moment.
           </p>
         ) : (
@@ -264,7 +279,7 @@ export function AnnoncesView({
                         else void markAnnouncementReadAction(a.id);
                       }
                     }}
-                    className="ann-row-btn grid w-full grid-cols-[9px_1fr_auto] items-start gap-x-[10px] px-4 py-3 text-left"
+                    className="ann-row-btn grid w-full grid-cols-[9px_1fr_auto] items-start gap-x-[8px] pl-2 pr-4 py-3 text-left"
                   >
                     <span className="mt-[7px] flex justify-center">
                       {!a.read ? (
