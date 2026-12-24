@@ -38,6 +38,7 @@ export function AppelView({
 
   const presentCount = students.filter((s) => (statuses[s.id] ?? "PRESENT") === "PRESENT").length;
   const absentCount = students.length - presentCount;
+  const saved = state.ok || Object.keys(savedAttendance).length > 0;
 
   const filtered = useMemo(() => {
     const q = normalize(query.trim());
@@ -137,10 +138,10 @@ export function AppelView({
         {state.ok && state.message ? <div className={styles.appelResult} role="status"><span>{state.message}</span></div> : null}
 
         <div className={styles.appelActions}>
-          <button type="submit" disabled={pending} className={`${styles.btn} ${styles.btnPrimary}`}>
+          <button type="submit" disabled={saved || pending} className={`${styles.btn} ${styles.btnPrimary}`}>
             {pending ? "Enregistrement…" : "Enregistrer l'appel"}
           </button>
-          <button type="button" onClick={markAllPresent} disabled={pending} className={`${styles.btn} ${styles.btnOutline}`}>
+          <button type="button" onClick={markAllPresent} disabled={saved || pending} className={`${styles.btn} ${styles.btnOutline}`}>
             Tout marquer présent
           </button>
         </div>

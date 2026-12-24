@@ -377,10 +377,10 @@ export function SurveillanceConsignesView({
   );
 }
 
-function SubmitPresenceButton() {
+function SubmitPresenceButton({ disabled = false }: { disabled?: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className={`${styles.btn} ${styles.btnPrimary}`}>
+    <button type="submit" disabled={disabled || pending} className={`${styles.btn} ${styles.btnPrimary}`}>
       {pending ? "Enregistrement…" : "Enregistrer la présence"}
     </button>
   );
@@ -580,8 +580,8 @@ export function SurveillancePresenceView({
       ) : null}
 
       <div className={styles.actions}>
-        <SubmitPresenceButton />
-        <button type="button" onClick={markAllPresent} className={`${styles.btn} ${styles.btnOutline}`}>
+        <SubmitPresenceButton disabled={ok} />
+        <button type="button" onClick={markAllPresent} disabled={ok} className={`${styles.btn} ${styles.btnOutline}`}>
           Tout marquer présent
         </button>
       </div>

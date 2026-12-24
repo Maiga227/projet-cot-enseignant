@@ -81,7 +81,7 @@ export function DoctorantNoteSheet({ ev, ok, soumis, erreur }: { ev: Ev; ok?: bo
     for (const s of ev.etudiants) init[s.id] = ev.notes[s.id] != null ? String(ev.notes[s.id]) : "";
     return init;
   });
-  const [savedDraft, setSavedDraft] = useState(false);
+  const [savedDraft, setSavedDraft] = useState<boolean>(!!ok);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [isMd, setIsMd] = useState(false);
@@ -195,7 +195,14 @@ export function DoctorantNoteSheet({ ev, ok, soumis, erreur }: { ev: Ev; ok?: bo
     setTimeout(() => { const el = inputRefs.current[target]; if (el) el.focus(); }, 0);
   };
 
-  const handleSaveClick = () => { setSavedDraft(true); };
+  const handleSaveClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (savedDraft) {
+      e.preventDefault();
+      setSavedDraft(false);
+      return;
+    }
+    setSavedDraft(true);
+  };
 
   const codeFeuille = `${ev.ue.replace(/-/g, "")}-TP-2026S1`;
 
@@ -829,12 +836,12 @@ export function DoctorantNoteSheet({ ev, ok, soumis, erreur }: { ev: Ev; ok?: bo
                   onClick={handleSaveClick}
                   className="h-8 flex-1 rounded-lg border border-[var(--border)] bg-white px-3 text-[12px] font-semibold text-[#1c3552] hover:bg-[#f0f4f8] md:flex-none md:min-w-[110px]"
                 >
-                  Enregistrer
+                  {savedDraft ? "Modifier" : "Enregistrer"}
                 </button>
                 <button
                   type="submit"
                   formAction={soumettreNotesAction.bind(null, ev.id)}
-                  disabled={missing.length > 0 || invalid.length > 0}
+                  disabled={missing.length > 0 || invalid.length > 0 || !savedDraft}
                   className="h-8 flex-1 rounded-lg bg-[#1c3552] px-3 text-[12px] font-semibold text-white hover:bg-[#162a40] disabled:cursor-not-allowed disabled:opacity-50 md:flex-none md:min-w-[110px]"
                 >
                   Transmettre

@@ -189,6 +189,14 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
     openDraftModal();
   };
 
+  const handleSaveClick = () => {
+    if (savedDraft) {
+      setSavedDraft(false);
+      return;
+    }
+    handleSave();
+  };
+
   const toggleSearch = () => {
     if (searchOpen) {
       setSearchOpen(false);
@@ -831,15 +839,15 @@ export function TeacherNoteSheet({ evaluation }: { evaluation?: DemoEvaluation }
             <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
-                onClick={handleSave}
+                onClick={handleSaveClick}
                 className="h-8 flex-1 rounded-lg border border-[var(--border)] bg-white px-3 text-[12px] font-semibold text-[#1c3552] hover:bg-[#f0f4f8] md:flex-none md:min-w-[110px]"
               >
-                Enregistrer
+                {savedDraft ? "Modifier" : "Enregistrer"}
               </button>
               <button
                 type="button"
                 onClick={() => setTransmitModalOpen(true)}
-                disabled={missing.length > 0 || invalid.length > 0}
+                disabled={missing.length > 0 || invalid.length > 0 || !savedDraft}
                 className="h-8 flex-1 rounded-lg bg-[#1c3552] px-3 text-[12px] font-semibold text-white hover:bg-[#162a40] disabled:cursor-not-allowed disabled:opacity-50 md:flex-none md:min-w-[110px]"
               >
                 Transmettre
