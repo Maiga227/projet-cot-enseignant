@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ComponentType } from "react";
 import { badgeUnread } from "@/features/encadrement/domain/types";
 import {
+  IconeAnnonces,
   IconeEmploiDuTemps,
   IconeEncadres,
   IconeEnseignements,
@@ -26,6 +27,7 @@ const LIENS: { href: string; label: string; Icone: ComponentType<{ size?: number
   { href: "/enseignant/encadres", label: "Mes encadrés", Icone: IconeEncadres },
   { href: "/enseignant/messages", label: "Messagerie", Icone: IconeMessagerie },
   { href: "/enseignant/surveillances", label: "Surveillances", Icone: IconeSurveillance },
+  { href: "/enseignant/annonces", label: "Annonces & avis", Icone: IconeAnnonces },
   { href: "/enseignant/profil", label: "Mon profil", Icone: IconeProfil },
 ];
 

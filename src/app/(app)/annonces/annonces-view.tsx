@@ -63,15 +63,20 @@ export function AnnoncesView({
   schoolName,
   academicYear,
   initial,
+  markReadAction,
+  markAllReadAction,
+  detailBasePath = "/annonces",
 }: {
   schoolName: string;
-  academicYear: string;
+  academicYear?: string;
   initial: AnnouncementView[];
+  markReadAction?: (id: string) => Promise<{ success: boolean }>;
+  markAllReadAction?: () => Promise<{ success: boolean; unread?: number }>;
+  detailBasePath?: string;
 }) {
   const [items, setItems] = useState<AnnouncementView[]>(initial);
   const [filter, setFilter] = useState<Filter>("ALL");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [openIds, setOpenIds] = useState<Set<string>>(new Set());
   const [toast, setToast] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef(new Map<string, HTMLElement>());
@@ -101,21 +106,8 @@ export function AnnoncesView({
   const urgentUnread = items.filter((a) => !a.read && a.category === "URGENT");
   const firstUrgent = urgentUnread[0] ?? null;
 
-  const toggle = (a: AnnouncementView) => {
-    setOpenIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(a.id)) next.delete(a.id);
-      else next.add(a.id);
-      return next;
-    });
-    if (!a.read) {
-      setItems((prev) => prev.map((x) => (x.id === a.id ? { ...x, read: true } : x)));
-      void markAnnouncementReadAction(a.id);
-    }
-  };
-
   const markAll = async () => {
-    const res = await markAllAnnouncementsReadAction();
+    const res = markAllReadAction ? await markAllReadAction() : await markAllAnnouncementsReadAction();
     if (res.success) {
       setItems((prev) => prev.map((x) => ({ ...x, read: true })));
     }
@@ -124,7 +116,6 @@ export function AnnoncesView({
   const focusUrgent = () => {
     if (!firstUrgent) return;
     setFilter("URGENT");
-    setOpenIds((prev) => new Set(prev).add(firstUrgent.id));
     if (!firstUrgent.read) {
       setItems((prev) => prev.map((x) => (x.id === firstUrgent.id ? { ...x, read: true } : x)));
       void markAnnouncementReadAction(firstUrgent.id);
@@ -253,7 +244,6 @@ export function AnnoncesView({
         ) : (
           <ul className="ann-list">
             {visible.map((a, idx) => {
-              const open = openIds.has(a.id);
               const bg = idx % 2 === 1 ? "#FAF8F3" : "#FFFFFF";
               return (
                 <li
@@ -265,10 +255,15 @@ export function AnnoncesView({
                   style={{ backgroundColor: bg }}
                   className="border-b border-[#E5EAF1] last:border-b-0"
                 >
-                  <button
-                    type="button"
-                    onClick={() => toggle(a)}
-                    aria-expanded={open}
+                  <Link
+                    href={`${detailBasePath}/${a.id}`}
+                    onClick={() => {
+                      if (!a.read) {
+                        setItems((prev) => prev.map((x) => (x.id === a.id ? { ...x, read: true } : x)));
+                        if (markReadAction) void markReadAction(a.id);
+                        else void markAnnouncementReadAction(a.id);
+                      }
+                    }}
                     className="ann-row-btn grid w-full grid-cols-[9px_1fr_auto] items-start gap-x-[10px] px-4 py-3 text-left"
                   >
                     <span className="mt-[7px] flex justify-center">
@@ -279,13 +274,8 @@ export function AnnoncesView({
                       )}
                     </span>
                     <span className="min-w-0">
-                      <span
-                        className="cat-line block text-[12px] leading-[16px]"
-                      >
-                        <span
-                          className="font-bold"
-                          style={{ color: CATEGORY_COLOR[a.category] }}
-                        >
+                      <span className="cat-line block text-[12px] leading-[16px]">
+                        <span className="font-bold" style={{ color: CATEGORY_COLOR[a.category] }}>
                           {CATEGORY_LABEL[a.category]}
                         </span>
                         <span className="text-[#8d9aa8]"> · {shortDateTime(a.publishedAt)}</span>
@@ -296,60 +286,11 @@ export function AnnoncesView({
                       >
                         {a.title}
                       </span>
-                      {!open && (
-                        <span className="ann-snippet mt-0.5 line-clamp-2 block text-[13px] leading-[18px] text-[#5f7083]">
-                          {a.body}
-                        </span>
-                      )}
                     </span>
                     <span className="mt-1 shrink-0 text-[18px] leading-none text-[#8d9aa8]" aria-hidden="true">
-                      {open ? "⌄" : "›"}
+                      ›
                     </span>
-                  </button>
-
-                  {open && (
-                    <div className="ann-open px-4 pb-3 pt-1" style={{ backgroundColor: "#F1F6FB" }}>
-                      <p className="ann-body whitespace-pre-line text-[14px] leading-[20px] text-[#26313d]">
-                        {a.body}
-                      </p>
-                      {a.attachment && (
-                        <div className="ann-att mt-3 flex items-center gap-3 rounded-[10px] border border-[#D6DDE6] bg-white px-3 py-2">
-                          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B4F8F" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
-                            <path d="M6 3h8l5 5v13H6z" />
-                            <path d="M14 3v5h5" />
-                          </svg>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[13px] font-semibold text-[#16202b]">
-                              {a.attachment.name}
-                            </span>
-                            <span className="block text-[12px] text-[#5f7083]">
-                              PDF{a.attachment.sizeKb ? ` · ${a.attachment.sizeKb} Ko` : ""}
-                            </span>
-                          </span>
-                          {a.attachment.url ? (
-                            <a
-                              href={a.attachment.url}
-                              className="inline-flex h-[36px] shrink-0 items-center rounded-[8px] bg-[#1B4F8F] px-3 text-[13px] font-semibold text-white"
-                            >
-                              PDF
-                            </a>
-                          ) : (
-                            <span className="inline-flex h-[36px] shrink-0 items-center rounded-[8px] bg-[#1B4F8F] px-3 text-[13px] font-semibold text-white">
-                              PDF
-                            </span>
-                          )}
-                        </div>
-                      )}
-                      {a.action && (
-                        <Link
-                          href={a.action.url}
-                          className="mt-3 inline-flex items-center gap-1 text-[14px] font-semibold text-[#1B4F8F]"
-                        >
-                          {a.action.label} <span aria-hidden="true">›</span>
-                        </Link>
-                      )}
-                    </div>
-                  )}
+                  </Link>
                 </li>
               );
             })}

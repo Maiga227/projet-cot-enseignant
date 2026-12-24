@@ -8,6 +8,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { useBrand } from "@/components/brand-provider";
 import { IconeDeconnexion } from "@/features/tiroir/icones";
 import {
+  IconeAnnonces,
   IconeTableauDeBord,
   IconeProfil,
   IconeEnseignements,
@@ -31,6 +32,7 @@ const liens: { href: string; label: string; Icone: ComponentType<{ size?: number
   { href: "/enseignant/encadres", label: "Mes encadrés", Icone: IconeEncadres },
   { href: "/enseignant/messages", label: "Messagerie", Icone: IconeMessagerie },
   { href: "/enseignant/surveillances", label: "Surveillances", Icone: IconeSurveillance },
+  { href: "/enseignant/annonces", label: "Annonces & avis", Icone: IconeAnnonces },
   { href: "/enseignant/profil", label: "Mon profil", Icone: IconeProfil },
 ];
 

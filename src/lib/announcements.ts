@@ -94,6 +94,140 @@ export async function getStudentAnnouncements(student: {
 }
 
 /**
+ * Annonces ciblées pour un enseignant : annonces avec audience TEACHER.
+ */
+export async function getTeacherAnnouncements(teacher: { id: string }): Promise<AnnouncementView[]> {
+  const rows = await db.announcement.findMany({
+    where: { audience: "TEACHER" },
+    orderBy: { publishedAt: "desc" },
+    take: PAGE_SIZE,
+    select: {
+      id: true,
+      title: true,
+      body: true,
+      publishedAt: true,
+      category: true,
+      attachmentName: true,
+      attachmentSize: true,
+      attachmentUrl: true,
+      actionLabel: true,
+      actionUrl: true,
+    },
+  });
+  const base = rows.map((r) => ({
+    id: r.id,
+    title: r.title,
+    body: r.body,
+    publishedAt: r.publishedAt.toISOString(),
+    category: (["URGENT", "EXAMENS", "INFORMATION"].includes(r.category)
+      ? r.category
+      : "INFORMATION") as AnnouncementCategory,
+    attachment: r.attachmentName
+      ? { name: r.attachmentName, sizeKb: r.attachmentSize, url: r.attachmentUrl }
+      : null,
+    action: r.actionLabel && r.actionUrl ? { label: r.actionLabel, url: r.actionUrl } : null,
+  }));
+  const reads = await db.announcementReadTeacher.findMany({
+    where: { teacherId: teacher.id, announcementId: { in: base.map((a) => a.id) } },
+    select: { announcementId: true },
+  });
+  const readSet = new Set(reads.map((r) => r.announcementId));
+  const withRead: AnnouncementView[] = base.map((a) => ({ ...a, read: readSet.has(a.id) }));
+  const rank = (a: AnnouncementView) =>
+    !a.read && a.category === "URGENT" ? 0 : !a.read ? 1 : 2;
+  return withRead.sort((a, b) => {
+    const ra = rank(a);
+    const rb = rank(b);
+    if (ra !== rb) return ra - rb;
+    return b.publishedAt.localeCompare(a.publishedAt);
+  });
+}
+
+/**
+ * Annonces ciblées pour un doctorant : annonces avec audience DOCTORANT.
+ */
+export async function getDoctorantAnnouncements(student: { id: string }): Promise<AnnouncementView[]> {
+  const rows = await db.announcement.findMany({
+    where: { audience: "DOCTORANT" },
+    orderBy: { publishedAt: "desc" },
+    take: PAGE_SIZE,
+    select: {
+      id: true,
+      title: true,
+      body: true,
+      publishedAt: true,
+      category: true,
+      attachmentName: true,
+      attachmentSize: true,
+      attachmentUrl: true,
+      actionLabel: true,
+      actionUrl: true,
+    },
+  });
+  const base = rows.map((r) => ({
+    id: r.id,
+    title: r.title,
+    body: r.body,
+    publishedAt: r.publishedAt.toISOString(),
+    category: (["URGENT", "EXAMENS", "INFORMATION"].includes(r.category)
+      ? r.category
+      : "INFORMATION") as AnnouncementCategory,
+    attachment: r.attachmentName
+      ? { name: r.attachmentName, sizeKb: r.attachmentSize, url: r.attachmentUrl }
+      : null,
+    action: r.actionLabel && r.actionUrl ? { label: r.actionLabel, url: r.actionUrl } : null,
+  }));
+  const reads = await db.announcementReadDoctorant.findMany({
+    where: { studentId: student.id, announcementId: { in: base.map((a) => a.id) } },
+    select: { announcementId: true },
+  });
+  const readSet = new Set(reads.map((r) => r.announcementId));
+  const withRead: AnnouncementView[] = base.map((a) => ({ ...a, read: readSet.has(a.id) }));
+  const rank = (a: AnnouncementView) =>
+    !a.read && a.category === "URGENT" ? 0 : !a.read ? 1 : 2;
+  return withRead.sort((a, b) => {
+    const ra = rank(a);
+    const rb = rank(b);
+    if (ra !== rb) return ra - rb;
+    return b.publishedAt.localeCompare(a.publishedAt);
+  });
+}
+
+/**
+ * Marque une annonce comme lue pour un enseignant.
+ */
+export async function markTeacherAnnouncementRead(teacherId: string, announcementId: string): Promise<boolean> {
+  const targeted = await db.announcement.findFirst({
+    where: { id: announcementId, audience: "TEACHER" },
+    select: { id: true },
+  });
+  if (!targeted) return false;
+  await db.announcementReadTeacher.upsert({
+    where: { announcementId_teacherId: { announcementId, teacherId } },
+    update: {},
+    create: { announcementId, teacherId },
+  });
+  return true;
+}
+
+/**
+ * Marque une annonce comme lue pour un doctorant.
+ */
+export async function markDoctorantAnnouncementRead(studentId: string, announcementId: string): Promise<boolean> {
+  const targeted = await db.announcement.findFirst({
+    where: { id: announcementId, audience: "DOCTORANT" },
+    select: { id: true },
+  });
+  if (!targeted) return false;
+  await db.announcementReadDoctorant.upsert({
+    where: { announcementId_studentId: { announcementId, studentId } },
+    update: {},
+    create: { announcementId, studentId },
+  });
+  return true;
+}
+
+/**
  * Marque une annonce comme lue (idempotent, écriture légère).
  * Si l'annonce ciblée n'existe pas pour l'étudiant, rien n'est écrit.
  */

@@ -5,14 +5,18 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getCurrentStudent, SESSION_COOKIE, isSecureRequest } from "@/lib/session";
-import { createTeacherSession, revokeCurrentTeacherSession } from "@/lib/teacher-session";
+import { createTeacherSession, getCurrentTeacher, revokeCurrentTeacherSession } from "@/lib/teacher-session";
 import { verifyPassword } from "@/lib/password";
 import { adapter, type CourseStats } from "@/lib/adapter";
 import { cached } from "@/lib/cache";
 import {
+  getDoctorantAnnouncements,
   getStudentAnnouncements,
+  getTeacherAnnouncements,
   markAllAnnouncementsRead,
   markAnnouncementRead,
+  markDoctorantAnnouncementRead,
+  markTeacherAnnouncementRead,
 } from "@/lib/announcements";
 import type { LoginState } from "@/lib/login-state";
 import {
@@ -555,4 +559,22 @@ export async function markAllAnnouncementsReadAction() {
   revalidatePath("/annonces");
   const items = await getStudentAnnouncements(student);
   return { success: true, unread: items.filter((a) => !a.read).length };
+}
+
+/** Marque une annonce enseignant comme lue. */
+export async function markTeacherAnnouncementReadAction(announcementId: string) {
+  const teacher = await getCurrentTeacher();
+  if (!teacher) return { success: false };
+  const ok = await markTeacherAnnouncementRead(teacher.id, announcementId);
+  if (ok) revalidatePath("/enseignant/annonces");
+  return { success: ok };
+}
+
+/** Marque une annonce doctorant comme lue. */
+export async function markDoctorantAnnouncementReadAction(announcementId: string) {
+  const student = await getCurrentStudent();
+  if (!student) return { success: false };
+  const ok = await markDoctorantAnnouncementRead(student.id, announcementId);
+  if (ok) revalidatePath("/doctorant/annonces");
+  return { success: ok };
 }

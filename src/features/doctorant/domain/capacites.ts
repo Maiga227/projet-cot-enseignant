@@ -226,7 +226,8 @@ export type EntreeMenu = {
     | "support"
     | "surveillances"
     | "encadres"
-    | "messagerie";
+    | "messagerie"
+  | "annonces";
   badge?: "messages";
 };
 
@@ -251,6 +252,7 @@ export function menuDoctorant(capacites: Capacite[]): EntreeMenu[] {
     menu.push({ href: "/doctorant/surveillances", label: "Surveillances", icone: "surveillances" });
   }
   menu.push({ href: "/doctorant/messages", label: "Messagerie", icone: "messagerie", badge: "messages" });
+  menu.push({ href: "/doctorant/annonces", label: "Annonces & avis", icone: "annonces" });
   menu.push({ href: "/doctorant/profil", label: "Mon profil", icone: "profil" });
   return menu;
 }

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ComponentType } from "react";
 import { badgeUnread } from "@/features/encadrement/domain/types";
 import type { EntreeMenu } from "@/features/doctorant/domain/capacites";
 import {
+  IconeAnnonces,
   IconeEmploiDuTemps,
   IconeEncadres,
   IconeEnseignements,
@@ -28,6 +29,7 @@ const ICONES: Record<EntreeMenu["icone"], ComponentType<{ size?: number }>> = {
   surveillances: IconeSurveillance,
   encadres: IconeEncadres,
   messagerie: IconeMessagerie,
+  annonces: IconeAnnonces,
 };
 
 function estActif(pathname: string, href: string): boolean {

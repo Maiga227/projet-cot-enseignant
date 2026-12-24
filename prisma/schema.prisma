@@ -38,6 +38,7 @@ model Student {
   convocations     Convocation[]
   sanctions        Sanction[]
   announcementReads AnnouncementRead[]
+  announcementReadsDoctorant AnnouncementReadDoctorant[]
   sessionAttendances SessionAttendance[]
   encadrements     Encadrement[]
 }
@@ -346,6 +347,7 @@ model Announcement {
   body        String
   publishedAt DateTime @default(now())
   category    String   @default("INFORMATION")
+  audience    String   @default("STUDENT")
   program     String?
   level       String?
   group       String?
@@ -355,12 +357,39 @@ model Announcement {
   actionLabel String?
   actionUrl   String?
   reads       AnnouncementRead[]
+  teacherReads AnnouncementReadTeacher[]
+  doctorantReads AnnouncementReadDoctorant[]
 
   @@index([publishedAt])
+  @@index([audience, publishedAt])
   @@index([program, level, group])
 }
 
 model AnnouncementRead {
+  id            String      @id @default(cuid())
+  announcementId String
+  studentId      String
+  readAt         DateTime    @default(now())
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  student        Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, studentId])
+  @@index([studentId])
+}
+
+model AnnouncementReadTeacher {
+  id            String      @id @default(cuid())
+  announcementId String
+  teacherId      String
+  readAt         DateTime    @default(now())
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  teacher        Teacher      @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, teacherId])
+  @@index([teacherId])
+}
+
+model AnnouncementReadDoctorant {
   id            String      @id @default(cuid())
   announcementId String
   studentId      String
@@ -481,6 +510,7 @@ model Teacher {
   reunions       ReunionEncadrement[]
   conversations  Conversation[]
   notifications  TeacherNotification[]
+  announcementReads AnnouncementReadTeacher[]
 
   @@index([profileDonnees, accountStatus])
 }
