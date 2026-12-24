@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import type { DisciplineEvent } from "@/lib/adapter";
 import type { AnnouncementCategory } from "@/lib/announcements";
+import { IconeFichier } from "@/features/support-cours/components/icone-fichier";
 import { ANNONCE_ACCENT, HighlightedBody } from "../annonces/annonce-style";
 
 function dateStr(iso: string): string {
@@ -119,15 +120,7 @@ export function DisciplineDetailCard({
 
       {/* Document officiel : même présentation que la pièce jointe d'une annonce */}
       <div className="flex items-center gap-3 border-t border-[#E5EAF1] bg-[#F7FAFD] px-5 py-3">
-        <span
-          className="flex h-10 w-10 shrink-0 items-center justify-center bg-[#E6EEF8] text-[#1B4F8F]"
-          aria-hidden="true"
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M6 3h8l5 5v13H6z" />
-            <path d="M14 3v5h5" />
-          </svg>
-        </span>
+        <IconeFichier nom={docName} size={44} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13px] font-semibold text-[#16202b]">{docName}</span>
           <span className="block text-[12px] text-[#5f7083]">PDF</span>
