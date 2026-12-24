@@ -21,7 +21,12 @@ export async function getPresencesEnseignant(teacherId: string, surveillanceId: 
   await survAutorisee(teacherId, surveillanceId);
   const client = getCentralClient();
   const [enregistre, ev] = await Promise.all([client.getPresences(surveillanceId), client.getEvaluation("eval_tp_1")]);
-  const etudiants = ev?.etudiants ?? [];
+  const etudiants = (ev?.etudiants ?? []).map((e) => {
+    const parts = e.nom.trim().split(/\s+/);
+    const nom = parts.length > 1 ? parts[parts.length - 1] : e.nom;
+    const prenom = parts.length > 1 ? parts.slice(0, -1).join(" ") : "";
+    return { id: e.id, matricule: e.matricule, nom, prenom };
+  });
   const res: Record<string, "PRESENT" | "ABSENT"> = {};
   for (const e of etudiants) res[e.id] = enregistre[e.id] ?? "PRESENT";
   return { enregistre: res, etudiants };

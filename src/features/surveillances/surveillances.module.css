@@ -298,6 +298,13 @@
   overflow-wrap: anywhere;
 }
 
+.cellPrenom {
+  color: #111827;
+  font-size: 12.5px !important;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
 .cellPresence {
   white-space: normal !important;
 }
@@ -311,7 +318,14 @@
 
 .presenceWrap :global(.ui-select-btn) {
   gap: 4px;
-  padding: 0 7px 0 8px;
+  height: 44px;
+  padding: 0 18px 0 7px;
+  font-size: 12px;
+}
+
+.presenceSelectAbsent {
+  border-color: #b42318;
+  color: #b42318;
 }
 
 .highlight {
@@ -855,12 +869,19 @@
     font-size: 12.5px !important;
   }
 
-  .cellNom {
+  .cellNom,
+  .cellPrenom {
     font-size: 13.5px !important;
   }
 
   .presenceWrap {
     max-width: 132px;
+  }
+
+  .presenceWrap :global(.ui-select-btn) {
+    height: 34px;
+    padding: 0 24px 0 10px;
+    font-size: 12.5px;
   }
 
   .listWrap :global(thead th) {

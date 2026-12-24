@@ -399,7 +399,7 @@ export function SurveillancePresenceView({
   basePath: string;
   surv: SurveillanceView;
   enregistre: Record<string, Presence>;
-  etudiants: { id: string; matricule: string; nom: string }[];
+  etudiants: { id: string; matricule: string; nom: string; prenom: string }[];
   ok: boolean;
   erreur: string;
   presenceAction: (formData: FormData) => void | Promise<void>;
@@ -420,7 +420,7 @@ export function SurveillancePresenceView({
     const q = normalize(query.trim());
     if (!q) return etudiants;
     return etudiants.filter((e) =>
-      [e.matricule, e.nom].some((value) => normalize(value).includes(q)),
+      [e.matricule, e.nom, e.prenom].some((value) => normalize(value).includes(q)),
     );
   }, [etudiants, query]);
 
@@ -473,7 +473,7 @@ export function SurveillancePresenceView({
               query={query}
               setQuery={setQuery}
               placeholder="Nom ou matricule"
-              ariaLabel="Rechercher un étudiant par matricule ou nom"
+              ariaLabel="Rechercher un étudiant par matricule, nom ou prénom"
             />
           </div>
         </div>
@@ -484,7 +484,7 @@ export function SurveillancePresenceView({
               query={query}
               setQuery={setQuery}
               placeholder="Nom ou matricule"
-              ariaLabel="Rechercher un étudiant par matricule ou nom"
+              ariaLabel="Rechercher un étudiant par matricule, nom ou prénom"
             />
             <button type="button" onClick={closeSearch} aria-label="Fermer la recherche" className={styles.searchClose}>
               ×
@@ -510,7 +510,7 @@ export function SurveillancePresenceView({
 
       <div className={styles.tableWrap}>
         <TableScroller
-          cols={["29%", "33%", "38%"]}
+                      cols={["22%", "29%", "25%", "24%"]}
           className="flex-1 min-h-0 border-y"
           ariaLabel="Feuille de présence"
           tableClassName="notes-table"
@@ -518,18 +518,20 @@ export function SurveillancePresenceView({
             <tr>
               <th scope="col">Matricule</th>
               <th scope="col">Nom</th>
+              <th scope="col">Prénom</th>
               <th scope="col">Présence</th>
             </tr>
           }
         >
           {filtered.length === 0 ? (
             <tr>
-              <td colSpan={3} className={styles.emptyRow}>
+              <td colSpan={4} className={styles.emptyRow}>
                 Aucun étudiant ne correspond à cette recherche.
               </td>
             </tr>
           ) : filtered.map((e) => {
             const value = statuses[e.id] ?? "PRESENT";
+            const absent = value === "ABSENT";
             return (
               <tr key={e.id}>
                 <td className={styles.cellMatricule}>
@@ -537,6 +539,9 @@ export function SurveillancePresenceView({
                 </td>
                 <td className={styles.cellNom}>
                   <Highlight text={e.nom} query={query} />
+                </td>
+                <td className={styles.cellPrenom}>
+                  <Highlight text={e.prenom} query={query} />
                 </td>
                 <td className={styles.cellPresence}>
                   <span className={styles.presenceWrap}>
@@ -549,7 +554,8 @@ export function SurveillancePresenceView({
                           [e.id]: next === "ABSENT" ? "ABSENT" : "PRESENT",
                         }))
                       }
-                      ariaLabel={`Présence de ${e.nom}`}
+                      ariaLabel={`Présence de ${e.prenom} ${e.nom}`}
+                      className={absent ? styles.presenceSelectAbsent : ""}
                       options={[
                         { value: "PRESENT", label: "Présent" },
                         { value: "ABSENT", label: "Absent" },
