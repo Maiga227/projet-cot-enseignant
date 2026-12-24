@@ -156,11 +156,11 @@
 .daySectionTitle {
   margin: 0;
   padding: 10px 16px 8px;
-  background: #f1f5fa;
-  border-bottom: 1px solid #e2e8f0;
+  background: #d6e3f2;
+  border-bottom: 1px solid #b8cce2;
   font-size: 13px;
   font-weight: 700;
-  color: #1b4b82;
+  color: #143a66;
 }
 
 .sessionList {
@@ -187,6 +187,36 @@
 
 .sessionLink:hover {
   background: #dfe6f0;
+}
+
+/* Étudiant : le type de cours est dans une colonne fixe, alignée à gauche,
+   sans pastille ni contour, en bleu. */
+.sessionLinkStudent {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 96px;
+  align-items: center;
+  column-gap: 10px;
+}
+
+.sessionTypeLabel {
+  justify-self: start;
+  align-self: center;
+  max-width: 100%;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #1b4b82;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: normal;
+}
+
+.sessionLinkStudent .sessionBadge {
+  justify-self: start;
+  max-width: 100%;
+  padding: 3px 7px;
+  white-space: normal;
 }
 
 .sessionLinkCancelled {
