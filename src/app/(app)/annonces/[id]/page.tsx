@@ -7,6 +7,7 @@ import { formatYearLabel } from "@/lib/format";
 import { getStudentAnnouncements, markAnnouncementRead } from "@/lib/announcements";
 import { AnnonceDetailCard } from "../annonce-detail-card";
 import { ANNONCE_CATEGORY_LABEL } from "../annonce-style";
+import { StudentFooter } from "@/components/student-footer";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +48,8 @@ export default async function AnnonceDetailPage({ params }: { params: Promise<{ 
       <div className="page-scroll min-h-0 flex-1 overflow-y-auto px-3 py-3 md:px-8">
         <AnnonceDetailCard a={a} downloadHref={a.attachment ? `/api/annonces/${a.id}/pdf` : ""} />
       </div>
+
+      <StudentFooter text={`${brand.appName} · Espace étudiant`} />
     </div>
   );
 }

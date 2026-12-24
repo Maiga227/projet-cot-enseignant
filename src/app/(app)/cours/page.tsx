@@ -1,10 +1,13 @@
 import { adapter } from "@/lib/adapter";
 import { requireStudent } from "@/lib/session";
+import { getBrand } from "@/lib/brand";
+import { StudentFooter } from "@/components/student-footer";
 
 export const dynamic = "force-dynamic";
 
 export default async function CoursesPage() {
   const student = await requireStudent();
+  const brand = await getBrand();
   const years = await adapter.getYears(student.id);
   const year = years[0] ?? "2025-2026";
   const courses = await adapter.getCourses(student.id, year);
@@ -61,6 +64,7 @@ export default async function CoursesPage() {
         </div>
       </div>
 
+      <StudentFooter text={`${brand.appName} · Espace étudiant`} />
     </div>
   );
 }

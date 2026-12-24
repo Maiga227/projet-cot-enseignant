@@ -81,6 +81,7 @@ export default async function SanctionsPage() {
       yearLine={yearLine}
       year={year}
       semester="S3"
+      footerText={`${brand.appName} · Espace étudiant`}
       events={events}
     />
   );

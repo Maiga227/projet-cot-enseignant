@@ -5,6 +5,7 @@ import { getBrand } from "@/lib/brand";
 import { adapter } from "@/lib/adapter";
 import { formatYearLabel } from "@/lib/format";
 import { DisciplineDetailCard } from "../discipline-detail-card";
+import { StudentFooter } from "@/components/student-footer";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +51,8 @@ export default async function DisciplineDetailPage({
       <div className="page-scroll min-h-0 flex-1 overflow-y-auto px-3 py-3 md:px-8">
         <DisciplineDetailCard e={e} downloadHref={downloadHref} />
       </div>
+
+      <StudentFooter text={`${brand.appName} · Espace étudiant`} />
     </div>
   );
 }

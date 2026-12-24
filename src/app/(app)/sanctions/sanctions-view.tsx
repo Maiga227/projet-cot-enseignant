@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { DisciplineEvent } from "@/lib/adapter";
+import { StudentFooter } from "@/components/student-footer";
 
 type Filter = "ALL" | "CONVOCATIONS" | "SANCTIONS";
 
@@ -27,20 +28,13 @@ function dayAndMonth(iso: string): { day: string; month: string } {
   };
 }
 
-function dateStr(iso: string): string {
-  const d = new Date(iso);
-  const dd = String(d.getUTCDate()).padStart(2, "0");
-  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
-  const yyyy = d.getUTCFullYear();
-  return `${dd}/${mm}/${yyyy}`;
-}
-
 export function SanctionsView({
   studentId,
   program,
   yearLine,
   year,
   semester,
+  footerText,
   events: initialEvents,
 }: {
   studentId: string;
@@ -48,6 +42,7 @@ export function SanctionsView({
   yearLine: string;
   year: string;
   semester: string;
+  footerText: string;
   events: DisciplineEvent[];
 }) {
   void studentId;
@@ -123,10 +118,6 @@ export function SanctionsView({
   const upcomingCount = events.filter(
     (e) => e.kind === "CONVOCATION" && e.statut === "Programmée",
   ).length;
-  const activeSanction = events.find(
-    (e): e is Extract<DisciplineEvent, { kind: "SANCTION" }> =>
-      e.kind === "SANCTION" && e.statut === "Active",
-  );
   const convocationCount = events.filter((e) => e.kind === "CONVOCATION").length;
   const sanctionCount = events.filter((e) => e.kind === "SANCTION").length;
 
@@ -150,15 +141,6 @@ export function SanctionsView({
       : filter === "SANCTIONS"
       ? "Aucune sanction pour ce filtre."
       : "Aucune sanction ni convocation.";
-
-  const alertText = activeSanction
-    ? (() => {
-        const since = activeSanction.startDate ?? activeSanction.date;
-        const decision = activeSanction.decision;
-        const lower = decision.charAt(0).toLowerCase() + decision.slice(1);
-        return `Sanction active depuis le ${dateStr(since)} : ${lower}`;
-      })()
-    : null;
 
   return (
     <div className="page bg-white">
@@ -388,24 +370,14 @@ export function SanctionsView({
         )}
       </div>
 
-      {/* Pied de page fixé en bas */}
-      <div className="page-foot shrink-0" style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
-        <div className="bg-[#1c4b84] px-4 py-2.5 text-center text-[13px] font-semibold text-white">
-          {convocationCount} convocation{convocationCount > 1 ? "s" : ""} · {sanctionCount} sanction
-          {sanctionCount > 1 ? "s" : ""}
+      {/* Pieds de page conventionnels, sur toute la largeur */}
+      <div className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6">
+        <p className="text-[11px] text-[#26313d]">
+          {convocationCount} convocation{convocationCount > 1 ? "s" : ""} · <strong className="text-[12px] text-[#16202b]">{sanctionCount} sanction{sanctionCount > 1 ? "s" : ""}</strong>
           {upcomingCount > 0 ? ` · ${upcomingCount} à venir` : ""}
-        </div>
-        {alertText && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="px-4 py-2.5 text-center text-[13px] font-medium"
-            style={{ backgroundColor: "#fdeee0", color: "#8a3c0c" }}
-          >
-            {alertText}
-          </div>
-        )}
+        </p>
       </div>
+      <StudentFooter text={footerText} />
     </div>
   );
 }

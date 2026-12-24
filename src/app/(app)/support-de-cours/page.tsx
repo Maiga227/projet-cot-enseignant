@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { requireStudent } from "@/lib/session";
+import { getBrand } from "@/lib/brand";
+import { StudentFooter } from "@/components/student-footer";
 import { getStudentSupportCourses } from "@/features/support-cours/server/support-service";
 
 export const dynamic = "force-dynamic";
 
 export default async function StudentSupportCoursesPage() {
   const student = await requireStudent();
+  const brand = await getBrand();
   const courses = await getStudentSupportCourses(student.id);
   const count = courses.length;
 
@@ -60,6 +63,8 @@ export default async function StudentSupportCoursesPage() {
           </ul>
         )}
       </div>
+
+      <StudentFooter text={`${brand.appName} · Espace étudiant`} />
     </div>
   );
 }
