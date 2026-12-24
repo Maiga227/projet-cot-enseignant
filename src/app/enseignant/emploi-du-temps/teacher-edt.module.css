@@ -189,9 +189,9 @@
   background: #dfe6f0;
 }
 
-/* Étudiant : le type de cours est dans une colonne fixe, alignée à gauche,
-   sans pastille ni contour, en bleu. */
-.sessionLinkStudent {
+/* Tous les espaces : le type de séance est dans une colonne fixe, alignée
+   à gauche, sans pastille ni contour, en bleu. */
+.sessionLinkAligned {
   display: grid;
   grid-template-columns: 46px minmax(0, 1fr) 96px;
   align-items: center;
@@ -212,11 +212,21 @@
   white-space: normal;
 }
 
-.sessionLinkStudent .sessionBadge {
+.sessionLinkAligned .sessionBadge {
   justify-self: start;
   max-width: 100%;
   padding: 3px 7px;
   white-space: normal;
+}
+
+@media (min-width: 768px) {
+  .sessionLinkAligned {
+    grid-template-columns: 58px minmax(0, 1fr) 120px;
+    column-gap: 18px;
+  }
+  .sessionTypeLabel {
+    font-size: 12px;
+  }
 }
 
 .sessionLinkCancelled {

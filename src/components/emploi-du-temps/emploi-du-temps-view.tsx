@@ -567,7 +567,7 @@ export function EmploiDuTempsView({
                     <li key={seance.id} className={styles.sessionItem}>
                       <Link
                         href={seance.lien ?? `${baseHref}/${seance.id}`}
-                        className={`${styles.sessionLink} ${variant === "etudiant" ? styles.sessionLinkStudent : ""} ${seance.statut === "annulee" ? styles.sessionLinkCancelled : ""}`}
+                        className={`${styles.sessionLink} ${styles.sessionLinkAligned} ${seance.statut === "annulee" ? styles.sessionLinkCancelled : ""}`}
                         title={seanceTitle(seance, time)}
                       >
                         <span className={styles.sessionTime}>{time.debut}</span>
@@ -605,7 +605,7 @@ export function EmploiDuTempsView({
                             <IconReport /> Reportée
                           </span>
                         ) : (
-                          <span className={variant === "etudiant" ? styles.sessionTypeLabel : styles.sessionBadge}>
+                          <span className={styles.sessionTypeLabel}>
                             {variant === "enseignant"
                               ? seance.type === "reunion_encadrement"
                                 ? "Réunion d'encadrement"
