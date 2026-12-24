@@ -371,9 +371,12 @@ export function SanctionsView({
       </div>
 
       {/* Pieds de page conventionnels, sur toute la largeur */}
-      <div className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6">
-        <p className="text-[11px] text-[#26313d]">
-          {convocationCount} convocation{convocationCount > 1 ? "s" : ""} · <strong className="text-[12px] text-[#16202b]">{sanctionCount} sanction{sanctionCount > 1 ? "s" : ""}</strong>
+      <div
+        className="page-foot border-t border-[#EBD9A8] px-4 py-1.5 text-center sm:px-6"
+        style={{ backgroundColor: "#FEF6DC" }}
+      >
+        <p className="text-[11px] text-[#7A4A00]">
+          {convocationCount} convocation{convocationCount > 1 ? "s" : ""} · <strong className="text-[12px] text-[#7A4A00]">{sanctionCount} sanction{sanctionCount > 1 ? "s" : ""}</strong>
           {upcomingCount > 0 ? ` · ${upcomingCount} à venir` : ""}
         </p>
       </div>
