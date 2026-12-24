@@ -8,14 +8,15 @@ import { validerClassement } from "../server/actions";
 import { BandeEtat } from "./BandeEtat";
 import { TableClassement } from "./TableClassement";
 import { TableLecture } from "./TableLecture";
+import { EnTete } from "./EnTete";
 
-type Props = { etat: EtatCampagne };
+type Props = { etat: EtatCampagne; titre?: string; maintenant: Date };
 
 const BLEU = "#1B4F8F";
 /** Position du pop-up : juste sous la barre bleue. */
 const SOUS_BARRE = "calc(56px + env(safe-area-inset-top, 0px))";
 
-export function FormulaireClassement({ etat }: Props) {
+export function FormulaireClassement({ etat, titre, maintenant }: Props) {
   const [ordre, setOrdre] = useState(etat.filieres);
   const [flash, setFlash] = useState<string[]>([]);
   const [annonce, setAnnonce] = useState("");
@@ -112,6 +113,30 @@ export function FormulaireClassement({ etat }: Props) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      <EnTete
+        titre={titre}
+        statut={etat.statut}
+        ouvertureLe={etat.ouvertureLe}
+        clotureLe={etat.clotureLe}
+        maintenant={maintenant}
+        action={
+          !valide ? (
+            <button
+              type="button"
+              onClick={() => {
+                setErreurPopup("");
+                setConfirmation(true);
+              }}
+              disabled={enCours}
+              className="cf-validate-top shrink-0 cursor-pointer rounded-[8px] px-3.5 text-[13px] font-semibold leading-none text-white disabled:opacity-65"
+              style={{ backgroundColor: BLEU, height: 36, minWidth: 44 }}
+            >
+              Valider
+            </button>
+          ) : undefined
+        }
+      />
+
       {valide ? (
         <div className="flex min-h-0 flex-1 flex-col">
           <TableLecture filieres={ordre} />
@@ -143,21 +168,6 @@ export function FormulaireClassement({ etat }: Props) {
               Réinitialiser
             </button>
           </div>
-        )}
-
-        {!valide && (
-          <button
-            type="button"
-            onClick={() => {
-              setErreurPopup("");
-              setConfirmation(true);
-            }}
-            disabled={enCours}
-            className="cf-validate h-12 w-full cursor-pointer rounded-[10px] text-[16px] font-semibold text-white disabled:opacity-65"
-            style={{ backgroundColor: BLEU }}
-          >
-            Valider mon classement
-          </button>
         )}
 
         {!valide && (

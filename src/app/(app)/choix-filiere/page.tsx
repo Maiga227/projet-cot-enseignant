@@ -27,7 +27,7 @@ export default async function PageChoixFiliere() {
     <div className="page cf-page bg-white">
       {etat.statut === "non-concerne" ? (
         <NonConcerne />
-      ) : (
+      ) : etat.statut === "cloture" ? (
         <>
           <EnTete
             titre={vocabulaire(brand.profilEtablissement).orientationTitre}
@@ -36,16 +36,18 @@ export default async function PageChoixFiliere() {
             clotureLe={etat.clotureLe}
             maintenant={maintenant}
           />
-          {etat.statut === "cloture" ? (
-            <CampagneClose
-              filieres={etat.filieres}
-              valideLe={etat.valideLe}
-              clotureLe={etat.clotureLe}
-            />
-          ) : (
-            <FormulaireClassement etat={etat} />
-          )}
+          <CampagneClose
+            filieres={etat.filieres}
+            valideLe={etat.valideLe}
+            clotureLe={etat.clotureLe}
+          />
         </>
+      ) : (
+        <FormulaireClassement
+          etat={etat}
+          titre={vocabulaire(brand.profilEtablissement).orientationTitre}
+          maintenant={maintenant}
+        />
       )}
     </div>
   );

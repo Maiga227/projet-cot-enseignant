@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { formatPeriode, resteCampagne } from "../domain/format";
 
 type Props = {
@@ -6,27 +7,30 @@ type Props = {
   ouvertureLe: string;
   clotureLe: string;
   maintenant: Date;
+  /** Contenu affiché à droite quand la campagne est ouverte (ex. bouton Valider). */
+  action?: ReactNode;
 };
 
 const VERT = "#166534";
 const GRIS = "#6B7280";
 
 /** En-tête fixe : titre, sous-titre, date de campagne et état. */
-export function EnTete({ statut, ouvertureLe, clotureLe, maintenant, titre }: Props) {
+export function EnTete({ statut, ouvertureLe, clotureLe, maintenant, titre, action }: Props) {
   const reste = resteCampagne(clotureLe, maintenant, statut === "valide");
 
   return (
     <header className="cf-head shrink-0 px-4 pb-2 pt-3">
       <div className="flex items-center justify-between gap-2">
         <h1 className="truncate text-[24px] font-bold leading-tight text-[#10233f]">{titre ?? "Choix de filière"}</h1>
-        {statut === "ouvert" && (
-          <span className="flex shrink-0 items-center gap-1 text-[13px] font-bold" style={{ color: VERT }}>
-            <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true">
-              <circle cx="4" cy="4" r="4" fill="currentColor" />
-            </svg>
-            Ouvert
-          </span>
-        )}
+        {statut === "ouvert" &&
+          (action ?? (
+            <span className="flex shrink-0 items-center gap-1 text-[13px] font-bold" style={{ color: VERT }}>
+              <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true">
+                <circle cx="4" cy="4" r="4" fill="currentColor" />
+              </svg>
+              Ouvert
+            </span>
+          ))}
         {statut === "valide" && (
           <span className="flex shrink-0 items-center gap-1 text-[13px] font-bold" style={{ color: VERT }}>
             <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
