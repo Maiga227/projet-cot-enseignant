@@ -1823,10 +1823,11 @@ th.entete-v {
    ===================================================================== */
 
 @media (max-width: 767.98px) {
-  /* Les six tuiles remplissent toute la place disponible au-dessus du
-     bandeau et de la carte « Aujourd'hui » : aucune marge vide. */
+  /* Les tuiles remplissent toute la place disponible au-dessus des
+     bandeaux : les rangées s'adaptent à leur nombre, en parts égales. */
   .dash-grid {
-    grid-template-rows: repeat(3, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-auto-rows: minmax(0, 1fr);
     align-content: stretch;
   }
 }
@@ -1857,11 +1858,12 @@ th.entete-v {
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-  /* Les six tuiles prennent toute la hauteur libre : aucune marge vide
-     entre les tuiles et le bandeau. */
+  /* Les tuiles prennent toute la hauteur libre : les rangées s'adaptent
+     à leur nombre, en parts égales, même si un bandeau est absent. */
   .dash-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-auto-rows: minmax(0, 1fr);
     align-content: stretch;
     flex: 1 1 auto;
     min-height: 0;

@@ -151,37 +151,26 @@ export default async function TeacherHomePage() {
             ))}
           </div>
 
-          <div className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-2">
-            {/* Aujourd'hui */}
-            {aEmploiDuTemps ? (
+          <div className="mt-2 flex flex-col gap-2 md:flex-row">
+            {/* Aujourd'hui : masqué s'il n'y a aucun cours à venir. */}
+            {aEmploiDuTemps && next && (
               <Link
                 href="/enseignant/emploi-du-temps"
-                className="dash-today flex shrink-0 items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
+                className="dash-today flex min-w-0 flex-1 items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
+                style={{ marginTop: 0 }}
               >
                 <span className="block w-[3px] shrink-0 self-stretch rounded-full bg-[var(--brand)]" />
                 <span className="min-w-0">
                   <span className="dash-today-title block text-[0.8125rem] font-bold text-[#16202b]">Aujourd&apos;hui</span>
                   <span className="dash-today-sub mt-0.5 line-clamp-2 block text-[0.75rem] leading-snug text-[#3b4a59]">
-                    {next
-                      ? `Prochain cours : ${next.start}–${next.end} — ${next.course.code} (${next.course.title}) · ${next.publicLabel || next.group} · ${next.room}`
-                      : "Aucun cours à venir"}
+                    Prochain cours : {next.start}–{next.end} — {next.course.code} ({next.course.title}) · {next.publicLabel || next.group} · {next.room}
                   </span>
                 </span>
               </Link>
-            ) : (
-              <div className="dash-today flex shrink-0 items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]">
-                <span className="block w-[3px] shrink-0 self-stretch rounded-full bg-[var(--brand)]" />
-                <span className="min-w-0">
-                  <span className="dash-today-title block text-[0.8125rem] font-bold text-[#16202b]">Aujourd&apos;hui</span>
-                  <span className="dash-today-sub mt-0.5 line-clamp-2 block text-[0.75rem] leading-snug text-[#3b4a59]">
-                    Aucun cours à venir
-                  </span>
-                </span>
-              </div>
             )}
 
             {/* À faire */}
-            <div className="flex shrink-0 flex-col gap-2 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]">
+            <div className="flex min-w-0 flex-1 flex-col gap-2 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]">
               <span className="dash-today-title block text-[0.8125rem] font-bold text-[#16202b]">À faire</span>
               <div className="grid grid-cols-3 gap-2">
                 <Link

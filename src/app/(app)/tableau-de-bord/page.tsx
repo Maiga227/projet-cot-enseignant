@@ -200,20 +200,20 @@ export default async function DashboardPage() {
           </Link>
         )}
 
-        <Link
-          href="/emploi-du-temps"
-          className="dash-today mt-2 flex shrink-0 items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
-        >
-          <span className="block w-[3px] shrink-0 self-stretch rounded-full bg-[var(--brand)]" />
-          <span className="min-w-0">
-            <span className="dash-today-title block text-[0.8125rem] font-bold text-[#16202b]">Aujourd&apos;hui</span>
-            <span className="dash-today-sub mt-0.5 line-clamp-2 block text-[0.75rem] leading-snug text-[#3b4a59]">
-              {nextSlot
-                ? `Prochain cours : ${DAYS_SHORT[nextSlot.day - 1]} ${nextSlot.start} — ${nextSlot.courseCode} (${nextSlot.room})`
-                : "Aucune séance programmée."}
+        {nextSlot && (
+          <Link
+            href="/emploi-du-temps"
+            className="dash-today mt-2 flex shrink-0 items-start gap-2.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(20,40,70,0.06)]"
+          >
+            <span className="block w-[3px] shrink-0 self-stretch rounded-full bg-[var(--brand)]" />
+            <span className="min-w-0">
+              <span className="dash-today-title block text-[0.8125rem] font-bold text-[#16202b]">Aujourd&apos;hui</span>
+              <span className="dash-today-sub mt-0.5 line-clamp-2 block text-[0.75rem] leading-snug text-[#3b4a59]">
+                Prochain cours : {DAYS_SHORT[nextSlot.day - 1]} {nextSlot.start} — {nextSlot.courseCode} ({nextSlot.room})
+              </span>
             </span>
-          </span>
-        </Link>
+          </Link>
+        )}
 
       </div>
       <footer className="page-foot mt-auto border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6" style={{ marginTop: "auto" }}>
