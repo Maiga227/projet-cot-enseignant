@@ -459,7 +459,7 @@ const localAdapter: UniversityAdapter = {
       const isStudent = r.studentId === studentId;
       if (gv.final !== null) {
         buckets.final.push(gv.final);
-        if (isStudent) studentValues.final = gv.final as number;
+        if (isStudent) studentValues.final = gv.final;
       }
       if (gv.cc !== null) {
         buckets.cc.push(gv.cc);
