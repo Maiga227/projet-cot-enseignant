@@ -81,6 +81,7 @@ const FEUILLES = [
   { id: "demo-eval-12", code: "ANG301", evaluation: "Examen", ens: 2 },
   { id: "demo-eval-13", code: "PHY3012", evaluation: "Examen", ens: 3 },
   { id: "demo-eval-14", code: "INF3012", evaluation: "TP — Algorithmique", ens: 4 },
+  { id: "demo-eval-15", code: "INF3012", evaluation: "Examen — Rattrapage", ens: 4 },
 ];
 
 /** TP saisis par les doctorants (seule évaluation de notes qui leur est ouverte). */
@@ -278,7 +279,7 @@ async function main() {
   console.log(
     `Harmonisation OK : ${etudiants.length} étudiant(s) du groupe ${GROUPE}, ` +
       `${CATALOGUE.length} cours (S3 et S4), ${FEUILLES.length} feuille(s) enseignant, ` +
-      `${EVALUATIONS_TP.length} évaluation(s) TP, ${nbAffectations} affectation(s) doctorant, ` +
+      `${EVALUATIONS_TП.length} évaluation(s) TP, ${nbAffectations} affectation(s) doctorant, ` +
       `${ENSEIGNEMENTS.length} affectation(s) d'enseignement.`,
   );
 }
