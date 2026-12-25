@@ -279,7 +279,7 @@ async function main() {
   console.log(
     `Harmonisation OK : ${etudiants.length} étudiant(s) du groupe ${GROUPE}, ` +
       `${CATALOGUE.length} cours (S3 et S4), ${FEUILLES.length} feuille(s) enseignant, ` +
-      `${EVALUATIONS_TП.length} évaluation(s) TP, ${nbAffectations} affectation(s) doctorant, ` +
+      `${EVALUATIONS_TP.length} évaluation(s) TP, ${nbAffectations} affectation(s) doctorant, ` +
       `${ENSEIGNEMENTS.length} affectation(s) d'enseignement.`,
   );
 }
