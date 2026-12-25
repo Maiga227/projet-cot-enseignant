@@ -459,7 +459,7 @@ const localAdapter: UniversityAdapter = {
       const isStudent = r.studentId === studentId;
       if (gv.final !== null) {
         buckets.final.push(gv.final);
-        if (isStudent) studentValues.final = gv.final;
+        if (isStudent) studentValues.final = gv.final as number;
       }
       if (gv.cc !== null) {
         buckets.cc.push(gv.cc);
@@ -706,3 +706,4 @@ export function average(grades: GradeView[]) {
     earnedCredits: passed.reduce((sum, g) => sum + g.credits, 0),
     validated: passed.length,
   };
+}
