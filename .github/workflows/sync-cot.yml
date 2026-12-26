@@ -1,0 +1,42 @@
+name: sync-cot
+on:
+  push:
+    paths:
+      - '.sync-cot/**'
+permissions:
+  contents: write
+jobs:
+  copier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Copier les fichiers depuis schoolapp
+        run: |
+          set -e
+          files=(
+            'docs/INTEGRATION-CENTRALE.md'
+            'src/app/api/annonces/[id]/pdf/route.ts'
+            'src/app/api/convocations/[id]/pdf/route.ts'
+            'src/app/api/documents/[id]/pdf/route.ts'
+            'src/app/api/sanctions/[id]/pdf/route.ts'
+            'src/app/api/v1/fichiers/[id]/contenu/route.ts'
+            'src/app/doctorant/notes/doctorant-note-sheet.tsx'
+            'src/app/doctorant/notes/doctorant-notes.tsx'
+            'src/app/doctorant/notes/page.tsx'
+            'src/app/enseignant/notes/teacher-note-sheet.tsx'
+            'src/features/doctorant/server/central-client.ts'
+            'src/features/doctorant/server/moi.ts'
+            'src/lib/central/relais.ts'
+            'tests/integration-centrale.test.ts'
+          )
+          for f in "${files[@]}"; do
+            encoded=$(node -e 'console.log(process.argv[1].split("/").map(encodeURIComponent).join("/"))' "$f")
+            mkdir -p "$(dirname "$f")"
+            curl -fsSL "https://raw.githubusercontent.com/abdomaigaa-ops/schoolapp/main/$encoded" -o "$f"
+          done
+          rm -rf .sync-cot .github/workflows/sync-cot.yml
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'feat(central): relais PDF, options doctorant et coherence des feuilles de notes'
+          git push origin HEAD:main
