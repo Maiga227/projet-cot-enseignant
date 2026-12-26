@@ -1,0 +1,23 @@
+name: Synchroniser depuis schoolapp
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/sync-schoolapp.yml"
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Copier les fichiers
+        run: node .github/workflows/sync-schoolapp.mjs
+      - name: Commit et push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Aucun changement"; else git commit -m "feat(central): couche d'integration au systeme central et pieds de page dynamiques"; git push; fi
