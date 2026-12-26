@@ -1,5 +1,9 @@
 "use client";
 
+import { EspacePied } from "@/components/espace-pied";
+import Link from "next/link";
+import styles from "../emploi-du-temps/teacher-edt.module.css";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TableScroller } from "@/components/table-scroller";
 import { type DemoEvaluation, DEMO_STUDENTS } from "./demo-data";
@@ -703,6 +707,9 @@ export function TeacherNoteSheet({
       <header className="page-head border-b border-[var(--border)] bg-white px-4 py-2 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <div className="min-w-0">
+            <Link href="/enseignant/notes" className={styles.backLink}>
+              ← Mes feuilles de notes
+            </Link>
             <h1 className="page-title text-[1.125rem] font-bold leading-tight sm:text-[1.25rem]">
               Feuille de notes
             </h1>
@@ -895,7 +902,7 @@ export function TeacherNoteSheet({
 
       <footer className="page-foot border-t border-[var(--border)] bg-[#eef2f7] px-4 py-1.5 text-center sm:px-6">
         <p className="foot-note justify-center text-[11px] leading-tight text-[#6b7b8c]">
-          U-Connect · Espace professionnel enseignant
+          <EspacePied espace="enseignant" />
         </p>
       </footer>
 
